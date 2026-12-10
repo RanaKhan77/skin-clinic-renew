@@ -1,0 +1,216 @@
+{
+ "v": 1,
+ "source": "fixture Y-M4-2: frozen, synthetic comment streams (no real GitHub content).",
+ "repository": "example-org/example-repo",
+ "task": 712,
+ "feature": 710,
+ "coordinatorLogins": [
+  "coordinator-bot"
+ ],
+ "humanOwnerLogins": [
+  "product-owner"
+ ],
+ "taskComments": [
+  {
+   "id": 1,
+   "author_login": "coordinator-bot",
+   "created_at": "2026-09-29T10:01:00Z",
+   "updated_at": "2026-09-29T10:01:00Z",
+   "body": "Independent review.\n\n```dia-task-review\n{\"v\": 1, \"feature\": 710, \"task\": 712, \"taskKey\": \"T2\", \"reviewedRevision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"scope\": \"full\", \"basis\": {\"priorReviewComment\": null, \"deltaFrom\": null}, \"verdict\": \"CHANGES_REQUIRED\", \"findings\": [{\"id\": \"F1\", \"trigger\": \"unmet-acceptance-criterion\", \"owner\": null, \"summary\": \"a finding\"}, {\"id\": \"F2\", \"trigger\": null, \"owner\": \"verify\", \"summary\": \"a finding\"}], \"reexecuted\": [], \"reviewerAgentId\": \"agent-f1-t2-rev\"}\n```",
+   "issue_url": "https://api.github.com/repos/example-org/example-repo/issues/712"
+  },
+  {
+   "id": 2,
+   "author_login": "coordinator-bot",
+   "created_at": "2026-09-29T10:02:00Z",
+   "updated_at": "2026-09-29T10:02:00Z",
+   "body": "Independent review.\n\n```dia-task-review\n{\"v\": 1, \"feature\": 710, \"task\": 712, \"taskKey\": \"T2\", \"reviewedRevision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"scope\": \"full\", \"basis\": {\"priorReviewComment\": null, \"deltaFrom\": null}, \"verdict\": \"PASS\", \"findings\": [{\"id\": \"F1\", \"trigger\": \"production-correctness\", \"owner\": null, \"summary\": \"a finding\"}], \"reexecuted\": [], \"reviewerAgentId\": \"agent-f1-t2-rev\"}\n```",
+   "issue_url": "https://api.github.com/repos/example-org/example-repo/issues/712"
+  },
+  {
+   "id": 3,
+   "author_login": "coordinator-bot",
+   "created_at": "2026-09-29T10:03:00Z",
+   "updated_at": "2026-09-29T10:03:00Z",
+   "body": "Independent review.\n\n```dia-task-review\n{\"v\": 1, \"feature\": 710, \"task\": 712, \"taskKey\": \"T2\", \"reviewedRevision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"scope\": \"correction-delta\", \"basis\": {\"priorReviewComment\": 1, \"deltaFrom\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}, \"verdict\": \"SCOPE_ESCALATION\", \"findings\": [], \"reexecuted\": [], \"reviewerAgentId\": \"agent-f1-t2-rev\", \"requestedScope\": \"full\"}\n```",
+   "issue_url": "https://api.github.com/repos/example-org/example-repo/issues/712"
+  },
+  {
+   "id": 4,
+   "author_login": "coordinator-bot",
+   "created_at": "2026-09-29T10:04:00Z",
+   "updated_at": "2026-09-29T10:04:00Z",
+   "body": "Independent review.\n\n```dia-task-review\n{\"v\": 1, \"feature\": 710, \"task\": 712, \"taskKey\": \"T2\", \"reviewedRevision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"scope\": \"full\", \"basis\": {\"priorReviewComment\": null, \"deltaFrom\": null}, \"verdict\": \"CHANGES_REQUIRED\", \"findings\": [{\"id\": \"F3\", \"trigger\": \"unmet-acceptance-criterion\", \"owner\": null, \"summary\": \"a finding\"}, {\"id\": \"F4\", \"trigger\": \"production-correctness\", \"owner\": null, \"summary\": \"a finding\"}], \"reexecuted\": [], \"reviewerAgentId\": \"agent-f1-t2-rev\"}\n```",
+   "issue_url": "https://api.github.com/repos/example-org/example-repo/issues/712"
+  },
+  {
+   "id": 5,
+   "author_login": "coordinator-bot",
+   "created_at": "2026-09-29T10:05:00Z",
+   "updated_at": "2026-09-30T00:00:00Z",
+   "body": "Independent review.\n\n```dia-task-review\n{\"v\": 1, \"feature\": 710, \"task\": 712, \"taskKey\": \"T2\", \"reviewedRevision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"scope\": \"full\", \"basis\": {\"priorReviewComment\": null, \"deltaFrom\": null}, \"verdict\": \"CHANGES_REQUIRED\", \"findings\": [{\"id\": \"F1\", \"trigger\": \"blocking\", \"owner\": null, \"summary\": \"a finding\"}], \"reexecuted\": [], \"reviewerAgentId\": \"agent-f1-t2-rev\"}\n```",
+   "issue_url": "https://api.github.com/repos/example-org/example-repo/issues/712"
+  },
+  {
+   "id": 6,
+   "author_login": "someone-else",
+   "created_at": "2026-09-29T10:06:00Z",
+   "updated_at": "2026-09-29T10:06:00Z",
+   "body": "Independent review.\n\n```dia-task-review\n{\"v\": 1, \"feature\": 710, \"task\": 712, \"taskKey\": \"T2\", \"reviewedRevision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"scope\": \"full\", \"basis\": {\"priorReviewComment\": null, \"deltaFrom\": null}, \"verdict\": \"CHANGES_REQUIRED\", \"findings\": [{\"id\": \"F1\", \"trigger\": \"blocking\", \"owner\": null, \"summary\": \"a finding\"}], \"reexecuted\": [], \"reviewerAgentId\": \"agent-f1-t2-rev\"}\n```",
+   "issue_url": "https://api.github.com/repos/example-org/example-repo/issues/712"
+  },
+  {
+   "id": 7,
+   "author_login": "coordinator-bot",
+   "created_at": "2026-09-29T10:07:00Z",
+   "updated_at": "2026-09-29T10:07:00Z",
+   "body": "Independent review.\n\n```dia-coordinator-finding\n{\"v\": 1, \"feature\": 710, \"task\": 712, \"revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"trigger\": \"production-correctness\", \"evidence\": \"independent evidence\", \"id\": \"C1\"}\n```",
+   "issue_url": "https://api.github.com/repos/example-org/example-repo/issues/712"
+  },
+  {
+   "id": 8,
+   "author_login": "someone-else",
+   "created_at": "2026-09-29T10:08:00Z",
+   "updated_at": "2026-09-29T10:08:00Z",
+   "body": "Independent review.\n\n```dia-coordinator-finding\n{\"v\": 1, \"feature\": 710, \"task\": 712, \"revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"trigger\": \"security-privacy\", \"evidence\": \"independent evidence\", \"id\": \"C2\"}\n```",
+   "issue_url": "https://api.github.com/repos/example-org/example-repo/issues/712"
+  },
+  {
+   "id": 9,
+   "author_login": "coordinator-bot",
+   "created_at": "2026-09-29T10:09:00Z",
+   "updated_at": "2026-09-29T10:09:00Z",
+   "body": "Independent review.\n\n```dia-task-review\n{\"v\": 1, \"feature\": 710, \"task\": 712, \"taskKey\": \"T2\", \"reviewedRevision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"scope\": \"full\", \"basis\": {\"priorReviewComment\": null, \"deltaFrom\": null}, \"verdict\": \"CHANGES_REQUIRED\", \"findings\": [{\"id\": \"F1\", \"trigger\": \"blocking\", \"owner\": null, \"summary\": \"a finding\"}], \"reexecuted\": [], \"reviewerAgentId\": \"agent-f1-t2-rev\"}\n```",
+   "issue_url": "https://api.github.com/repos/example-org/example-repo/issues/999"
+  },
+  {
+   "id": 10,
+   "author_login": "coordinator-bot",
+   "created_at": "2026-09-29T10:10:00Z",
+   "updated_at": "2026-09-29T10:10:00Z",
+   "body": "Independent review.\n\n```dia-task-review\n{\"v\": 1, \"feature\": 710, \"task\": 712, \"taskKey\": \"T2\", \"reviewedRevision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"scope\": \"full\", \"basis\": {\"priorReviewComment\": null, \"deltaFrom\": null}, \"verdict\": \"PASS\", \"findings\": [{\"id\": \"F1\", \"trigger\": null, \"owner\": {\"task\": 713}, \"summary\": \"a finding\"}], \"reexecuted\": [], \"reviewerAgentId\": \"agent-f1-t2-rev\"}\n```",
+   "issue_url": "https://api.github.com/repos/example-org/example-repo/issues/712"
+  },
+  {
+   "id": 11,
+   "author_login": "coordinator-bot",
+   "created_at": "2026-09-29T10:11:00Z",
+   "updated_at": "2026-09-29T10:11:00Z",
+   "body": "A plain comment with no envelope.",
+   "issue_url": "https://api.github.com/repos/example-org/example-repo/issues/712"
+  },
+  {
+   "id": 12,
+   "author_login": "coordinator-bot",
+   "created_at": "2026-09-29T10:12:00Z",
+   "updated_at": "2026-09-29T10:12:00Z",
+   "body": "Independent review.\n\n```dia-coordinator-finding\n{\"v\": 1, \"feature\": 710, \"task\": 712, \"revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"trigger\": \"production-correctness\", \"evidence\": \"independent evidence\", \"id\": \"C1\"}\n```",
+   "issue_url": "https://api.github.com/repos/example-org/example-repo/issues/712"
+  }
+ ],
+ "expectedTask": {
+  "reviews": 4,
+  "changesRequired": 2,
+  "coordinatorFindings": 1,
+  "rounds": 3,
+  "byTrigger": {
+   "production-correctness": 2,
+   "unmet-acceptance-criterion": 1
+  },
+  "scopeEscalations": 1
+ },
+ "planningComments": [
+  {
+   "id": 101,
+   "author_login": "chatgpt-review",
+   "created_at": "2026-09-29T10:01:00Z",
+   "updated_at": "2026-09-29T10:01:00Z",
+   "body": "Planning review.\n\n```dia-review\n{\"v\": 1, \"reviewType\": \"planning\", \"subject\": 710, \"reviewedRevision\": \"pkg-1\", \"verdict\": \"changes-requested\", \"suggestions\": []}\n```",
+   "issue_url": "https://api.github.com/repos/example-org/example-repo/issues/710"
+  },
+  {
+   "id": 102,
+   "author_login": "product-owner",
+   "created_at": "2026-09-29T10:02:00Z",
+   "updated_at": "2026-09-29T10:02:00Z",
+   "body": "Decision.\n\n```dia-decision\n{\"v\": 1, \"reviewCommentId\": 101, \"decision\": \"reject\", \"approvedSuggestionIds\": [], \"rejectedSuggestionIds\": []}\n```",
+   "issue_url": "https://api.github.com/repos/example-org/example-repo/issues/710"
+  },
+  {
+   "id": 103,
+   "author_login": "chatgpt-review",
+   "created_at": "2026-09-29T10:03:00Z",
+   "updated_at": "2026-09-29T10:03:00Z",
+   "body": "Planning review.\n\n```dia-review\n{\"v\": 1, \"reviewType\": \"planning\", \"subject\": 710, \"reviewedRevision\": \"pkg-2\", \"verdict\": \"pass\", \"suggestions\": []}\n```",
+   "issue_url": "https://api.github.com/repos/example-org/example-repo/issues/710"
+  },
+  {
+   "id": 104,
+   "author_login": "someone-else",
+   "created_at": "2026-09-29T10:04:00Z",
+   "updated_at": "2026-09-29T10:04:00Z",
+   "body": "Decision.\n\n```dia-decision\n{\"v\": 1, \"reviewCommentId\": 103, \"decision\": \"accept\", \"approvedSuggestionIds\": [], \"rejectedSuggestionIds\": []}\n```",
+   "issue_url": "https://api.github.com/repos/example-org/example-repo/issues/710"
+  },
+  {
+   "id": 105,
+   "author_login": "product-owner",
+   "created_at": "2026-09-29T10:05:00Z",
+   "updated_at": "2026-09-29T10:05:00Z",
+   "body": "Decision.\n\n```dia-decision\n{\"v\": 1, \"reviewCommentId\": 103, \"decision\": \"accept\", \"approvedSuggestionIds\": [], \"rejectedSuggestionIds\": []}\n```",
+   "issue_url": "https://api.github.com/repos/example-org/example-repo/issues/710"
+  },
+  {
+   "id": 106,
+   "author_login": "chatgpt-review",
+   "created_at": "2026-09-29T10:06:00Z",
+   "updated_at": "2026-09-30T00:00:00Z",
+   "body": "Planning review.\n\n```dia-review\n{\"v\": 1, \"reviewType\": \"planning\", \"subject\": 710, \"reviewedRevision\": \"pkg-3\", \"verdict\": \"pass\", \"suggestions\": []}\n```",
+   "issue_url": "https://api.github.com/repos/example-org/example-repo/issues/710"
+  },
+  {
+   "id": 107,
+   "author_login": "product-owner",
+   "created_at": "2026-09-29T10:07:00Z",
+   "updated_at": "2026-09-29T10:07:00Z",
+   "body": "Decision.\n\n```dia-decision\n{\"v\": 1, \"reviewCommentId\": 106, \"decision\": \"accept\", \"approvedSuggestionIds\": [], \"rejectedSuggestionIds\": []}\n```",
+   "issue_url": "https://api.github.com/repos/example-org/example-repo/issues/710"
+  },
+  {
+   "id": 108,
+   "author_login": "chatgpt-review",
+   "created_at": "2026-09-29T10:08:00Z",
+   "updated_at": "2026-09-29T10:08:00Z",
+   "body": "Planning review.\n\n```dia-review\n{\"v\": 1, \"reviewType\": \"final-acceptance\", \"subject\": 710, \"reviewedRevision\": \"pkg-4\", \"verdict\": \"pass\", \"suggestions\": []}\n```",
+   "issue_url": "https://api.github.com/repos/example-org/example-repo/issues/710"
+  },
+  {
+   "id": 109,
+   "author_login": "chatgpt-review",
+   "created_at": "2026-09-29T10:09:00Z",
+   "updated_at": "2026-09-29T10:09:00Z",
+   "body": "Planning review.\n\n```dia-review\n{\"v\": 1, \"reviewType\": \"planning\", \"subject\": 710, \"reviewedRevision\": \"pkg-5\", \"verdict\": \"pass\", \"suggestions\": []}\n```",
+   "issue_url": "https://api.github.com/repos/example-org/example-repo/issues/710"
+  },
+  {
+   "id": 110,
+   "author_login": "product-owner",
+   "created_at": "2026-09-29T10:10:00Z",
+   "updated_at": "2026-09-30T00:00:00Z",
+   "body": "Decision.\n\n```dia-decision\n{\"v\": 1, \"reviewCommentId\": 109, \"decision\": \"accept\", \"approvedSuggestionIds\": [], \"rejectedSuggestionIds\": []}\n```",
+   "issue_url": "https://api.github.com/repos/example-org/example-repo/issues/710"
+  },
+  {
+   "id": 111,
+   "author_login": "product-owner",
+   "created_at": "2026-09-29T10:11:00Z",
+   "updated_at": "2026-09-29T10:11:00Z",
+   "body": "Decision.\n\n```dia-decision\n{\"v\": 1, \"reviewCommentId\": 109, \"decision\": \"accept\", \"approvedSuggestionIds\": [], \"rejectedSuggestionIds\": []}\n```",
+   "issue_url": "https://api.github.com/repos/example-org/example-repo/issues/710"
+  }
+ ],
+ "expectedPlanning": {
+  "reviews": 3,
+  "accepted": 2
+ }
+}

@@ -1,9 +1,9 @@
 # Renew Skin Clinic — new build
 
-Patient and treatment platform for Renew Aesthetics, built from scratch on branch
-`skin-clinic-new`.
+Patient and treatment platform for Renew Aesthetics, built from scratch. Features merge into
+`develop`; `main` holds released code.
 
-- Requirements, features and tasks: [docs/MASTER-PRD.md](docs/MASTER-PRD.md)
+- Requirements, features and tasks: [Docs/MASTER-PRD.md](Docs/MASTER-PRD.md)
 - Working rules for contributors and coding assistants: [CLAUDE.md](CLAUDE.md)
 
 Stack: React 19, TypeScript, Vite, Tailwind 4 · FastAPI, SQLAlchemy 2, Alembic, Pydantic 2 ·

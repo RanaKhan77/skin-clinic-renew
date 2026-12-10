@@ -1,0 +1,5 @@
+# 763-T7: synthetic changed-path list (git diff --name-only --no-renames shape)
+Docs/features/102/evidence/T7.json
+services/ledger-executor/gateway/adapters/mysql.py
+services/ledger-executor/gateway/declared_types.py
+services/ledger-executor/tests/unit/test_declared_types.py

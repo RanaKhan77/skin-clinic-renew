@@ -1,0 +1,48 @@
+{
+ "$note": "A reduced synthetic services-shaped repository for the CI-selection tests: the service directories (true = holds tests), the reader-relevant lines of every service test file that names a repository path outside services/ (the cross-tree guard's scan surface), and the replay guard files as empty stubs. Materialised into a temporary tree by test_f777_t2_select.fixture_tree().",
+ "services": {
+  "shipping-service": true,
+  "gateway-service": true,
+  "accounts-service": true,
+  "settings-service": true,
+  "reports-service": true,
+  "identity-service": true,
+  "ingest-service": true,
+  "insights-service": true,
+  "ledger-executor": true,
+  "edge-gateway": false,
+  "orders-service": true,
+  "platform-store": false,
+  "pricing-engine": true,
+  "catalog-registry": true,
+  "search-index": false
+ },
+ "guards": [
+  "services/orders-service/tests/unit/test_schema_supply.py",
+  "services/orders-service/tests/unit/test_profile_supply.py",
+  "services/orders-service/tests/unit/test_family_registry.py",
+  "services/ledger-executor/tests/unit/test_safety_sweep.py",
+  "services/ledger-executor/tests/unit/test_refusal_taxonomy.py",
+  "services/ledger-executor/tests/unit/test_no_connector.py",
+  "services/ledger-executor/tests/unit/test_adversarial_suite.py",
+  "services/orders-service/tests/unit/test_connector_state.py",
+  "platform_tests/test_released_contracts.py"
+ ],
+ "stubs": {
+  "services/orders-service/orders_tests/test_config_audit.py": "    ROOT / \"frontend\" / \"src\" / \"api\" / \"orders\" / \"ordersApi.ts\"\n",
+  "services/orders-service/tests/unit/test_ui_scan.py": "    for f in (ROOT / \"frontend\" / \"src\").rglob(\"*.tsx\"):\n",
+  "services/orders-service/tests/integration/test_shared_suite.py": "    ROOT / \"platform_tests\" / \"conftest_probe.py\"\n",
+  "services/orders-service/tests/unit/test_feature_boundary.py": "    ROOT / \"Docs\" / \"features\" / \"101\" / \"PRD.md\"\n    subprocess.run([\"git\", \"ls-files\"])\n",
+  "services/orders-service/tests/unit/test_no_reads.py": "    SCRIPTS = Path(__file__).parent / \"scripts\"\n",
+  "services/identity-service/intake_tests/test_reason_contract.py": "    open(\"Docs/architecture/reason-contract.md\")\n",
+  "services/ingest-service/ingest_tests/test_migration_entry.py": "    open(\"scripts/ingest_migrate.md\")\n",
+  "services/ingest-service/ingest_tests/test_invariants_ref.py": "    open(\"Docs/invariants.md\")\n",
+  "services/ingest-service/ingest_tests/test_feature_ui.py": "    open(\"frontend/src/features/ingest/types.ts\")\n",
+  "services/pricing-engine/pricing_tests/test_seed_scripts.py": "    subprocess.run([\"git\", \"grep\", \"-l\", \"seed(\"])\n    SEEDS = ROOT / \"scripts\"\n",
+  "services/pricing-engine/pricing_tests/test_runbooks.py": "    open(\"Docs/runbooks/operations.md\")\n",
+  "services/pricing-engine/pricing_tests/test_e2e_ref.py": "    open(\"frontend/e2e/path-a.spec.ts\")\n",
+  "services/pricing-engine/pricing_tests/test_shared_helpers.py": "    ROOT / \"platform_tests\" / \"helpers.py\"\n",
+  "services/ledger-executor/tests/unit/test_pin.py": "    subprocess.run([\"git\", \"ls-files\"])\n",
+  "services/ledger-executor/tests/unit/test_architecture_doc.py": "    open(\"Docs/architecture/companion-spec.md\")\n"
+ }
+}

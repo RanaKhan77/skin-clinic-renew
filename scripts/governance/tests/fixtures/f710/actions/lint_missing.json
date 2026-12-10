@@ -1,0 +1,105 @@
+{
+  "id": "dia-invariants-missing",
+  "description": "CI/CD holds heavy proof but no Lint run exists yet.",
+  "repository": "fixture-owner/fixture-repo",
+  "pr": 7,
+  "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "responses": {
+    "repos/fixture-owner/fixture-repo/actions/runs?head_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&per_page=100&page=1": {
+      "total_count": 1,
+      "workflow_runs": [
+        {
+          "id": 100,
+          "name": "CI/CD",
+          "path": ".github/workflows/ci-cd.yml",
+          "event": "pull_request",
+          "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "status": "completed",
+          "conclusion": "success",
+          "created_at": "2026-09-29T10:00:00Z",
+          "run_attempt": 1,
+          "run_number": 100
+        }
+      ]
+    },
+    "repos/fixture-owner/fixture-repo/actions/runs/100/attempts/1/jobs?per_page=100&page=1": {
+      "total_count": 5,
+      "jobs": [
+        {
+          "id": 1001,
+          "name": "CI mode",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "number": 1,
+              "name": "Decide CI mode",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "number": 2,
+              "name": "CI mode: heavy",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "number": 3,
+              "name": "CI mode: economy",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "number": 4,
+              "name": "CI mode: noop",
+              "status": "completed",
+              "conclusion": "skipped"
+            }
+          ]
+        },
+        {
+          "id": 1002,
+          "name": "Docs Gate",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 1003,
+          "name": "CI Gate",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 1004,
+          "name": "Coverage ratchet",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 1005,
+          "name": "Per-service suites / Push suites",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "conclusion": "pending",
+    "workflows": {
+      "CI/CD": {
+        "verdict": "success",
+        "authoritative": 100,
+        "superseded": [],
+        "ignored": []
+      },
+      "Lint": {
+        "verdict": "missing",
+        "authoritative": null,
+        "superseded": [],
+        "ignored": [],
+        "reason": "no-proof-bearing-run"
+      }
+    }
+  }
+}

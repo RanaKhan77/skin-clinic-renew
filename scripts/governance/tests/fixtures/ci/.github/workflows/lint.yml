@@ -1,0 +1,60 @@
+# Synthetic reference workflow: cheap lint jobs gated like the CI/CD ones.
+name: Lint
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+  push:
+    branches: [main, develop]
+
+concurrency:
+  group: >-
+    ${{ github.event_name == 'pull_request'
+    && format('lint-pr-{0}', github.event.pull_request.number)
+    || format('lint-push-{0}-{1}', github.ref, github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  semgrep:
+    name: Static analysis
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name != 'pull_request' || github.event.pull_request.draft == false
+      || contains(github.event.pull_request.labels.*.name, 'ci-full')
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - run: echo analyse
+
+  import-linter:
+    name: Python import boundaries
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name != 'pull_request' || github.event.pull_request.draft == false
+      || contains(github.event.pull_request.labels.*.name, 'ci-full')
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo imports
+
+  eslint:
+    name: Frontend import boundaries
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name != 'pull_request' || github.event.pull_request.draft == false
+      || contains(github.event.pull_request.labels.*.name, 'ci-full')
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo eslint
+
+  check-docs:
+    name: Docs updated
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'pull_request' && (github.event.pull_request.draft == false
+      || contains(github.event.pull_request.labels.*.name, 'ci-full'))
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: echo docs

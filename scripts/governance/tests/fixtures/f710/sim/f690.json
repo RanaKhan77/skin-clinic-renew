@@ -1,0 +1,7 @@
+{
+ "v": 1,
+ "fixture": "690",
+ "source": "Tech Spec C1 fixture 690: the #690 graph (16 tasks, 45 edges, graphs/f690.json), the frozen tick defaults and complete disjoint claims that every pair proves PROVEN_DISJOINT. It measures the mechanism, not #690's real overlap (AQ1).",
+ "graph": "graphs/f690.json",
+ "lanes": 3
+}

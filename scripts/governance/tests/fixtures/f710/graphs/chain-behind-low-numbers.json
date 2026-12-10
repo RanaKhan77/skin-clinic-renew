@@ -1,0 +1,14 @@
+{
+ "v": 1,
+ "fixture": "chain-behind-low-numbers",
+ "source": "Synthetic: the longest chain starts at the highest-numbered Ready task, so lowest-number order starts it last.",
+ "tasks": [
+ {"number": 1, "key": "T1", "blocked_by": []},
+ {"number": 2, "key": "T2", "blocked_by": []},
+ {"number": 3, "key": "T3", "blocked_by": []},
+ {"number": 4, "key": "T4", "blocked_by": []},
+ {"number": 5, "key": "T5", "blocked_by": [4]},
+ {"number": 6, "key": "T6", "blocked_by": [5]},
+ {"number": 7, "key": "T7", "blocked_by": [6]}
+ ]
+}

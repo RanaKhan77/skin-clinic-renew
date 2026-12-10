@@ -1,0 +1,102 @@
+{
+  "id": "Y-AR14-5",
+  "description": "Run 101's latest attempt is a partial re-run that lists only the re-run job: the other required jobs are missing, so failure.",
+  "repository": "fixture-owner/fixture-repo",
+  "pr": 7,
+  "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "responses": {
+    "repos/fixture-owner/fixture-repo/actions/runs?head_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&per_page=100&page=1": {
+      "total_count": 2,
+      "workflow_runs": [
+        {
+          "id": 101,
+          "name": "CI/CD",
+          "path": ".github/workflows/ci-cd.yml",
+          "event": "pull_request",
+          "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "status": "completed",
+          "conclusion": "success",
+          "created_at": "2026-09-29T10:05:00Z",
+          "run_attempt": 2,
+          "run_number": 101
+        },
+        {
+          "id": 900,
+          "name": "Lint",
+          "path": ".github/workflows/lint.yml",
+          "event": "pull_request",
+          "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "status": "completed",
+          "conclusion": "success",
+          "created_at": "2026-09-29T10:01:00Z",
+          "run_attempt": 1,
+          "run_number": 900
+        }
+      ]
+    },
+    "repos/fixture-owner/fixture-repo/actions/runs/101/attempts/2/jobs?per_page=100&page=1": {
+      "total_count": 2,
+      "jobs": [
+        {
+          "id": 1014,
+          "name": "Coverage ratchet",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 1015,
+          "name": "Per-service suites / Push suites",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    "repos/fixture-owner/fixture-repo/actions/runs/900/attempts/1/jobs?per_page=100&page=1": {
+      "total_count": 4,
+      "jobs": [
+        {
+          "id": 9001,
+          "name": "Static analysis",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 9002,
+          "name": "Python import boundaries",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 9003,
+          "name": "Frontend import boundaries",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 9004,
+          "name": "Docs updated",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "conclusion": "failure",
+    "workflows": {
+      "CI/CD": {
+        "verdict": "failure",
+        "authoritative": 101,
+        "superseded": [],
+        "ignored": [],
+        "runAttempt": 2
+      },
+      "Lint": {
+        "verdict": "success",
+        "authoritative": 900,
+        "superseded": [],
+        "ignored": []
+      }
+    }
+  }
+}

@@ -1,0 +1,533 @@
+{
+ "resourceMetrics": [
+  {
+   "resource": {
+    "attributes": [
+     {
+      "key": "service.name",
+      "value": {
+       "stringValue": "claude-code-desktop"
+      }
+     },
+     {
+      "key": "service.version",
+      "value": {
+       "stringValue": "2.31226.1"
+      }
+     },
+     {
+      "key": "claude.deployment_mode",
+      "value": {
+       "stringValue": "1p"
+      }
+     },
+     {
+      "key": "host.arch",
+      "value": {
+       "stringValue": "amd64"
+      }
+     },
+     {
+      "key": "os.type",
+      "value": {
+       "stringValue": "windows"
+      }
+     },
+     {
+      "key": "os.version",
+      "value": {
+       "stringValue": "10.0.26200"
+      }
+     },
+     {
+      "key": "process.owner",
+      "value": {
+       "stringValue": "example-owner"
+      }
+     }
+    ]
+   },
+   "scopeMetrics": [
+    {
+     "scope": {
+      "name": "com.anthropic.claude_code",
+      "version": "2.1.295"
+     },
+     "metrics": [
+      {
+       "name": "claude_code.cost.usage",
+       "description": "Cost of the Claude Code session",
+       "unit": "USD",
+       "sum": {
+        "dataPoints": [
+         {
+          "startTimeUnixNano": "1791703985470000000",
+          "timeUnixNano": "1791704021100000000",
+          "asDouble": 0.505044,
+          "attributes": [
+           {
+            "key": "service.name",
+            "value": {
+             "stringValue": "claude-code-desktop"
+            }
+           },
+           {
+            "key": "service.version",
+            "value": {
+             "stringValue": "2.31226.1"
+            }
+           },
+           {
+            "key": "claude.deployment_mode",
+            "value": {
+             "stringValue": "1p"
+            }
+           },
+           {
+            "key": "host.arch",
+            "value": {
+             "stringValue": "amd64"
+            }
+           },
+           {
+            "key": "os.type",
+            "value": {
+             "stringValue": "windows"
+            }
+           },
+           {
+            "key": "os.version",
+            "value": {
+             "stringValue": "10.0.26200"
+            }
+           },
+           {
+            "key": "process.owner",
+            "value": {
+             "stringValue": "example-owner"
+            }
+           },
+           {
+            "key": "session.id",
+            "value": {
+             "stringValue": "00000000-0000-4000-8000-0000000000a1"
+            }
+           },
+           {
+            "key": "terminal.type",
+            "value": {
+             "stringValue": "non-interactive"
+            }
+           },
+           {
+            "key": "model",
+            "value": {
+             "stringValue": "claude-opus-5-5"
+            }
+           },
+           {
+            "key": "query_source",
+            "value": {
+             "stringValue": "subagent"
+            }
+           },
+           {
+            "key": "effort",
+            "value": {
+             "stringValue": "high"
+            }
+           },
+           {
+            "key": "agent.name",
+            "value": {
+             "stringValue": "general-purpose"
+            }
+           }
+          ]
+         }
+        ],
+        "aggregationTemporality": "AGGREGATION_TEMPORALITY_DELTA",
+        "isMonotonic": true
+       }
+      },
+      {
+       "name": "claude_code.token.usage",
+       "description": "Number of tokens used",
+       "unit": "tokens",
+       "sum": {
+        "dataPoints": [
+         {
+          "startTimeUnixNano": "1791703985470000000",
+          "timeUnixNano": "1791704021100000000",
+          "asDouble": 10.0,
+          "attributes": [
+           {
+            "key": "service.name",
+            "value": {
+             "stringValue": "claude-code-desktop"
+            }
+           },
+           {
+            "key": "service.version",
+            "value": {
+             "stringValue": "2.31226.1"
+            }
+           },
+           {
+            "key": "claude.deployment_mode",
+            "value": {
+             "stringValue": "1p"
+            }
+           },
+           {
+            "key": "host.arch",
+            "value": {
+             "stringValue": "amd64"
+            }
+           },
+           {
+            "key": "os.type",
+            "value": {
+             "stringValue": "windows"
+            }
+           },
+           {
+            "key": "os.version",
+            "value": {
+             "stringValue": "10.0.26200"
+            }
+           },
+           {
+            "key": "process.owner",
+            "value": {
+             "stringValue": "example-owner"
+            }
+           },
+           {
+            "key": "session.id",
+            "value": {
+             "stringValue": "00000000-0000-4000-8000-0000000000a1"
+            }
+           },
+           {
+            "key": "terminal.type",
+            "value": {
+             "stringValue": "non-interactive"
+            }
+           },
+           {
+            "key": "model",
+            "value": {
+             "stringValue": "claude-opus-5-5"
+            }
+           },
+           {
+            "key": "query_source",
+            "value": {
+             "stringValue": "subagent"
+            }
+           },
+           {
+            "key": "effort",
+            "value": {
+             "stringValue": "high"
+            }
+           },
+           {
+            "key": "agent.name",
+            "value": {
+             "stringValue": "general-purpose"
+            }
+           },
+           {
+            "key": "type",
+            "value": {
+             "stringValue": "input"
+            }
+           }
+          ]
+         },
+         {
+          "startTimeUnixNano": "1791703985470000000",
+          "timeUnixNano": "1791704021100000000",
+          "asDouble": 13004.0,
+          "attributes": [
+           {
+            "key": "service.name",
+            "value": {
+             "stringValue": "claude-code-desktop"
+            }
+           },
+           {
+            "key": "service.version",
+            "value": {
+             "stringValue": "2.31226.1"
+            }
+           },
+           {
+            "key": "claude.deployment_mode",
+            "value": {
+             "stringValue": "1p"
+            }
+           },
+           {
+            "key": "host.arch",
+            "value": {
+             "stringValue": "amd64"
+            }
+           },
+           {
+            "key": "os.type",
+            "value": {
+             "stringValue": "windows"
+            }
+           },
+           {
+            "key": "os.version",
+            "value": {
+             "stringValue": "10.0.26200"
+            }
+           },
+           {
+            "key": "process.owner",
+            "value": {
+             "stringValue": "example-owner"
+            }
+           },
+           {
+            "key": "session.id",
+            "value": {
+             "stringValue": "00000000-0000-4000-8000-0000000000a1"
+            }
+           },
+           {
+            "key": "terminal.type",
+            "value": {
+             "stringValue": "non-interactive"
+            }
+           },
+           {
+            "key": "model",
+            "value": {
+             "stringValue": "claude-opus-5-5"
+            }
+           },
+           {
+            "key": "query_source",
+            "value": {
+             "stringValue": "subagent"
+            }
+           },
+           {
+            "key": "effort",
+            "value": {
+             "stringValue": "high"
+            }
+           },
+           {
+            "key": "agent.name",
+            "value": {
+             "stringValue": "general-purpose"
+            }
+           },
+           {
+            "key": "type",
+            "value": {
+             "stringValue": "output"
+            }
+           }
+          ]
+         },
+         {
+          "startTimeUnixNano": "1791703985470000000",
+          "timeUnixNano": "1791704021100000000",
+          "asDouble": 785245.0,
+          "attributes": [
+           {
+            "key": "service.name",
+            "value": {
+             "stringValue": "claude-code-desktop"
+            }
+           },
+           {
+            "key": "service.version",
+            "value": {
+             "stringValue": "2.31226.1"
+            }
+           },
+           {
+            "key": "claude.deployment_mode",
+            "value": {
+             "stringValue": "1p"
+            }
+           },
+           {
+            "key": "host.arch",
+            "value": {
+             "stringValue": "amd64"
+            }
+           },
+           {
+            "key": "os.type",
+            "value": {
+             "stringValue": "windows"
+            }
+           },
+           {
+            "key": "os.version",
+            "value": {
+             "stringValue": "10.0.26200"
+            }
+           },
+           {
+            "key": "process.owner",
+            "value": {
+             "stringValue": "example-owner"
+            }
+           },
+           {
+            "key": "session.id",
+            "value": {
+             "stringValue": "00000000-0000-4000-8000-0000000000a1"
+            }
+           },
+           {
+            "key": "terminal.type",
+            "value": {
+             "stringValue": "non-interactive"
+            }
+           },
+           {
+            "key": "model",
+            "value": {
+             "stringValue": "claude-opus-5-5"
+            }
+           },
+           {
+            "key": "query_source",
+            "value": {
+             "stringValue": "subagent"
+            }
+           },
+           {
+            "key": "effort",
+            "value": {
+             "stringValue": "high"
+            }
+           },
+           {
+            "key": "agent.name",
+            "value": {
+             "stringValue": "general-purpose"
+            }
+           },
+           {
+            "key": "type",
+            "value": {
+             "stringValue": "cacheRead"
+            }
+           }
+          ]
+         },
+         {
+          "startTimeUnixNano": "1791703985470000000",
+          "timeUnixNano": "1791704021100000000",
+          "asDouble": 17575.0,
+          "attributes": [
+           {
+            "key": "service.name",
+            "value": {
+             "stringValue": "claude-code-desktop"
+            }
+           },
+           {
+            "key": "service.version",
+            "value": {
+             "stringValue": "2.31226.1"
+            }
+           },
+           {
+            "key": "claude.deployment_mode",
+            "value": {
+             "stringValue": "1p"
+            }
+           },
+           {
+            "key": "host.arch",
+            "value": {
+             "stringValue": "amd64"
+            }
+           },
+           {
+            "key": "os.type",
+            "value": {
+             "stringValue": "windows"
+            }
+           },
+           {
+            "key": "os.version",
+            "value": {
+             "stringValue": "10.0.26200"
+            }
+           },
+           {
+            "key": "process.owner",
+            "value": {
+             "stringValue": "example-owner"
+            }
+           },
+           {
+            "key": "session.id",
+            "value": {
+             "stringValue": "00000000-0000-4000-8000-0000000000a1"
+            }
+           },
+           {
+            "key": "terminal.type",
+            "value": {
+             "stringValue": "non-interactive"
+            }
+           },
+           {
+            "key": "model",
+            "value": {
+             "stringValue": "claude-opus-5-5"
+            }
+           },
+           {
+            "key": "query_source",
+            "value": {
+             "stringValue": "subagent"
+            }
+           },
+           {
+            "key": "effort",
+            "value": {
+             "stringValue": "high"
+            }
+           },
+           {
+            "key": "agent.name",
+            "value": {
+             "stringValue": "general-purpose"
+            }
+           },
+           {
+            "key": "type",
+            "value": {
+             "stringValue": "cacheCreation"
+            }
+           }
+          ]
+         }
+        ],
+        "aggregationTemporality": "AGGREGATION_TEMPORALITY_DELTA",
+        "isMonotonic": true
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

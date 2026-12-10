@@ -1,0 +1,186 @@
+{
+  "$note": "Synthetic neutral configuration for the laravel project-shape tests.",
+  "repository": "example-org/example-laravel",
+  "integration_branch": "develop",
+  "main_branch": "main",
+  "merge_method": "squash",
+  "human_owner_github_logins": [
+    "example-po"
+  ],
+  "github_project": {
+    "title": "Example Project",
+    "number": 1,
+    "node_id": "PVT_example",
+    "$note": "The one GitHub Project (v2) the workflow writes Status to. Field and option IDs are re-fetched live before every mutation; never hardcoded here."
+  },
+  "statuses": [
+    "Backlog",
+    "Planning",
+    "Ready",
+    "In Progress",
+    "Review",
+    "Blocked",
+    "Ready to Merge",
+    "Done"
+  ],
+  "status_colors": {
+    "$note": "Cosmetic single-select option colours for the eight target statuses (GitHub ProjectV2SingleSelectFieldOptionColor enum).",
+    "Backlog": "GRAY",
+    "Planning": "BLUE",
+    "Ready": "GREEN",
+    "In Progress": "YELLOW",
+    "Review": "ORANGE",
+    "Blocked": "RED",
+    "Ready to Merge": "PURPLE",
+    "Done": "PINK"
+  },
+  "release_authority": {
+    "$note": "Release-derived mode authority registry. `paths` names the six authority documents (placeholders here). `namespaces` lists identifier namespaces: {name, implements_key, path, pattern, bare_pattern (or null), canonical_prefix}. An empty list is valid: the Release-derived mode then refuses with `unknown-implements-namespace`.",
+    "paths": {
+      "mvp_prd": "Docs/mvp-prd.md",
+      "acceptance_journeys": "Docs/acceptance-journeys.md",
+      "reasoner_gateway_tech_spec": "Docs/reasoner-gateway-tech-spec.md",
+      "release_1_baseline": "Docs/release-1-baseline.md",
+      "target_architecture": "Docs/target-architecture.md",
+      "product_principles": "Docs/product-principles.md"
+    },
+    "namespaces": []
+  },
+  "canonical_documents": {
+    "$note": "Canonical documents that Verify and final acceptance keep accurate, and the file defining the invariants (`inv#N`) cited by the workflow.",
+    "paths": [
+      "Docs/Architecture.summary.md",
+      "Docs/invariants.md",
+      "Docs/glossary.md",
+      "Docs/codebase-state.md"
+    ],
+    "invariants_path": "Docs/invariants.md"
+  },
+  "ci_selection": {
+    "$note": "The CI path-selection rule read by dia_ci_select.py (and, for staleness, dia_r4.py). base is <base_remote>/<integration_branch>. components: [{name, paths, tests, commands: {focused (may use {tests}), full, integration}, frontend}]; component_roots: <root>/<name>/ directories are components too (root_commands are their command templates with {name} {path}). fan_out: prefixes whose change selects every component and makes review staleness true; fan_out_also: CI selection only; fan_out_files: file names that fan out. integration: {file_globs, pattern} marks a component that has integration tests (empty pattern: no detection). always: prefixes that never select a component. A path under no component, no always entry and no fan-out entry is fail-closed: every component's full command runs. A component flagged frontend is the separate frontend suite: a fan-out path does not select it unless the component sets selected_by_fan_out. Validated by dia_ci_select.ci_selection_config_problems. A single-component Laravel monolith.",
+    "base_remote": "origin",
+    "components": [
+      {
+        "name": "app",
+        "paths": [
+          "app/",
+          "routes/",
+          "config/",
+          "database/",
+          "resources/",
+          "tests/"
+        ],
+        "tests": [
+          "tests/"
+        ],
+        "commands": {
+          "focused": "php artisan test {tests}",
+          "full": "php artisan test",
+          "integration": "php artisan test --group=integration"
+        },
+        "frontend": false
+      }
+    ],
+    "component_roots": [],
+    "fan_out": [
+      "composer.json",
+      "config/"
+    ],
+    "fan_out_also": [
+      "composer.lock"
+    ],
+    "fan_out_files": [],
+    "integration": {
+      "file_globs": [
+        "**/*Test.php"
+      ],
+      "pattern": "@group integration"
+    },
+    "co_select": {},
+    "always": [
+      "Docs/",
+      "skills/",
+      ".claude/",
+      ".cursor/",
+      "scripts/governance/"
+    ],
+    "always_doc_suffix": ".md",
+    "test_suite_root": "",
+    "quarantine_file": "scripts/governance/ci-quarantine.json",
+    "cross_tree_readers": {},
+    "cross_tree_annotations": {},
+    "pattern_inputs": {},
+    "micro": {
+      "asset_dirs": [
+        "public/images/",
+        "resources/images/"
+      ],
+      "asset_suffixes": [
+        ".png",
+        ".jpg",
+        ".svg",
+        ".ico"
+      ],
+      "text_suffixes": [
+        ".css",
+        ".md"
+      ],
+      "excluded": [
+        "skills/",
+        ".claude/",
+        ".cursor/",
+        "scripts/governance/",
+        "Docs/governance/"
+      ],
+      "canonical_files": [],
+      "nested_canonical_name": ""
+    }
+  },
+  "required_ci": {
+    "$note": "The required CI. workflows: one {name, path, required_jobs, heavy_jobs} per workflow whose jobs must all be success at the PR head before release (identity is workflow path + name); an empty list means no required CI, which never authorises a release by itself. push_run: null, or {name, path, event} of a push-CI run Micro also requires. no_ci: the explicit alternative for a project with no CI, valid only when workflows is empty and push_run is null: {enabled, approved (link to the Product Owner decision or adoption PR), checks (names the verifier must run and report in a `dia-no-ci` comment at the exact head, authored by a Product Owner who attests the verification was independent of the implementation)}; it is verification evidence, not CI. Optional: k4_job and ci_mode_job name the per-suite and CI-mode jobs, full_ci_label the label that forces full CI; ci_exempt_paths/sensitive_* drive the CI-mode path selection; ledger_category_prefixes are job-name prefixes mapped in order onto the ledger categories; doc_path classifies documentation-only paths (prefixes, filenames, and code prefixes whose .md files are not documentation).",
+    "workflows": [],
+    "push_run": null,
+    "no_ci": {
+      "enabled": true,
+      "approved": "https://example.invalid/decisions/1",
+      "checks": [
+        "lint",
+        "unit tests"
+      ]
+    },
+    "full_ci_label": "ci-full",
+    "ci_exempt_paths": [],
+    "sensitive_prefixes": [
+      ".github/",
+      "skills/"
+    ],
+    "sensitive_paths": [],
+    "sensitive_names": [
+      "conftest.py",
+      "pyproject.toml",
+      "package.json"
+    ],
+    "ledger_category_prefixes": [],
+    "doc_path": {
+      "prefixes": [
+        "docs/",
+        "skills/",
+        ".claude/"
+      ],
+      "filenames": [
+        "CLAUDE.md"
+      ],
+      "markdown_code_prefixes": []
+    }
+  },
+  "high_risk_paths": [
+    "scripts/governance/"
+  ],
+  "$note_high_risk_paths": "Repository-relative path prefixes whose change is always High-Risk (security, tenancy, migrations, shared cross-cutting code, the governance engine itself). A change touching any of them can never resolve to a cheaper risk case. Example: [\"scripts/governance/\", \"db/migrations/\"].",
+  "docs_config_paths": [
+    "Docs/",
+    "*.md"
+  ],
+  "$note_docs_config_paths": "The only paths the cheap docs-config risk case may contain: an entry ending in / is a path prefix, an entry starting with * is a filename suffix pattern. Everything else resolves to an ordinary case.",
+  "feature_docs_dir": "Docs/features"
+}

@@ -1,0 +1,3 @@
+# pricing-engine-only: synthetic changed-path list (git diff --name-only --no-renames shape)
+services/pricing-engine/core/rules.py
+services/pricing-engine/pricing_tests/test_rules.py

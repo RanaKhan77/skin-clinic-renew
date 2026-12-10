@@ -1,0 +1,8 @@
+# 690-T1: synthetic changed-path list (git diff --name-only --no-renames shape)
+Docs/features/101/evidence/T1.json
+services/ledger-executor/gateway/adapters/base.py
+services/ledger-executor/gateway/resolution.py
+services/ledger-executor/tests/integration/test_real_identity.py
+services/ledger-executor/tests/unit/test_safety.py
+shared/source_family/__init__.py
+shared/source_family/name_equivalence.py

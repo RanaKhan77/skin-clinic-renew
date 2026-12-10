@@ -1,0 +1,493 @@
+{
+  "$note": "Synthetic reference configuration: a services-shaped example project (services/, shared/, db/, frontend/, platform_tests/) with every key filled. The governance test suite runs against it (see conftest.py) so the tests stay deterministic whatever a project writes into its own dia-workflow-config.json.",
+  "repository": "example-org/example-repo",
+  "integration_branch": "develop",
+  "main_branch": "main",
+  "merge_method": "squash",
+  "human_owner_github_logins": [
+    "example-po",
+    "example-dev"
+  ],
+  "github_project": {
+    "title": "Example Project",
+    "number": 1,
+    "node_id": "PVT_example",
+    "$note": "Field and option IDs are re-fetched live before every mutation; never hardcoded here."
+  },
+  "statuses": [
+    "Backlog",
+    "Planning",
+    "Ready",
+    "In Progress",
+    "Review",
+    "Blocked",
+    "Ready to Merge",
+    "Done"
+  ],
+  "status_colors": {
+    "$note": "Cosmetic single-select option colours for the eight target statuses (GitHub ProjectV2SingleSelectFieldOptionColor enum).",
+    "Backlog": "GRAY",
+    "Planning": "BLUE",
+    "Ready": "GREEN",
+    "In Progress": "YELLOW",
+    "Review": "ORANGE",
+    "Blocked": "RED",
+    "Ready to Merge": "PURPLE",
+    "Done": "PINK"
+  },
+  "status_cutover_map": {
+    "$note": "One-time old->new Status projection for the controlled W1 cutover (spec §14.1). Every existing option must map to exactly one of `statuses`.",
+    "Backlog": "Backlog",
+    "Product Discovery": "Planning",
+    "Product Review": "Planning",
+    "Product Approved": "Planning",
+    "Engineering Discovery": "Planning",
+    "Technical Specification": "Planning",
+    "Ready": "Ready",
+    "AI Implementing": "In Progress",
+    "Verification": "Review",
+    "Architecture Review": "Review",
+    "Ready to Merge": "Ready to Merge",
+    "Done": "Done",
+    "Blocked": "Blocked"
+  },
+  "release_authority": {
+    "paths": {
+      "mvp_prd": "docs/authority/prd.md",
+      "acceptance_journeys": "docs/authority/acceptance-journeys.md",
+      "reasoner_gateway_tech_spec": "docs/authority/gateway-tech-spec.md",
+      "release_1_baseline": "docs/authority/release-baseline-draft.md",
+      "target_architecture": "docs/authority/target-architecture.md",
+      "product_principles": "docs/authority/principles.md"
+    },
+    "namespaces": [
+      {
+        "name": "PRD-H",
+        "implements_key": "prd",
+        "path": "docs/authority/prd.md",
+        "pattern": "PRD-H\\d{2}",
+        "bare_pattern": "H\\d{2}",
+        "canonical_prefix": "PRD-"
+      },
+      {
+        "name": "PRD-U",
+        "implements_key": "prd",
+        "path": "docs/authority/prd.md",
+        "pattern": "PRD-U\\d{2}",
+        "bare_pattern": "U\\d{2}",
+        "canonical_prefix": "PRD-"
+      },
+      {
+        "name": "AJ",
+        "implements_key": "aj",
+        "path": "docs/authority/acceptance-journeys.md",
+        "pattern": "AJ-\\d{2}",
+        "bare_pattern": null,
+        "canonical_prefix": ""
+      },
+      {
+        "name": "TS",
+        "implements_key": "ts",
+        "path": "docs/authority/gateway-tech-spec.md",
+        "pattern": "TS-\\d{2}[a-z]?",
+        "bare_pattern": null,
+        "canonical_prefix": ""
+      },
+      {
+        "name": "RS",
+        "implements_key": "register",
+        "path": "docs/authority/release-baseline-draft.md",
+        "pattern": "RS-\\d{2}[a-z]?",
+        "bare_pattern": null,
+        "canonical_prefix": ""
+      },
+      {
+        "name": "RM",
+        "implements_key": "register",
+        "path": "docs/authority/release-baseline-draft.md",
+        "pattern": "RM-(?:\\d{1,2}S?|M\\d)",
+        "bare_pattern": null,
+        "canonical_prefix": ""
+      },
+      {
+        "name": "R-n",
+        "implements_key": "baselineDecisions",
+        "path": "docs/authority/release-baseline-draft.md",
+        "pattern": "R-\\d{1,2}",
+        "bare_pattern": null,
+        "canonical_prefix": ""
+      },
+      {
+        "name": "Q",
+        "implements_key": "decisions",
+        "path": "docs/authority/release-baseline-draft.md",
+        "pattern": "Q\\d{1,2}[a-g]?",
+        "bare_pattern": null,
+        "canonical_prefix": ""
+      },
+      {
+        "name": "W",
+        "implements_key": "workItems",
+        "path": "docs/authority/release-baseline-draft.md",
+        "pattern": "W-\\d{1,2}",
+        "bare_pattern": null,
+        "canonical_prefix": ""
+      },
+      {
+        "name": "R1-R7",
+        "implements_key": "responsibilities",
+        "path": "docs/authority/target-architecture.md",
+        "pattern": "R\\d",
+        "bare_pattern": null,
+        "canonical_prefix": ""
+      },
+      {
+        "name": "PP",
+        "implements_key": "principles",
+        "path": "docs/authority/principles.md",
+        "pattern": "PP-\\d{2}",
+        "bare_pattern": null,
+        "canonical_prefix": ""
+      }
+    ]
+  },
+  "canonical_documents": {
+    "paths": [
+      "scripts/governance/tests/fixtures/canonical/architecture-summary.md",
+      "scripts/governance/tests/fixtures/canonical/invariants.md",
+      "scripts/governance/tests/fixtures/canonical/glossary.md",
+      "scripts/governance/tests/fixtures/canonical/codebase-state.md"
+    ],
+    "invariants_path": "scripts/governance/tests/fixtures/canonical/invariants.md"
+  },
+  "ci_selection": {
+    "$note": "The CI path-selection rule read by dia_ci_select.py (and, for staleness, dia_r4.py). base is <base_remote>/<integration_branch>. components: [{name, paths, tests, commands: {focused (may use {tests}), full, integration}, frontend}]; component_roots: <root>/<name>/ directories are components too (root_commands are their command templates with {name} {path}). fan_out: prefixes whose change selects every component and makes review staleness true; fan_out_also: CI selection only; fan_out_files: file names that fan out. integration: {file_globs, pattern} marks a component that has integration tests (empty pattern: no detection). always: prefixes that never select a component. A path under no component, no always entry and no fan-out entry is fail-closed: every component's full command runs. A component flagged frontend is the separate frontend suite: a fan-out path does not select it unless the component sets selected_by_fan_out. Validated by dia_ci_select.ci_selection_config_problems. This is a synthetic services-shaped project used by the test suite.",
+    "base_remote": "origin",
+    "components": [
+      {
+        "name": "frontend",
+        "paths": [
+          "frontend/"
+        ],
+        "tests": [
+          "frontend/src/"
+        ],
+        "commands": {
+          "focused": "npm test --prefix frontend",
+          "full": "npm test --prefix frontend",
+          "integration": ""
+        },
+        "frontend": true
+      }
+    ],
+    "component_roots": [
+      "services/"
+    ],
+    "root_commands": {
+      "focused": "python -m pytest {path} -m 'not integration and not live_service and not browser'",
+      "full": "python -m pytest {path}",
+      "integration": "python -m pytest {path} -m 'not live_service and not browser'"
+    },
+    "component_test_globs": [
+      "test_*.py",
+      "*_test.py"
+    ],
+    "integration": {
+      "file_globs": [
+        "**/test_*.py",
+        "**/*_test.py"
+      ],
+      "pattern": "\\bmark\\.integration\\b"
+    },
+    "co_select": {
+      "ledger-executor": [
+        "orders-service"
+      ]
+    },
+    "always": [
+      "platform_tests/",
+      "scripts/governance/",
+      "Docs/",
+      "skills/",
+      ".claude/"
+    ],
+    "always_doc_suffix": ".md",
+    "fan_out": [
+      "shared/"
+    ],
+    "fan_out_also": [
+      "db/"
+    ],
+    "fan_out_files": [
+      "conftest.py"
+    ],
+    "test_suite_root": "platform_tests",
+    "test_suite_file_glob": "test_*.py",
+    "test_suite_command": "python -m pytest platform_tests scripts/governance/tests",
+    "quarantine_file": "scripts/governance/tests/fixtures/ci_select/quarantine.json",
+    "cross_tree_readers": {
+      "frontend/src/*.tsx": [
+        "orders-service"
+      ],
+      "frontend/src/api/orders/ordersApi.ts": [
+        "orders-service"
+      ],
+      "frontend/src/features/ingest/": [
+        "ingest-service"
+      ],
+      "frontend/e2e/": [
+        "pricing-engine"
+      ],
+      "Docs/invariants.md": [
+        "ingest-service"
+      ],
+      "Docs/runbooks/": [
+        "pricing-engine"
+      ],
+      "Docs/architecture/": [
+        "identity-service",
+        "ledger-executor",
+        "pricing-engine"
+      ],
+      "Docs/features/101/": [
+        "orders-service"
+      ],
+      "platform_tests/": [
+        "orders-service",
+        "pricing-engine"
+      ],
+      "scripts/ingest_migrate.": [
+        "ingest-service",
+        "pricing-engine"
+      ],
+      "pattern:scripts": [
+        "pricing-engine"
+      ],
+      "pattern:tracked-code": [
+        "orders-service"
+      ],
+      "pattern:tracked-config": [
+        "ledger-executor"
+      ]
+    },
+    "cross_tree_annotations": {
+      "services/orders-service/orders_tests/test_config_audit.py": [
+        "frontend/src/api/orders/ordersApi.ts"
+      ],
+      "services/orders-service/tests/unit/test_ui_scan.py": [
+        "frontend/src/*.tsx"
+      ],
+      "services/orders-service/tests/integration/test_shared_suite.py": [
+        "platform_tests/"
+      ],
+      "services/orders-service/tests/unit/test_feature_boundary.py": [
+        "Docs/features/101/",
+        "pattern:tracked-code"
+      ],
+      "services/orders-service/tests/unit/test_no_reads.py": [],
+      "services/identity-service/intake_tests/test_reason_contract.py": [
+        "Docs/architecture/"
+      ],
+      "services/ingest-service/ingest_tests/test_migration_entry.py": [
+        "scripts/ingest_migrate."
+      ],
+      "services/ingest-service/ingest_tests/test_invariants_ref.py": [
+        "Docs/invariants.md"
+      ],
+      "services/ingest-service/ingest_tests/test_feature_ui.py": [
+        "frontend/src/features/ingest/"
+      ],
+      "services/pricing-engine/pricing_tests/test_seed_scripts.py": [
+        "pattern:scripts"
+      ],
+      "services/pricing-engine/pricing_tests/test_runbooks.py": [
+        "Docs/runbooks/"
+      ],
+      "services/pricing-engine/pricing_tests/test_e2e_ref.py": [
+        "frontend/e2e/"
+      ],
+      "services/pricing-engine/pricing_tests/test_shared_helpers.py": [
+        "platform_tests/"
+      ],
+      "services/ledger-executor/tests/unit/test_pin.py": [
+        "pattern:tracked-config"
+      ],
+      "services/ledger-executor/tests/unit/test_architecture_doc.py": [
+        "Docs/architecture/"
+      ]
+    },
+    "pattern_inputs": {
+      "scripts_root": "scripts",
+      "script_rows": [
+        "scripts/ingest_migrate."
+      ],
+      "code_suffixes": [
+        ".sql",
+        ".py",
+        ".sh",
+        ".ps1",
+        ".js",
+        ".ts"
+      ],
+      "code_excluded_roots": [
+        "Docs",
+        "frontend",
+        "skills"
+      ],
+      "config_suffixes": [
+        ".yml",
+        ".yaml",
+        ".sh",
+        ".bash",
+        ".ps1",
+        ".in",
+        ".txt"
+      ],
+      "manifests": [
+        "pyproject.toml",
+        "setup.cfg",
+        "setup.py",
+        "Pipfile"
+      ]
+    },
+    "micro": {
+      "asset_dirs": [
+        "frontend/src/assets/",
+        "frontend/public/"
+      ],
+      "asset_suffixes": [
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".gif",
+        ".webp",
+        ".ico",
+        ".woff",
+        ".woff2",
+        ".ttf"
+      ],
+      "text_suffixes": [
+        ".css",
+        ".scss",
+        ".md"
+      ],
+      "excluded": [
+        "skills/",
+        ".claude/",
+        "scripts/governance/",
+        "Docs/governance/",
+        "Docs/authority/",
+        "Docs/roadmaps/"
+      ],
+      "canonical_files": [
+        "CLAUDE.md",
+        "Docs/Architecture.summary.md",
+        "Docs/invariants.md",
+        "Docs/glossary.md",
+        "Docs/codebase-state.md"
+      ],
+      "nested_canonical_name": "CLAUDE.md"
+    }
+  },
+  "required_ci": {
+    "$note": "A synthetic services-shaped required CI, the worked example.",
+    "workflows": [
+      {
+        "name": "CI/CD",
+        "path": ".github/workflows/ci-cd.yml",
+        "required_jobs": [
+          "CI mode",
+          "Docs Gate",
+          "CI Gate",
+          "Coverage ratchet",
+          "Per-service suites / Push suites"
+        ],
+        "heavy_jobs": [
+          "CI Gate",
+          "Coverage ratchet",
+          "Per-service suites / Push suites"
+        ]
+      },
+      {
+        "name": "Lint",
+        "path": ".github/workflows/lint.yml",
+        "required_jobs": [
+          "Static analysis",
+          "Python import boundaries",
+          "Frontend import boundaries",
+          "Docs updated"
+        ],
+        "heavy_jobs": []
+      }
+    ],
+    "k4_job": "Per-service suites / Push suites",
+    "push_run": {
+      "name": "Push CI",
+      "path": ".github/workflows/push-ci.yml",
+      "event": "push"
+    },
+    "ci_mode_job": "CI mode",
+    "full_ci_label": "ci-full",
+    "ci_exempt_paths": [
+      "scripts/governance/dia_profile.py"
+    ],
+    "sensitive_prefixes": [
+      ".github/",
+      "skills/",
+      ".semgrep/",
+      "infra/"
+    ],
+    "sensitive_paths": [
+      ".importlinter",
+      "scripts/lint.sh"
+    ],
+    "sensitive_names": [
+      "conftest.py",
+      "pyproject.toml",
+      "setup.cfg",
+      "pytest.ini",
+      "package.json",
+      "package-lock.json",
+      "eslint.config.js"
+    ],
+    "ledger_category_prefixes": [
+      "Coverage",
+      "Per-service",
+      "Push ",
+      "CI Gate",
+      "Static"
+    ],
+    "doc_path": {
+      "prefixes": [
+        "Docs/",
+        "skills/",
+        ".claude/"
+      ],
+      "filenames": [
+        "CLAUDE.md"
+      ],
+      "markdown_code_prefixes": [
+        "services/",
+        "shared/",
+        "db/"
+      ]
+    },
+    "no_ci": {
+      "enabled": false,
+      "approved": "",
+      "checks": []
+    }
+  },
+  "high_risk_paths": [
+    "scripts/governance/",
+    "shared/",
+    "services/accounts-service/",
+    "services/orders-service/",
+    "db/migrations/"
+  ],
+  "docs_config_paths": [
+    "Docs/",
+    "*.md"
+  ],
+  "feature_docs_dir": "Docs/features"
+}

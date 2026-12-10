@@ -1,0 +1,5 @@
+# 763-T3: synthetic changed-path list (git diff --name-only --no-renames shape)
+Docs/features/102/evidence/T3.json
+services/ledger-executor/gateway/providers/mysql.py
+services/ledger-executor/tests/integration/test_mysql_cancel_race.py
+services/ledger-executor/tests/unit/test_mysql_provider.py

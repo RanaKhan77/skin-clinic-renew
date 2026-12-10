@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell|Monitor|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "py -3 \"$CLAUDE_PROJECT_DIR/scripts/governance/dia_agent_guard.py\" 2>/dev/null || python3 \"$CLAUDE_PROJECT_DIR/scripts/governance/dia_agent_guard.py\" || { echo \"dia_agent_guard: no usable Python 3 interpreter (tried py -3 and python3); blocking this call because the implementation-agent guard cannot run\" >&2; exit 2; }"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -3,7 +3,7 @@
 ## Project
 A new patient and treatment platform for Renew Aesthetics (Trivandrum, branch TVM), built
 from scratch to replace Medica360 (called "the current application" from here on).
-- Requirements: `docs/MASTER-PRD.md` (document MPRD-REN) is the single working requirements
+- Requirements: `Docs/MASTER-PRD.md` (document MPRD-REN) is the single working requirements
   document. Requirement IDs are `REQ-<AREA>-<NNN>`; features and tasks are in its §17
   (F-01 … F-25, tasks `F-NN-TNN`). Every change cites the requirement and task IDs it delivers.
 - Only requirements with status CONFIRMED or PRELIMINARY are in scope. PROPOSED or OPEN items
@@ -18,13 +18,17 @@ from scratch to replace Medica360 (called "the current application" from here on
   PostgreSQL · JWT + RBAC, tenant- and branch-scoped.
 
 ## Where code comes from
-- This branch is a clean build. Do not copy code from the earlier pet-clinic-based app
-  (`skin-clinic-app` folder, `main` branch) or from the pet clinic project. They may be read
+- This repository is a clean build. Do not copy code from the earlier pet-clinic-based app
+  (`D:\clinic\skin_clinic\skin-clinic-app`, repository `skin-clinic-app`) or from the pet
+  clinic project. They may be read
   to understand a past decision, nothing more.
 - The pet clinic project and `D:\skin_clinic\clinic_git` are read-only references.
 
 ## Workflow for every feature (4 stages)
-1. **Understand** — read the feature in `docs/MASTER-PRD.md` and the code it touches. Change nothing.
+From the engineering-workflow adoption, a feature runs through that workflow's typed commands
+(block at the end of this file); its stages carry out these four steps. A Master PRD feature
+(F-NN) becomes one Feature issue, and its scope is the acceptance criteria drawn from the PRD.
+1. **Understand** — read the feature in `Docs/MASTER-PRD.md` and the code it touches. Change nothing.
 2. **Plan** — before changing code, state: (a) the current implementation, (b) the requirements
    and tasks being delivered, (c) the recommended approach, (d) the files that will change,
    including database and API changes, (e) the risks. Then wait for approval.
@@ -72,15 +76,18 @@ widths. Loading, empty and error states on every data view. Labelled, keyboard-a
 controls. No unnecessary dependencies.
 
 ## Git
-- Repository: GitHub `syamkmr1977/skin-clinic-app`. Pull requests, review and CI run there.
-- `skin-clinic-new` is the integration branch of the new build; it always builds.
-- One branch per feature, created from an up-to-date `skin-clinic-new`, e.g.
+- Repository: GitHub `syamkmr1977/skin-clinic-renew` (`origin`). Pull requests, review and CI
+  run there.
+- `develop` is the integration branch; features merge into it and it always builds. `main`
+  holds released code only and moves at a release.
+- One branch per feature, created from an up-to-date `develop`, e.g.
   `feature/F-01-foundation`. Commit messages start with the feature or task ID
   (`F-01-T03: tenant and branch scoping`).
 - Run `git status` before every commit. Never stage `.env`, credentials, database dumps or uploads.
-- The user pushes and merges — never run `git push` or merge into `skin-clinic-new` or `main`.
-- `main` and the earlier branches (`archive/attempt-1`, tag `attempt1-final`) are never
-  deleted, rewritten or force-pushed.
+- Under the engineering workflow (block below), the agent may push feature and task branches to
+  `origin` and open draft PRs. Only the Product Owner merges: never merge into, push to,
+  force-push, rewrite or delete `develop` or `main`.
+- Review is by ChatGPT, integrated in GitHub, through the workflow's ChatGPT playbooks.
 
 ## Runtime
 - PostgreSQL runs outside Docker. The connection is one setting, `SQLALCHEMY_DATABASE_URI`;
@@ -92,3 +99,28 @@ controls. No unnecessary dependencies.
 ## Output of every feature
 The feature's deliverable, its Verify results, and a short completion report: what was built
 (task IDs), main files changed, tests run and results, anything blocked or assumed. Then stop.
+
+<!-- engineering-workflow:begin -->
+@AGENTS.md
+
+## Engineering workflow: trigger phrases
+
+Seven lean skills cover the full lifecycle: each is a leaf skill invoked directly by its trigger command, not routed through an orchestrator. All seven skills carry `disable-model-invocation: true`: they run only when a human types the exact trigger phrase, never by model inference. No procedure model-invokes a disabled skill, and no workflow skill automatically invokes another workflow stage.
+
+These skills never auto-invoke. When the human gives a request that belongs to one of these phases without invoking it, name the skill as the recommended next action and ask the human to invoke it with their requirement (for example `/feature-define <requirement>`). Do not start the skill, do not read its `SKILL.md` to run it, and create no issue, branch, document or code first. After the human invokes a skill, execute only the explicitly invoked stage. On completion, report the result and, where appropriate, recommend the next human-invoked command without executing it.
+
+| Command | Skill |
+|---|---|
+| `Define feature` / `Define feature --fast` / `Define feature --release-derived` | `feature-define` |
+| `Convert feature #N to release-derived` | `feature-define` |
+| `Write tech spec for #N` | `tech-spec` |
+| `Plan tasks for #N` | `task-plan` |
+| `Implement Feature #N` | `implement` |
+| `Verify Feature #N` | `verify` |
+| `Release Feature #N` | `release` |
+| `Status of #N` | `feature-status` |
+
+## Governance runtime
+
+The skills run the governance engine in `scripts/governance/` and the `gh` CLI. They need Python 3.11 or newer (standard library only) and `gh` 2.48 or newer, as a runtime separate from this project's own. Governance runtime command (how to run Python and `gh` in this project): `py -3` (Windows; Python 3.11 or newer, with `gh` 2.48 or newer on PATH). Run every engine and `gh` step through it.
+<!-- engineering-workflow:end -->

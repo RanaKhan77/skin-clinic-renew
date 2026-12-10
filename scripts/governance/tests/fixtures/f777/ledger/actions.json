@@ -1,0 +1,530 @@
+{
+ "description": "SYNTHETIC GitHub REST responses for test_f777_t1_ledger.py (T1). Built by hand from the Tech Spec T1 design, not copied from any real run; identities are placeholders and the token/DSN values are planted leak probes, never real secrets. Head A: 950 s wall, 2580 s of jobs; head B: 310 s wall, 360 s of jobs; total 2940 s = 49.0 runner-min. Two task integrations change non-documentation paths (#901, #903).",
+ "repository": "fixture-owner/fixture-repo",
+ "feature": 900,
+ "pr": 7,
+ "pull": {
+  "number": 7,
+  "head": {
+   "ref": "feature/fixture-900",
+   "sha": "dddddddddddddddddddddddddddddddddddddddd"
+  },
+  "base": {
+   "ref": "develop"
+  },
+  "user": {
+   "login": "fixture-user"
+  },
+  "title": "fixture pull request title"
+ },
+ "runs": [
+  {
+   "id": 101,
+   "name": "CI/CD",
+   "path": ".github/workflows/ci-cd.yml",
+   "event": "pull_request",
+   "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "head_branch": "feature/fixture-900",
+   "created_at": "2026-10-01T10:00:00Z",
+   "run_attempt": 1,
+   "status": "completed",
+   "conclusion": "success",
+   "display_title": "fixture pull request title",
+   "actor": {
+    "login": "fixture-user"
+   },
+   "head_commit": {
+    "author": {
+     "email": "fixture-author@example.invalid"
+    }
+   },
+   "html_url": "https://github.example.invalid/fixture-owner/fixture-repo/actions/runs/101",
+   "pull_requests": [
+    {
+     "number": 7
+    }
+   ]
+  },
+  {
+   "id": 102,
+   "name": "Lint",
+   "path": ".github/workflows/lint.yml",
+   "event": "pull_request",
+   "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "head_branch": "feature/fixture-900",
+   "created_at": "2026-10-01T10:00:05Z",
+   "run_attempt": 1,
+   "status": "completed",
+   "conclusion": "success",
+   "display_title": "fixture pull request title",
+   "actor": {
+    "login": "fixture-user"
+   },
+   "head_commit": {
+    "author": {
+     "email": "fixture-author@example.invalid"
+    }
+   },
+   "html_url": "https://github.example.invalid/fixture-owner/fixture-repo/actions/runs/102",
+   "pull_requests": [
+    {
+     "number": 7
+    }
+   ]
+  },
+  {
+   "id": 103,
+   "name": "Push CI",
+   "path": ".github/workflows/push-ci.yml",
+   "event": "push",
+   "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "head_branch": "feature/fixture-900",
+   "created_at": "2026-10-01T09:59:45Z",
+   "run_attempt": 1,
+   "status": "completed",
+   "conclusion": "success",
+   "display_title": "fixture pull request title",
+   "actor": {
+    "login": "fixture-user"
+   },
+   "head_commit": {
+    "author": {
+     "email": "fixture-author@example.invalid"
+    }
+   },
+   "html_url": "https://github.example.invalid/fixture-owner/fixture-repo/actions/runs/103",
+   "pull_requests": []
+  },
+  {
+   "id": 104,
+   "name": "Push CI",
+   "path": ".github/workflows/push-ci.yml",
+   "event": "push",
+   "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "head_branch": "feature/fixture-900",
+   "created_at": "2026-10-01T09:59:58Z",
+   "run_attempt": 1,
+   "status": "completed",
+   "conclusion": "cancelled",
+   "display_title": "fixture pull request title",
+   "actor": {
+    "login": "fixture-user"
+   },
+   "head_commit": {
+    "author": {
+     "email": "fixture-author@example.invalid"
+    }
+   },
+   "html_url": "https://github.example.invalid/fixture-owner/fixture-repo/actions/runs/104",
+   "pull_requests": []
+  },
+  {
+   "id": 201,
+   "name": "Push CI",
+   "path": ".github/workflows/push-ci.yml",
+   "event": "push",
+   "head_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "head_branch": "feature/fixture-900",
+   "created_at": "2026-10-01T10:59:55Z",
+   "run_attempt": 1,
+   "status": "completed",
+   "conclusion": "success",
+   "display_title": "fixture pull request title",
+   "actor": {
+    "login": "fixture-user"
+   },
+   "head_commit": {
+    "author": {
+     "email": "fixture-author@example.invalid"
+    }
+   },
+   "html_url": "https://github.example.invalid/fixture-owner/fixture-repo/actions/runs/201",
+   "pull_requests": []
+  },
+  {
+   "id": 202,
+   "name": "CI/CD",
+   "path": ".github/workflows/ci-cd.yml",
+   "event": "pull_request",
+   "head_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "head_branch": "feature/fixture-900",
+   "created_at": "2026-10-01T11:00:02Z",
+   "run_attempt": 1,
+   "status": "completed",
+   "conclusion": "success",
+   "display_title": "fixture pull request title",
+   "actor": {
+    "login": "fixture-user"
+   },
+   "head_commit": {
+    "author": {
+     "email": "fixture-author@example.invalid"
+    }
+   },
+   "html_url": "https://github.example.invalid/fixture-owner/fixture-repo/actions/runs/202",
+   "pull_requests": [
+    {
+     "number": 7
+    }
+   ]
+  },
+  {
+   "id": 901,
+   "name": "CI/CD",
+   "path": ".github/workflows/ci-cd.yml",
+   "event": "push",
+   "head_sha": "ffffffffffffffffffffffffffffffffffffffff",
+   "head_branch": "feature/other",
+   "created_at": "2026-10-01T12:00:00Z",
+   "run_attempt": 1,
+   "status": "completed",
+   "conclusion": "success",
+   "display_title": "fixture pull request title",
+   "actor": {
+    "login": "fixture-user"
+   },
+   "head_commit": {
+    "author": {
+     "email": "fixture-author@example.invalid"
+    }
+   },
+   "html_url": "https://github.example.invalid/fixture-owner/fixture-repo/actions/runs/901",
+   "pull_requests": []
+  }
+ ],
+ "jobs": {
+  "101": [
+   {
+    "name": "CI mode",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-10-01T10:00:00Z",
+    "completed_at": "2026-10-01T10:00:30Z",
+    "runner_name": "fixture-runner-host",
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "steps": []
+   },
+   {
+    "name": "Docs Gate",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-10-01T10:00:35Z",
+    "completed_at": "2026-10-01T10:01:05Z",
+    "runner_name": "fixture-runner-host",
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "steps": []
+   },
+   {
+    "name": "CI Gate",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-10-01T10:00:40Z",
+    "completed_at": "2026-10-01T10:10:40Z",
+    "runner_name": "fixture-runner-host",
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "steps": []
+   },
+   {
+    "name": "Coverage ratchet",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-10-01T10:00:40Z",
+    "completed_at": "2026-10-01T10:15:40Z",
+    "runner_name": "fixture-runner-host",
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "steps": []
+   },
+   {
+    "name": "Per-service suites (misnamed)",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-10-01T10:00:40Z",
+    "completed_at": "2026-10-01T10:05:40Z",
+    "runner_name": "fixture-runner-host",
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "steps": []
+   }
+  ],
+  "102": [
+   {
+    "name": "Static analysis",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-10-01T10:00:10Z",
+    "completed_at": "2026-10-01T10:02:10Z",
+    "runner_name": "fixture-runner-host",
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "steps": []
+   }
+  ],
+  "103": [
+   {
+    "name": "Push select",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-10-01T09:59:50Z",
+    "completed_at": "2026-10-01T10:00:50Z",
+    "runner_name": "fixture-runner-host",
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "steps": []
+   },
+   {
+    "name": "Push suites",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-10-01T10:01:00Z",
+    "completed_at": "2026-10-01T10:09:00Z",
+    "runner_name": "fixture-runner-host",
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "steps": []
+   }
+  ],
+  "104": [
+   {
+    "name": "Push select",
+    "status": "completed",
+    "conclusion": "cancelled",
+    "started_at": "2026-10-01T10:00:00Z",
+    "completed_at": "2026-10-01T10:01:00Z",
+    "runner_name": "fixture-runner-host",
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "steps": []
+   }
+  ],
+  "201": [
+   {
+    "name": "Push select",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-10-01T11:00:00Z",
+    "completed_at": "2026-10-01T11:01:00Z",
+    "runner_name": "fixture-runner-host",
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "steps": []
+   },
+   {
+    "name": "Push suites",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-10-01T11:01:10Z",
+    "completed_at": "2026-10-01T11:05:10Z",
+    "runner_name": "fixture-runner-host",
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "steps": []
+   }
+  ],
+  "202": [
+   {
+    "name": "CI mode",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-10-01T11:00:05Z",
+    "completed_at": "2026-10-01T11:00:35Z",
+    "runner_name": "fixture-runner-host",
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "steps": []
+   },
+   {
+    "name": "Docs Gate",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-10-01T11:00:40Z",
+    "completed_at": "2026-10-01T11:01:10Z",
+    "runner_name": "fixture-runner-host",
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "steps": []
+   }
+  ],
+  "901": [
+   {
+    "name": "CI Gate",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-10-01T12:00:00Z",
+    "completed_at": "2026-10-01T13:00:00Z",
+    "runner_name": "fixture-runner-host",
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "steps": []
+   }
+  ]
+ },
+ "commits": [
+  {
+   "sha": "1111111111111111111111111111111111111111",
+   "message": "docs(#900): PRD and tech spec",
+   "parents": [
+    "0000000000000000000000000000000000000000"
+   ],
+   "files": [
+    "Docs/features/900/PRD.md"
+   ]
+  },
+  {
+   "sha": "3333333333333333333333333333333333333333",
+   "message": "test(#901): RED - fixture module",
+   "parents": [
+    "1111111111111111111111111111111111111111"
+   ],
+   "files": [
+    "scripts/governance/tests/test_fixture_module.py"
+   ]
+  },
+  {
+   "sha": "4444444444444444444444444444444444444444",
+   "message": "feat(#901): fixture module",
+   "parents": [
+    "3333333333333333333333333333333333333333"
+   ],
+   "files": [
+    "scripts/governance/dia_fixture.py"
+   ]
+  },
+  {
+   "sha": "5555555555555555555555555555555555555555",
+   "message": "merge: integrate #901 into feature/fixture-900 (#900)",
+   "parents": [
+    "1111111111111111111111111111111111111111",
+    "4444444444444444444444444444444444444444"
+   ],
+   "files": [
+    "scripts/governance/dia_fixture.py",
+    "scripts/governance/tests/test_fixture_module.py"
+   ]
+  },
+  {
+   "sha": "6666666666666666666666666666666666666666",
+   "message": "docs(#902): skill paragraphs",
+   "parents": [
+    "5555555555555555555555555555555555555555"
+   ],
+   "files": [
+    "skills/implement/SKILL.md",
+    "Docs/features/900/ledger.md"
+   ]
+  },
+  {
+   "sha": "7777777777777777777777777777777777777777",
+   "message": "merge: integrate #902 into feature/fixture-900 (#900)",
+   "parents": [
+    "5555555555555555555555555555555555555555",
+    "6666666666666666666666666666666666666666"
+   ],
+   "files": [
+    "skills/implement/SKILL.md",
+    "Docs/features/900/ledger.md"
+   ]
+  },
+  {
+   "sha": "8888888888888888888888888888888888888888",
+   "message": "merge: integrate develop @ 4b927790 (#572 F-B / M1)",
+   "parents": [
+    "7777777777777777777777777777777777777777",
+    "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+   ],
+   "files": [
+    "services/other-svc/app.py",
+    "shared/fixture_shared.py"
+   ]
+  },
+  {
+   "sha": "9999999999999999999999999999999999999999",
+   "message": "fix(#903): fixture service change",
+   "parents": [
+    "8888888888888888888888888888888888888888"
+   ],
+   "files": [
+    "services/fixture-svc/app.py"
+   ]
+  },
+  {
+   "sha": "cccccccccccccccccccccccccccccccccccccccc",
+   "message": "merge: integrate T3 #903 into #900 (99999999)",
+   "parents": [
+    "8888888888888888888888888888888888888888",
+    "9999999999999999999999999999999999999999"
+   ],
+   "files": [
+    "services/fixture-svc/app.py",
+    "Docs/features/900/evidence/T3.json"
+   ]
+  },
+  {
+   "sha": "dddddddddddddddddddddddddddddddddddddddd",
+   "message": "fix(#900): Verify repair on the Feature branch",
+   "parents": [
+    "cccccccccccccccccccccccccccccccccccccccc"
+   ],
+   "files": [
+    "services/fixture-svc/app.py"
+   ]
+  }
+ ],
+ "selections": {
+  "103": {
+   "full": true,
+   "services": [
+    "orders-service",
+    "ledger-executor"
+   ],
+   "reasons": {
+    "shared/fixture_shared.py": "2"
+   },
+   "shadow": {
+    "covered": [
+     "scripts/governance/tests/test_f710_t1_validation_runner.py"
+    ],
+    "missed": [
+     "services/orders-service/tests/unit/test_m1.py",
+     "platform_tests/integration/test_m2.py"
+    ]
+   },
+   "env": {
+    "GH_TOKEN": "ghs_fixtureplaceholder000000000000000000"
+   },
+   "dsn": "postgresql://dia_user:fixture_pw@localhost:5435/dia_test"
+  },
+  "201": {
+   "full": false,
+   "services": [
+    "orders-service"
+   ],
+   "reasons": {
+    "services/orders-service/app.py": "1"
+   },
+   "shadow": {
+    "covered": [],
+    "missed": [
+     "services/orders-service/tests/unit/test_m1.py"
+    ]
+   }
+  }
+ }
+}

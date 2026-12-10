@@ -1,0 +1,32 @@
+{
+  "id": "no-runs",
+  "description": "No candidate run exists for either workflow.",
+  "repository": "fixture-owner/fixture-repo",
+  "pr": 7,
+  "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "responses": {
+    "repos/fixture-owner/fixture-repo/actions/runs?head_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&per_page=100&page=1": {
+      "total_count": 0,
+      "workflow_runs": []
+    }
+  },
+  "expected": {
+    "conclusion": "none",
+    "workflows": {
+      "CI/CD": {
+        "verdict": "missing",
+        "authoritative": null,
+        "superseded": [],
+        "ignored": [],
+        "reason": "no-proof-bearing-run"
+      },
+      "Lint": {
+        "verdict": "missing",
+        "authoritative": null,
+        "superseded": [],
+        "ignored": [],
+        "reason": "no-proof-bearing-run"
+      }
+    }
+  }
+}

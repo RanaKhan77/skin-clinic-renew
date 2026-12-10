@@ -1,0 +1,12 @@
+{
+ "v": 1,
+ "fixture": "decision-tiebreak",
+ "source": "Synthetic: equal chains and descendants; one task declares exposesDecision.",
+ "schedule": {"3": {"exposesDecision": true}},
+ "tasks": [
+ {"number": 1, "key": "T1", "blocked_by": []},
+ {"number": 2, "key": "T2", "blocked_by": []},
+ {"number": 3, "key": "T3", "blocked_by": []},
+ {"number": 4, "key": "T4", "blocked_by": [1, 2, 3]}
+ ]
+}

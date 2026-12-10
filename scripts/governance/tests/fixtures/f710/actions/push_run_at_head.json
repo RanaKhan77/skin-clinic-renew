@@ -1,0 +1,85 @@
+{
+  "id": "push-run-at-head",
+  "description": "A push run of CI/CD at the same SHA is not a pull_request run and is never a candidate (A11a step 1).",
+  "repository": "fixture-owner/fixture-repo",
+  "pr": 7,
+  "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "responses": {
+    "repos/fixture-owner/fixture-repo/actions/runs?head_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&per_page=100&page=1": {
+      "total_count": 2,
+      "workflow_runs": [
+        {
+          "id": 100,
+          "name": "CI/CD",
+          "path": ".github/workflows/ci-cd.yml",
+          "event": "push",
+          "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "status": "completed",
+          "conclusion": "success",
+          "created_at": "2026-09-29T10:00:00Z",
+          "run_attempt": 1,
+          "run_number": 100
+        },
+        {
+          "id": 900,
+          "name": "Lint",
+          "path": ".github/workflows/lint.yml",
+          "event": "pull_request",
+          "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "status": "completed",
+          "conclusion": "success",
+          "created_at": "2026-09-29T10:01:00Z",
+          "run_attempt": 1,
+          "run_number": 900
+        }
+      ]
+    },
+    "repos/fixture-owner/fixture-repo/actions/runs/900/attempts/1/jobs?per_page=100&page=1": {
+      "total_count": 4,
+      "jobs": [
+        {
+          "id": 9001,
+          "name": "Static analysis",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 9002,
+          "name": "Python import boundaries",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 9003,
+          "name": "Frontend import boundaries",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 9004,
+          "name": "Docs updated",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "conclusion": "failure",
+    "workflows": {
+      "CI/CD": {
+        "verdict": "missing",
+        "authoritative": null,
+        "superseded": [],
+        "ignored": [],
+        "reason": "no-proof-bearing-run"
+      },
+      "Lint": {
+        "verdict": "success",
+        "authoritative": 900,
+        "superseded": [],
+        "ignored": []
+      }
+    }
+  }
+}

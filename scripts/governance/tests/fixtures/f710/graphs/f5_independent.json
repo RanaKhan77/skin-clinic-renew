@@ -1,0 +1,10 @@
+{
+ "v": 1,
+ "fixture": "5",
+ "source": "Tech Spec C1 fixture 5: three independent Ready tasks.",
+ "tasks": [
+ {"number": 1, "key": "T1", "blocked_by": []},
+ {"number": 2, "key": "T2", "blocked_by": []},
+ {"number": 3, "key": "T3", "blocked_by": []}
+ ]
+}

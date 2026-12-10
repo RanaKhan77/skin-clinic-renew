@@ -1,0 +1,1327 @@
+{
+ "description": "SYNTHETIC GitHub Actions run/job responses for test_f710_t14_profile.py (AC16). Built by hand from the A11/A14 design, not copied from any real run. Keys are the exact GET endpoints collect_ci requests; identities are placeholders.",
+ "repository": "fixture-owner/fixture-repo",
+ "pr": 7,
+ "responses": {
+  "repos/fixture-owner/fixture-repo/pulls/7": {
+   "number": 7,
+   "head": {
+    "ref": "feature/fixture",
+    "sha": "cccccccccccccccccccccccccccccccccccccccc"
+   },
+   "user": {
+    "login": "fixture-user"
+   }
+  },
+  "repos/fixture-owner/fixture-repo/actions/runs?branch=feature%2Ffixture&event=pull_request&per_page=100&page=1": {
+   "total_count": 9,
+   "workflow_runs": [
+    {
+     "id": 101,
+     "name": "CI/CD",
+     "path": ".github/workflows/ci-cd.yml",
+     "event": "pull_request",
+     "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "head_branch": "feature/fixture",
+     "created_at": "2026-09-20T10:00:00Z",
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "display_title": "fixture pull request title",
+     "actor": {
+      "login": "fixture-user"
+     },
+     "head_commit": {
+      "author": {
+       "email": "fixture-author@example.invalid"
+      }
+     },
+     "pull_requests": [
+      {
+       "number": 7
+      }
+     ]
+    },
+    {
+     "id": 102,
+     "name": "Lint",
+     "path": ".github/workflows/lint.yml",
+     "event": "pull_request",
+     "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "head_branch": "feature/fixture",
+     "created_at": "2026-09-20T10:00:05Z",
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "display_title": "fixture pull request title",
+     "actor": {
+      "login": "fixture-user"
+     },
+     "head_commit": {
+      "author": {
+       "email": "fixture-author@example.invalid"
+      }
+     },
+     "pull_requests": [
+      {
+       "number": 7
+      }
+     ]
+    },
+    {
+     "id": 103,
+     "name": "CI/CD",
+     "path": ".github/workflows/ci-cd.yml",
+     "event": "pull_request",
+     "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "head_branch": "feature/fixture",
+     "created_at": "2026-09-20T10:02:00Z",
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "cancelled",
+     "display_title": "fixture pull request title",
+     "actor": {
+      "login": "fixture-user"
+     },
+     "head_commit": {
+      "author": {
+       "email": "fixture-author@example.invalid"
+      }
+     },
+     "pull_requests": [
+      {
+       "number": 7
+      }
+     ]
+    },
+    {
+     "id": 201,
+     "name": "CI/CD",
+     "path": ".github/workflows/ci-cd.yml",
+     "event": "pull_request",
+     "head_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "head_branch": "feature/fixture",
+     "created_at": "2026-09-20T10:10:00Z",
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "display_title": "fixture pull request title",
+     "actor": {
+      "login": "fixture-user"
+     },
+     "head_commit": {
+      "author": {
+       "email": "fixture-author@example.invalid"
+      }
+     },
+     "pull_requests": [
+      {
+       "number": 7
+      }
+     ]
+    },
+    {
+     "id": 202,
+     "name": "Lint",
+     "path": ".github/workflows/lint.yml",
+     "event": "pull_request",
+     "head_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "head_branch": "feature/fixture",
+     "created_at": "2026-09-20T10:10:05Z",
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "display_title": "fixture pull request title",
+     "actor": {
+      "login": "fixture-user"
+     },
+     "head_commit": {
+      "author": {
+       "email": "fixture-author@example.invalid"
+      }
+     },
+     "pull_requests": [
+      {
+       "number": 7
+      }
+     ]
+    },
+    {
+     "id": 999,
+     "name": "CI/CD",
+     "path": ".github/workflows/ci-cd.yml",
+     "event": "push",
+     "head_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "head_branch": "feature/fixture",
+     "created_at": "2026-09-20T10:30:00Z",
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "display_title": "fixture pull request title",
+     "actor": {
+      "login": "fixture-user"
+     },
+     "head_commit": {
+      "author": {
+       "email": "fixture-author@example.invalid"
+      }
+     },
+     "pull_requests": []
+    },
+    {
+     "id": 301,
+     "name": "CI/CD",
+     "path": ".github/workflows/ci-cd.yml",
+     "event": "pull_request",
+     "head_sha": "cccccccccccccccccccccccccccccccccccccccc",
+     "head_branch": "feature/fixture",
+     "created_at": "2026-09-20T11:00:00Z",
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "display_title": "fixture pull request title",
+     "actor": {
+      "login": "fixture-user"
+     },
+     "head_commit": {
+      "author": {
+       "email": "fixture-author@example.invalid"
+      }
+     },
+     "pull_requests": [
+      {
+       "number": 7
+      }
+     ]
+    },
+    {
+     "id": 302,
+     "name": "Lint",
+     "path": ".github/workflows/lint.yml",
+     "event": "pull_request",
+     "head_sha": "cccccccccccccccccccccccccccccccccccccccc",
+     "head_branch": "feature/fixture",
+     "created_at": "2026-09-20T11:00:05Z",
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "display_title": "fixture pull request title",
+     "actor": {
+      "login": "fixture-user"
+     },
+     "head_commit": {
+      "author": {
+       "email": "fixture-author@example.invalid"
+      }
+     },
+     "pull_requests": [
+      {
+       "number": 7
+      }
+     ]
+    },
+    {
+     "id": 303,
+     "name": "CI/CD",
+     "path": ".github/workflows/ci-cd.yml",
+     "event": "pull_request",
+     "head_sha": "cccccccccccccccccccccccccccccccccccccccc",
+     "head_branch": "feature/fixture",
+     "created_at": "2026-09-20T11:20:00Z",
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "display_title": "fixture pull request title",
+     "actor": {
+      "login": "fixture-user"
+     },
+     "head_commit": {
+      "author": {
+       "email": "fixture-author@example.invalid"
+      }
+     },
+     "pull_requests": [
+      {
+       "number": 7
+      }
+     ]
+    }
+   ]
+  },
+  "repos/fixture-owner/fixture-repo/actions/runs/101/attempts/1/jobs?per_page=100": {
+   "total_count": 4,
+   "jobs": [
+    {
+     "id": 1011,
+     "run_id": 101,
+     "name": "CI mode",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-09-20T10:00:10Z",
+     "completed_at": "2026-09-20T10:00:30Z",
+     "runner_name": "fixture-runner",
+     "steps": [
+      {
+       "name": "Set up job",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 1,
+       "started_at": "2026-09-20T10:00:10Z",
+       "completed_at": "2026-09-20T10:00:15Z"
+      },
+      {
+       "name": "Checkout",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 2,
+       "started_at": "2026-09-20T10:00:15Z",
+       "completed_at": "2026-09-20T10:00:20Z"
+      },
+      {
+       "name": "CI mode: heavy",
+       "status": "completed",
+       "conclusion": "skipped",
+       "number": 3,
+       "started_at": null,
+       "completed_at": null
+      },
+      {
+       "name": "CI mode: economy",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 4,
+       "started_at": "2026-09-20T10:00:25Z",
+       "completed_at": "2026-09-20T10:00:26Z"
+      },
+      {
+       "name": "CI mode: noop",
+       "status": "completed",
+       "conclusion": "skipped",
+       "number": 5,
+       "started_at": null,
+       "completed_at": null
+      }
+     ]
+    },
+    {
+     "id": 1012,
+     "run_id": 101,
+     "name": "Docs Gate",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-09-20T10:00:30Z",
+     "completed_at": "2026-09-20T10:01:30Z",
+     "runner_name": "fixture-runner",
+     "steps": [
+      {
+       "name": "Set up job",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 1,
+       "started_at": "2026-09-20T10:00:30Z",
+       "completed_at": "2026-09-20T10:00:35Z"
+      },
+      {
+       "name": "Checkout",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 2,
+       "started_at": "2026-09-20T10:00:35Z",
+       "completed_at": "2026-09-20T10:00:40Z"
+      },
+      {
+       "name": "Check docs state",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 3,
+       "started_at": "2026-09-20T10:00:40Z",
+       "completed_at": "2026-09-20T10:01:30Z"
+      }
+     ]
+    },
+    {
+     "id": 1013,
+     "run_id": 101,
+     "name": "CI Gate",
+     "status": "completed",
+     "conclusion": "skipped",
+     "started_at": "2026-09-20T10:00:31Z",
+     "completed_at": "2026-09-20T10:00:31Z",
+     "runner_name": "fixture-runner",
+     "steps": []
+    },
+    {
+     "id": 1014,
+     "run_id": 101,
+     "name": "Coverage ratchet",
+     "status": "completed",
+     "conclusion": "skipped",
+     "started_at": "2026-09-20T10:00:31Z",
+     "completed_at": "2026-09-20T10:00:31Z",
+     "runner_name": "fixture-runner",
+     "steps": []
+    }
+   ]
+  },
+  "repos/fixture-owner/fixture-repo/actions/runs/102/attempts/1/jobs?per_page=100": {
+   "total_count": 4,
+   "jobs": [
+    {
+     "id": 1020,
+     "run_id": 102,
+     "name": "Static analysis",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-09-20T10:00:10Z",
+     "completed_at": "2026-09-20T10:01:40Z",
+     "runner_name": "fixture-runner",
+     "steps": [
+      {
+       "name": "Set up job",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 1,
+       "started_at": "2026-09-20T10:00:10Z",
+       "completed_at": "2026-09-20T10:00:20Z"
+      },
+      {
+       "name": "Run semgrep",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 2,
+       "started_at": "2026-09-20T10:00:20Z",
+       "completed_at": "2026-09-20T10:01:40Z"
+      }
+     ]
+    },
+    {
+     "id": 1021,
+     "run_id": 102,
+     "name": "Python import boundaries",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-09-20T10:00:10Z",
+     "completed_at": "2026-09-20T10:01:10Z",
+     "runner_name": "fixture-runner",
+     "steps": [
+      {
+       "name": "Set up job",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 1,
+       "started_at": "2026-09-20T10:00:10Z",
+       "completed_at": "2026-09-20T10:00:20Z"
+      },
+      {
+       "name": "Run import-linter",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 2,
+       "started_at": "2026-09-20T10:00:20Z",
+       "completed_at": "2026-09-20T10:01:10Z"
+      }
+     ]
+    },
+    {
+     "id": 1022,
+     "run_id": 102,
+     "name": "Frontend import boundaries",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-09-20T10:00:10Z",
+     "completed_at": "2026-09-20T10:00:55Z",
+     "runner_name": "fixture-runner",
+     "steps": [
+      {
+       "name": "Set up job",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 1,
+       "started_at": "2026-09-20T10:00:10Z",
+       "completed_at": "2026-09-20T10:00:20Z"
+      },
+      {
+       "name": "Run eslint",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 2,
+       "started_at": "2026-09-20T10:00:20Z",
+       "completed_at": "2026-09-20T10:00:55Z"
+      }
+     ]
+    },
+    {
+     "id": 1023,
+     "run_id": 102,
+     "name": "Docs updated",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-09-20T10:00:10Z",
+     "completed_at": "2026-09-20T10:00:30Z",
+     "runner_name": "fixture-runner",
+     "steps": [
+      {
+       "name": "Set up job",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 1,
+       "started_at": "2026-09-20T10:00:10Z",
+       "completed_at": "2026-09-20T10:00:20Z"
+      },
+      {
+       "name": "Check docs state",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 2,
+       "started_at": "2026-09-20T10:00:20Z",
+       "completed_at": "2026-09-20T10:00:30Z"
+      }
+     ]
+    }
+   ]
+  },
+  "repos/fixture-owner/fixture-repo/actions/runs/103/attempts/1/jobs?per_page=100": {
+   "total_count": 4,
+   "jobs": [
+    {
+     "id": 1031,
+     "run_id": 103,
+     "name": "CI mode",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-09-20T10:02:10Z",
+     "completed_at": "2026-09-20T10:02:30Z",
+     "runner_name": "fixture-runner",
+     "steps": [
+      {
+       "name": "Set up job",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 1,
+       "started_at": "2026-09-20T10:02:10Z",
+       "completed_at": "2026-09-20T10:02:15Z"
+      },
+      {
+       "name": "Checkout",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 2,
+       "started_at": "2026-09-20T10:02:15Z",
+       "completed_at": "2026-09-20T10:02:20Z"
+      },
+      {
+       "name": "CI mode: heavy",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 3,
+       "started_at": "2026-09-20T10:02:25Z",
+       "completed_at": "2026-09-20T10:02:26Z"
+      },
+      {
+       "name": "CI mode: economy",
+       "status": "completed",
+       "conclusion": "skipped",
+       "number": 4,
+       "started_at": null,
+       "completed_at": null
+      },
+      {
+       "name": "CI mode: noop",
+       "status": "completed",
+       "conclusion": "skipped",
+       "number": 5,
+       "started_at": null,
+       "completed_at": null
+      }
+     ]
+    },
+    {
+     "id": 1032,
+     "run_id": 103,
+     "name": "Docs Gate",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-09-20T10:02:30Z",
+     "completed_at": "2026-09-20T10:03:30Z",
+     "runner_name": "fixture-runner",
+     "steps": [
+      {
+       "name": "Set up job",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 1,
+       "started_at": "2026-09-20T10:02:30Z",
+       "completed_at": "2026-09-20T10:02:35Z"
+      },
+      {
+       "name": "Checkout",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 2,
+       "started_at": "2026-09-20T10:02:35Z",
+       "completed_at": "2026-09-20T10:02:40Z"
+      },
+      {
+       "name": "Check docs state",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 3,
+       "started_at": "2026-09-20T10:02:40Z",
+       "completed_at": "2026-09-20T10:03:30Z"
+      }
+     ]
+    },
+    {
+     "id": 1033,
+     "run_id": 103,
+     "name": "CI Gate",
+     "status": "completed",
+     "conclusion": "cancelled",
+     "started_at": "2026-09-20T10:03:00Z",
+     "completed_at": "2026-09-20T10:15:00Z",
+     "runner_name": "fixture-runner",
+     "steps": [
+      {
+       "name": "Set up job",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 1,
+       "started_at": "2026-09-20T10:03:00Z",
+       "completed_at": "2026-09-20T10:03:10Z"
+      },
+      {
+       "name": "Install dependencies",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 2,
+       "started_at": "2026-09-20T10:03:10Z",
+       "completed_at": "2026-09-20T10:05:00Z"
+      },
+      {
+       "name": "Run tests with coverage",
+       "status": "completed",
+       "conclusion": "cancelled",
+       "number": 3,
+       "started_at": "2026-09-20T10:05:00Z",
+       "completed_at": "2026-09-20T10:15:00Z"
+      }
+     ]
+    },
+    {
+     "id": 1034,
+     "run_id": 103,
+     "name": "Coverage ratchet",
+     "status": "completed",
+     "conclusion": "cancelled",
+     "started_at": "2026-09-20T10:03:00Z",
+     "completed_at": "2026-09-20T10:12:00Z",
+     "runner_name": "fixture-runner",
+     "steps": [
+      {
+       "name": "Set up job",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 1,
+       "started_at": "2026-09-20T10:03:00Z",
+       "completed_at": "2026-09-20T10:03:10Z"
+      },
+      {
+       "name": "Install",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 2,
+       "started_at": "2026-09-20T10:03:10Z",
+       "completed_at": "2026-09-20T10:04:00Z"
+      },
+      {
+       "name": "Run tests with coverage",
+       "status": "completed",
+       "conclusion": "cancelled",
+       "number": 3,
+       "started_at": "2026-09-20T10:04:00Z",
+       "completed_at": "2026-09-20T10:12:00Z"
+      }
+     ]
+    }
+   ]
+  },
+  "repos/fixture-owner/fixture-repo/actions/runs/201/attempts/1/jobs?per_page=100": {
+   "total_count": 4,
+   "jobs": [
+    {
+     "id": 2011,
+     "run_id": 201,
+     "name": "CI mode",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-09-20T10:10:10Z",
+     "completed_at": "2026-09-20T10:10:30Z",
+     "runner_name": "fixture-runner",
+     "steps": [
+      {
+       "name": "Set up job",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 1,
+       "started_at": "2026-09-20T10:10:10Z",
+       "completed_at": "2026-09-20T10:10:15Z"
+      },
+      {
+       "name": "Checkout",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 2,
+       "started_at": "2026-09-20T10:10:15Z",
+       "completed_at": "2026-09-20T10:10:20Z"
+      },
+      {
+       "name": "CI mode: heavy",
+       "status": "completed",
+       "conclusion": "skipped",
+       "number": 3,
+       "started_at": null,
+       "completed_at": null
+      },
+      {
+       "name": "CI mode: economy",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 4,
+       "started_at": "2026-09-20T10:10:25Z",
+       "completed_at": "2026-09-20T10:10:26Z"
+      },
+      {
+       "name": "CI mode: noop",
+       "status": "completed",
+       "conclusion": "skipped",
+       "number": 5,
+       "started_at": null,
+       "completed_at": null
+      }
+     ]
+    },
+    {
+     "id": 2012,
+     "run_id": 201,
+     "name": "Docs Gate",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-09-20T10:10:30Z",
+     "completed_at": "2026-09-20T10:11:30Z",
+     "runner_name": "fixture-runner",
+     "steps": [
+      {
+       "name": "Set up job",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 1,
+       "started_at": "2026-09-20T10:10:30Z",
+       "completed_at": "2026-09-20T10:10:35Z"
+      },
+      {
+       "name": "Checkout",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 2,
+       "started_at": "2026-09-20T10:10:35Z",
+       "completed_at": "2026-09-20T10:10:40Z"
+      },
+      {
+       "name": "Check docs state",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 3,
+       "started_at": "2026-09-20T10:10:40Z",
+       "completed_at": "2026-09-20T10:11:30Z"
+      }
+     ]
+    },
+    {
+     "id": 2013,
+     "run_id": 201,
+     "name": "CI Gate",
+     "status": "completed",
+     "conclusion": "skipped",
+     "started_at": "2026-09-20T10:10:31Z",
+     "completed_at": "2026-09-20T10:10:31Z",
+     "runner_name": "fixture-runner",
+     "steps": []
+    },
+    {
+     "id": 2014,
+     "run_id": 201,
+     "name": "Coverage ratchet",
+     "status": "completed",
+     "conclusion": "skipped",
+     "started_at": "2026-09-20T10:10:31Z",
+     "completed_at": "2026-09-20T10:10:31Z",
+     "runner_name": "fixture-runner",
+     "steps": []
+    }
+   ]
+  },
+  "repos/fixture-owner/fixture-repo/actions/runs/202/attempts/1/jobs?per_page=100": {
+   "total_count": 4,
+   "jobs": [
+    {
+     "id": 2020,
+     "run_id": 202,
+     "name": "Static analysis",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-09-20T10:10:10Z",
+     "completed_at": "2026-09-20T10:11:40Z",
+     "runner_name": "fixture-runner",
+     "steps": [
+      {
+       "name": "Set up job",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 1,
+       "started_at": "2026-09-20T10:10:10Z",
+       "completed_at": "2026-09-20T10:10:20Z"
+      },
+      {
+       "name": "Run semgrep",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 2,
+       "started_at": "2026-09-20T10:10:20Z",
+       "completed_at": "2026-09-20T10:11:40Z"
+      }
+     ]
+    },
+    {
+     "id": 2021,
+     "run_id": 202,
+     "name": "Python import boundaries",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-09-20T10:10:10Z",
+     "completed_at": "2026-09-20T10:11:10Z",
+     "runner_name": "fixture-runner",
+     "steps": [
+      {
+       "name": "Set up job",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 1,
+       "started_at": "2026-09-20T10:10:10Z",
+       "completed_at": "2026-09-20T10:10:20Z"
+      },
+      {
+       "name": "Run import-linter",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 2,
+       "started_at": "2026-09-20T10:10:20Z",
+       "completed_at": "2026-09-20T10:11:10Z"
+      }
+     ]
+    },
+    {
+     "id": 2022,
+     "run_id": 202,
+     "name": "Frontend import boundaries",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-09-20T10:10:10Z",
+     "completed_at": "2026-09-20T10:10:55Z",
+     "runner_name": "fixture-runner",
+     "steps": [
+      {
+       "name": "Set up job",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 1,
+       "started_at": "2026-09-20T10:10:10Z",
+       "completed_at": "2026-09-20T10:10:20Z"
+      },
+      {
+       "name": "Run eslint",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 2,
+       "started_at": "2026-09-20T10:10:20Z",
+       "completed_at": "2026-09-20T10:10:55Z"
+      }
+     ]
+    },
+    {
+     "id": 2023,
+     "run_id": 202,
+     "name": "Docs updated",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-09-20T10:10:10Z",
+     "completed_at": "2026-09-20T10:10:30Z",
+     "runner_name": "fixture-runner",
+     "steps": [
+      {
+       "name": "Set up job",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 1,
+       "started_at": "2026-09-20T10:10:10Z",
+       "completed_at": "2026-09-20T10:10:20Z"
+      },
+      {
+       "name": "Check docs state",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 2,
+       "started_at": "2026-09-20T10:10:20Z",
+       "completed_at": "2026-09-20T10:10:30Z"
+      }
+     ]
+    }
+   ]
+  },
+  "repos/fixture-owner/fixture-repo/actions/runs/301/attempts/1/jobs?per_page=100": {
+   "total_count": 4,
+   "jobs": [
+    {
+     "id": 3011,
+     "run_id": 301,
+     "name": "CI mode",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-09-20T11:00:10Z",
+     "completed_at": "2026-09-20T11:00:30Z",
+     "runner_name": "fixture-runner",
+     "steps": [
+      {
+       "name": "Set up job",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 1,
+       "started_at": "2026-09-20T11:00:10Z",
+       "completed_at": "2026-09-20T11:00:15Z"
+      },
+      {
+       "name": "Checkout",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 2,
+       "started_at": "2026-09-20T11:00:15Z",
+       "completed_at": "2026-09-20T11:00:20Z"
+      },
+      {
+       "name": "CI mode: heavy",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 3,
+       "started_at": "2026-09-20T11:00:25Z",
+       "completed_at": "2026-09-20T11:00:26Z"
+      },
+      {
+       "name": "CI mode: economy",
+       "status": "completed",
+       "conclusion": "skipped",
+       "number": 4,
+       "started_at": null,
+       "completed_at": null
+      },
+      {
+       "name": "CI mode: noop",
+       "status": "completed",
+       "conclusion": "skipped",
+       "number": 5,
+       "started_at": null,
+       "completed_at": null
+      }
+     ]
+    },
+    {
+     "id": 3012,
+     "run_id": 301,
+     "name": "Docs Gate",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-09-20T11:00:30Z",
+     "completed_at": "2026-09-20T11:01:30Z",
+     "runner_name": "fixture-runner",
+     "steps": [
+      {
+       "name": "Set up job",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 1,
+       "started_at": "2026-09-20T11:00:30Z",
+       "completed_at": "2026-09-20T11:00:35Z"
+      },
+      {
+       "name": "Checkout",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 2,
+       "started_at": "2026-09-20T11:00:35Z",
+       "completed_at": "2026-09-20T11:00:40Z"
+      },
+      {
+       "name": "Check docs state",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 3,
+       "started_at": "2026-09-20T11:00:40Z",
+       "completed_at": "2026-09-20T11:01:30Z"
+      }
+     ]
+    },
+    {
+     "id": 3013,
+     "run_id": 301,
+     "name": "CI Gate",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-09-20T11:00:40Z",
+     "completed_at": "2026-09-20T11:13:26Z",
+     "runner_name": "fixture-runner",
+     "steps": [
+      {
+       "name": "Set up job",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 1,
+       "started_at": "2026-09-20T11:00:40Z",
+       "completed_at": "2026-09-20T11:00:50Z"
+      },
+      {
+       "name": "Set up Python",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 2,
+       "started_at": "2026-09-20T11:00:50Z",
+       "completed_at": "2026-09-20T11:01:00Z"
+      },
+      {
+       "name": "Install dependencies",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 3,
+       "started_at": "2026-09-20T11:01:00Z",
+       "completed_at": "2026-09-20T11:02:46Z"
+      },
+      {
+       "name": "Run tests with coverage",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 4,
+       "started_at": "2026-09-20T11:02:46Z",
+       "completed_at": "2026-09-20T11:13:06Z"
+      },
+      {
+       "name": "Accuracy replay gate",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 5,
+       "started_at": "2026-09-20T11:13:06Z",
+       "completed_at": "2026-09-20T11:13:26Z"
+      }
+     ]
+    },
+    {
+     "id": 3014,
+     "run_id": 301,
+     "name": "Coverage ratchet",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-09-20T11:00:40Z",
+     "completed_at": "2026-09-20T11:12:49Z",
+     "runner_name": "fixture-runner",
+     "steps": [
+      {
+       "name": "Set up job",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 1,
+       "started_at": "2026-09-20T11:00:40Z",
+       "completed_at": "2026-09-20T11:00:50Z"
+      },
+      {
+       "name": "Install",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 2,
+       "started_at": "2026-09-20T11:00:50Z",
+       "completed_at": "2026-09-20T11:01:43Z"
+      },
+      {
+       "name": "Run tests with coverage",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 3,
+       "started_at": "2026-09-20T11:01:43Z",
+       "completed_at": "2026-09-20T11:12:29Z"
+      },
+      {
+       "name": "Upload coverage",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 4,
+       "started_at": "2026-09-20T11:12:29Z",
+       "completed_at": "2026-09-20T11:12:49Z"
+      }
+     ]
+    }
+   ]
+  },
+  "repos/fixture-owner/fixture-repo/actions/runs/302/attempts/1/jobs?per_page=100": {
+   "total_count": 4,
+   "jobs": [
+    {
+     "id": 3020,
+     "run_id": 302,
+     "name": "Static analysis",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-09-20T11:00:10Z",
+     "completed_at": "2026-09-20T11:01:40Z",
+     "runner_name": "fixture-runner",
+     "steps": [
+      {
+       "name": "Set up job",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 1,
+       "started_at": "2026-09-20T11:00:10Z",
+       "completed_at": "2026-09-20T11:00:20Z"
+      },
+      {
+       "name": "Run semgrep",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 2,
+       "started_at": "2026-09-20T11:00:20Z",
+       "completed_at": "2026-09-20T11:01:40Z"
+      }
+     ]
+    },
+    {
+     "id": 3021,
+     "run_id": 302,
+     "name": "Python import boundaries",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-09-20T11:00:10Z",
+     "completed_at": "2026-09-20T11:01:10Z",
+     "runner_name": "fixture-runner",
+     "steps": [
+      {
+       "name": "Set up job",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 1,
+       "started_at": "2026-09-20T11:00:10Z",
+       "completed_at": "2026-09-20T11:00:20Z"
+      },
+      {
+       "name": "Run import-linter",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 2,
+       "started_at": "2026-09-20T11:00:20Z",
+       "completed_at": "2026-09-20T11:01:10Z"
+      }
+     ]
+    },
+    {
+     "id": 3022,
+     "run_id": 302,
+     "name": "Frontend import boundaries",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-09-20T11:00:10Z",
+     "completed_at": "2026-09-20T11:00:55Z",
+     "runner_name": "fixture-runner",
+     "steps": [
+      {
+       "name": "Set up job",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 1,
+       "started_at": "2026-09-20T11:00:10Z",
+       "completed_at": "2026-09-20T11:00:20Z"
+      },
+      {
+       "name": "Run eslint",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 2,
+       "started_at": "2026-09-20T11:00:20Z",
+       "completed_at": "2026-09-20T11:00:55Z"
+      }
+     ]
+    },
+    {
+     "id": 3023,
+     "run_id": 302,
+     "name": "Docs updated",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-09-20T11:00:10Z",
+     "completed_at": "2026-09-20T11:00:30Z",
+     "runner_name": "fixture-runner",
+     "steps": [
+      {
+       "name": "Set up job",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 1,
+       "started_at": "2026-09-20T11:00:10Z",
+       "completed_at": "2026-09-20T11:00:20Z"
+      },
+      {
+       "name": "Check docs state",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 2,
+       "started_at": "2026-09-20T11:00:20Z",
+       "completed_at": "2026-09-20T11:00:30Z"
+      }
+     ]
+    }
+   ]
+  },
+  "repos/fixture-owner/fixture-repo/actions/runs/303/attempts/1/jobs?per_page=100": {
+   "total_count": 4,
+   "jobs": [
+    {
+     "id": 3031,
+     "run_id": 303,
+     "name": "CI mode",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-09-20T11:20:10Z",
+     "completed_at": "2026-09-20T11:20:30Z",
+     "runner_name": "fixture-runner",
+     "steps": [
+      {
+       "name": "Set up job",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 1,
+       "started_at": "2026-09-20T11:20:10Z",
+       "completed_at": "2026-09-20T11:20:15Z"
+      },
+      {
+       "name": "Checkout",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 2,
+       "started_at": "2026-09-20T11:20:15Z",
+       "completed_at": "2026-09-20T11:20:20Z"
+      },
+      {
+       "name": "CI mode: heavy",
+       "status": "completed",
+       "conclusion": "skipped",
+       "number": 3,
+       "started_at": null,
+       "completed_at": null
+      },
+      {
+       "name": "CI mode: economy",
+       "status": "completed",
+       "conclusion": "skipped",
+       "number": 4,
+       "started_at": null,
+       "completed_at": null
+      },
+      {
+       "name": "CI mode: noop",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 5,
+       "started_at": "2026-09-20T11:20:25Z",
+       "completed_at": "2026-09-20T11:20:26Z"
+      }
+     ]
+    },
+    {
+     "id": 3032,
+     "run_id": 303,
+     "name": "Docs Gate",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-09-20T11:20:30Z",
+     "completed_at": "2026-09-20T11:21:30Z",
+     "runner_name": "fixture-runner",
+     "steps": [
+      {
+       "name": "Set up job",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 1,
+       "started_at": "2026-09-20T11:20:30Z",
+       "completed_at": "2026-09-20T11:20:35Z"
+      },
+      {
+       "name": "Checkout",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 2,
+       "started_at": "2026-09-20T11:20:35Z",
+       "completed_at": "2026-09-20T11:20:40Z"
+      },
+      {
+       "name": "Check docs state",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 3,
+       "started_at": "2026-09-20T11:20:40Z",
+       "completed_at": "2026-09-20T11:21:30Z"
+      }
+     ]
+    },
+    {
+     "id": 3033,
+     "run_id": 303,
+     "name": "CI Gate",
+     "status": "completed",
+     "conclusion": "skipped",
+     "started_at": "2026-09-20T11:20:31Z",
+     "completed_at": "2026-09-20T11:20:31Z",
+     "runner_name": "fixture-runner",
+     "steps": []
+    },
+    {
+     "id": 3034,
+     "run_id": 303,
+     "name": "Coverage ratchet",
+     "status": "completed",
+     "conclusion": "skipped",
+     "started_at": "2026-09-20T11:20:31Z",
+     "completed_at": "2026-09-20T11:20:31Z",
+     "runner_name": "fixture-runner",
+     "steps": []
+    }
+   ]
+  },
+  "repos/fixture-owner/fixture-repo/actions/runs/999/attempts/1/jobs?per_page=100": {
+   "total_count": 1,
+   "jobs": [
+    {
+     "id": 9991,
+     "run_id": 999,
+     "name": "CI Gate",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-09-20T10:30:10Z",
+     "completed_at": "2026-09-20T10:50:10Z",
+     "runner_name": "fixture-runner",
+     "steps": [
+      {
+       "name": "Run tests with coverage",
+       "status": "completed",
+       "conclusion": "success",
+       "number": 1,
+       "started_at": "2026-09-20T10:30:10Z",
+       "completed_at": "2026-09-20T10:50:10Z"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

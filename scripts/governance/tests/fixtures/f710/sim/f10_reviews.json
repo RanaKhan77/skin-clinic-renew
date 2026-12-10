@@ -1,0 +1,89 @@
+{
+ "v": 1,
+ "fixture": "10",
+ "source": "Tech Spec C1 fixture 10 (reviewer first pass versus correction re-review). The scripted reviewer prose is REPLAYED, never regenerated (PC3). Moved here from the inline TA-8 data of test_f710_t26_review_brief.py (carry-forward T2 F6, C9): this file is its one copy, read by that test and by dia_bench Harness 2. Revisions are tokens (R0 = the first reviewed revision, R1 = the corrected one); each consumer binds them to its own revisions.",
+ "provenNodes": [
+  "scripts/governance/tests/test_x.py::test_contract",
+  "scripts/governance/tests/test_x.py::test_boundary"
+ ],
+ "siblingTasks": [
+  713
+ ],
+ "reviews": [
+  {
+   "lane": "first",
+   "revision": "R0",
+   "scope": "full",
+   "basis": {
+    "priorReviewComment": null,
+    "deltaFrom": null
+   },
+   "verdict": "CHANGES_REQUIRED",
+   "findings": [
+    {
+     "id": "F1",
+     "trigger": null,
+     "owner": "verify",
+     "summary": "naming nit"
+    },
+    {
+     "id": "F2",
+     "trigger": "unmet-acceptance-criterion",
+     "owner": null,
+     "summary": "AC3 not covered"
+    }
+   ],
+   "reexecuted": [
+    {
+     "node": "scripts/governance/tests/test_x.py::test_boundary",
+     "reason": "boundary value unclear from the diff"
+    }
+   ]
+  },
+  {
+   "lane": "first",
+   "revision": "R1",
+   "scope": "correction-delta",
+   "basis": {
+    "priorReviewComment": 5900000001,
+    "deltaFrom": "R0"
+   },
+   "verdict": "PASS",
+   "findings": [
+    {
+     "id": "F1",
+     "trigger": null,
+     "owner": "verify",
+     "summary": "naming nit"
+    }
+   ],
+   "reexecuted": []
+  },
+  {
+   "lane": "second",
+   "revision": "R1",
+   "scope": "full",
+   "basis": {
+    "priorReviewComment": null,
+    "deltaFrom": null
+   },
+   "verdict": "PASS",
+   "findings": [
+    {
+     "id": "F1",
+     "trigger": null,
+     "owner": {
+      "task": 713
+     },
+     "summary": "follow-up"
+    }
+   ],
+   "reexecuted": [
+    {
+     "node": "adversarial::probe",
+     "reason": "adversarial probe of AC2"
+    }
+   ]
+  }
+ ]
+}

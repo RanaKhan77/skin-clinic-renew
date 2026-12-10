@@ -1,0 +1,27 @@
+# Synthetic reference workflow: path-selected push CI, on Micro branches and as a reusable call.
+name: Push CI
+on:
+  push:
+    branches: ['micro/**']
+  workflow_call:
+    inputs:
+      scope: {type: string, default: push}
+      always: {type: boolean, default: true}
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: push-ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  suites:
+    name: Push suites
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - name: Select
+        id: select
+        run: echo select
+      - name: Run suites
+        run: echo suites

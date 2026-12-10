@@ -1,0 +1,23 @@
+{
+ "v": 1,
+ "fixture": "690",
+ "source": "Feature #690 native sub-issues and blocked-by edges, read with a GitHub GET on 2026-09-30 and frozen here. T16 (#746) was added to #690 after the Tech Spec's 2026-09-29 baseline and is excluded with its five edges, leaving the 16-task, 45-edge graph the spec measures (A7, TA-12).",
+ "tasks": [
+ {"number": 692, "key": "T0", "blocked_by": []},
+ {"number": 693, "key": "T1", "blocked_by": [692]},
+ {"number": 694, "key": "T2", "blocked_by": [692]},
+ {"number": 695, "key": "T3", "blocked_by": [692, 694]},
+ {"number": 696, "key": "T4", "blocked_by": [692]},
+ {"number": 697, "key": "T5", "blocked_by": [692]},
+ {"number": 698, "key": "T6", "blocked_by": [692, 697]},
+ {"number": 699, "key": "T7", "blocked_by": [692, 693, 697, 698]},
+ {"number": 700, "key": "T8", "blocked_by": [692, 697, 698]},
+ {"number": 701, "key": "T9", "blocked_by": [693, 694, 695, 696]},
+ {"number": 702, "key": "T10", "blocked_by": [693, 694, 695, 696]},
+ {"number": 703, "key": "T11", "blocked_by": [693, 694, 695, 696]},
+ {"number": 704, "key": "T12", "blocked_by": [697, 698, 699, 700, 701]},
+ {"number": 705, "key": "T13", "blocked_by": [697, 698, 699, 700, 702]},
+ {"number": 706, "key": "T14", "blocked_by": [697, 698, 699, 700, 703]},
+ {"number": 707, "key": "T15", "blocked_by": [704, 705, 706]}
+ ]
+}

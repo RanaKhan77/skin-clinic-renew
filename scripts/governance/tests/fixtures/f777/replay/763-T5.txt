@@ -1,0 +1,8 @@
+# 763-T5: synthetic changed-path list (git diff --name-only --no-renames shape)
+Docs/features/102/evidence/T5.json
+db/alembic/versions/020_source_structure_records.py
+db/migrations/134_source_structure_records.sql
+services/orders-service/main.py
+services/orders-service/routes/data_connection_routes.py
+services/orders-service/tests/unit/test_schema_supply.py
+shared/source_family/connection_budget.py

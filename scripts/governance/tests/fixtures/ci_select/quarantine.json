@@ -1,0 +1,23 @@
+[
+  {
+    "node": "services/orders-service/tests/integration/test_auth_enforcement.py",
+    "added": "2026-01-01",
+    "issue": "#775",
+    "evidence": "inherited: fails identically at base 1111111111111111111111111111111111111111 and head 2222222222222222222222222222222222222222",
+    "author": "Product Owner, decision comment 123456789012"
+  },
+  {
+    "node": "services/orders-service/tests/integration/test_state_machine.py::test_connector_resolves",
+    "added": "2026-01-02",
+    "issue": "#792",
+    "evidence": "inherited: fails identically at base 1111111111111111111111111111111111111111 and head 2222222222222222222222222222222222222222",
+    "author": "Product Owner, decision comment 123456789012"
+  },
+  {
+    "node": "services/ledger-executor/tests/unit/test_stale_assertion.py",
+    "added": "2026-01-02",
+    "issue": "#792",
+    "evidence": "inherited: fails identically at base 1111111111111111111111111111111111111111 and head 2222222222222222222222222222222222222222",
+    "author": "Product Owner, decision comment 123456789012"
+  }
+]
