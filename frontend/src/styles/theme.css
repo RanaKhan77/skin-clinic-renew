@@ -1,0 +1,89 @@
+/* Renew theme: the one place the look is defined.
+   Taken from the approved prototype (Renew-Prototype.html): white cards on a light grey ground,
+   one accent (teal), status colours used only for status. Screens use these tokens through
+   Tailwind classes (bg-card, text-muted, border-line, bg-accent ...) and the shared components in
+   src/components; they never set their own colours. A clinic colour is set by overriding the
+   three --accent variables on :root. */
+@import '@fontsource-variable/inter';
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter Variable', Inter, system-ui, sans-serif;
+
+  --color-bg: #f5f6f8;
+  --color-card: #ffffff;
+  --color-line: #e3e7ec;
+  --color-line-soft: #eef1f4;
+  --color-control: #c9d1da;
+  --color-text: #1c2530;
+  --color-label: #33404d;
+  --color-muted: #56616e;
+  --color-faint: #7b8694;
+
+  --color-accent: var(--accent, #0f766e);
+  --color-accent-dark: var(--accent-dark, #0b5952);
+  --color-accent-soft: var(--accent-soft, #e4f3f0);
+
+  --color-amber-bg: #fff3dc;
+  --color-amber: #8a4b08;
+  --color-blue-bg: #e7effd;
+  --color-blue: #1a4fa0;
+  --color-rose-bg: #fde7eb;
+  --color-rose: #9b1c31;
+  --color-green-bg: #e2f4ea;
+  --color-green: #17603a;
+  --color-grey-bg: #eef1f5;
+  --color-grey: #3e4a57;
+
+  --radius-card: 14px;
+  --radius-control: 9px;
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.05), 0 1px 3px rgba(16, 24, 40, 0.04);
+  --shadow-pop: 0 10px 30px rgba(16, 24, 40, 0.14);
+
+  /* Widths (TR-FE-07): mobile below 768 px, tablet 768 to 1279 px, desktop 1280 px and wider. */
+  --breakpoint-md: 768px;
+  --breakpoint-xl: 1280px;
+}
+
+@layer base {
+  html {
+    font-size: 14px;
+  }
+  body {
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  a {
+    color: var(--color-accent-dark);
+  }
+  :focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
+    outline-offset: 1px;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--color-accent);
+  }
+}

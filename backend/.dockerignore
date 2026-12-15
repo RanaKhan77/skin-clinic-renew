@@ -1,0 +1,22 @@
+# Keep secrets, local data and tool output out of the API image.
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.dump
+var/
+.venv/
+venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+tests/
+*.log
+Dockerfile
+.dockerignore

@@ -1,9 +1,32 @@
 # Glossary
 
-Neutral template shipped with the engineering workflow. Replace with the project's own glossary.
+What each project term means, so a requirement, a task, a test and a screen use the same word for
+the same thing. One entry per line, `**Term**: definition.`
 
-Purpose: the one place that fixes what a project term means, so a specification, a task and a test use the same word for the same thing.
-
-Format: one entry per line, `**Term**: definition.`
-
-- **Feature**: a unit of change tracked as one GitHub issue with a pull request, and split into task issues.
+- **Renew**: Renew Aesthetics, the clinic this platform is built for; first branch Trivandrum (code TVM).
+- **Current application**: Medica360, the system being replaced. A reference for workflow, screens and print layouts only; its data never enters code, tests or documents.
+- **Master PRD**: `Docs/MASTER-PRD.md` (MPRD-REN), the single working requirements document. Requirement IDs are `REQ-<AREA>-<NNN>`; features `F-NN`; tasks `F-NN-TNN`.
+- **Feature**: a unit of change tracked as one GitHub issue with a pull request, and split into task issues. A Master PRD feature (F-NN) becomes one Feature issue.
+- **Product Owner**: the person who approves plans and merges pull requests into `develop` and `main`.
+- **Organisation**: a tenant; every organisation-owned row carries `organisation_id`, and users see only their own organisation.
+- **Branch**: a clinic location within an organisation; branch-owned rows carry `branch_id`, and users see only the branches assigned to them.
+- **Active branch**: the branch a signed-in user is working in now, chosen at sign-in or from the top bar.
+- **Actor**: the signed-in user (or the system) on whose behalf a request runs; carries organisation, branches and permissions.
+- **Permission**: a code such as `files.view` that allows one kind of action; declared in `core/permissions.py`.
+- **Role**: a named set of permissions given to users, for example Administrator or Front desk.
+- **Scoped query**: a database query limited to the actor's organisation and branches by `core/scoping.py`.
+- **Deactivate**: clear `is_active` instead of deleting a record; the record stays for history and audit.
+- **Audit log**: the record of every create, change, cancel and sign-in, with user, time, branch, record and before and after values.
+- **Version**: the counter on an editable record; a save made from an older copy is refused so one user cannot overwrite another.
+- **Idempotency key**: a value a screen sends with a create or payment so that a repeated click returns the first result instead of creating a second record.
+- **Legacy trace**: the columns `legacy_source`, `legacy_table`, `legacy_id` that tie a migrated row to its source row in the current application.
+- **Stored file**: a private file (photo, consent page, report) kept under a system-generated key and opened only through a signed, expiring link.
+- **Viewing copy**: a resized copy of an uploaded image with its location and device details removed; the original needs a separate permission.
+- **Synthetic data**: invented organisations, users, patients and bills used for development and tests; never real data.
+- **App shell**: the signed-in frame of the screens: side menu filtered by permission, top bar with branch and sign-out.
+- **Prototype**: the approved screen design `Renew-Prototype.html` (approved 10 Dec 2026) that screens follow.
+- **Desktop, tablet, mobile**: screen widths of 1280 px and wider, 768 to 1279 px, and below 768 px.
+- **Backup set**: one dated folder made by the `backup` command: the database dump, a copy of the stored files and a manifest; 14 sets are kept by default.
+- **Manifest**: the `manifest.json` of a backup set, stating what it holds (row count per table, Alembic revision, every file's size and checksum), all taken from the same moment as the dump.
+- **Restore check**: restoring the latest backup set into a scratch database and folder and comparing them with its manifest; pass or fail, recorded in the set.
+- **Required CI**: the `CI` workflow's `Backend` and `Frontend` jobs, which must pass at a pull request's exact head before it can be released.

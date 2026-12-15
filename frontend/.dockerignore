@@ -1,0 +1,18 @@
+# Keep secrets, host dependencies and tool output out of the build context.
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.tsbuildinfo
+*.local
+*.log
+test-results/
+playwright-report/
+e2e/screenshots/
+Dockerfile
+.dockerignore

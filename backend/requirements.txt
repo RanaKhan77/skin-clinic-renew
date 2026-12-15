@@ -1,0 +1,13 @@
+# Runtime libraries, pinned (TR-BE / 9.2). Add a library only when a change states the need.
+fastapi==0.166.0
+uvicorn[standard]==0.56.0
+SQLAlchemy==2.1.10
+alembic==1.20.1
+pydantic==2.14.4
+pydantic-settings==2.16.4
+psycopg[binary]==3.3.10
+argon2-cffi==25.1.0
+PyJWT==2.15.1
+# F-01-T06: file uploads (multipart forms) and the image viewing copy without location data.
+python-multipart==0.0.34
+pillow==13.0.0

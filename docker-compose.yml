@@ -1,0 +1,30 @@
+# API and screens in containers (F-01-T08, PRD req. 11). The database stays outside Docker.
+# Migrations are a separate command, never run on start (inv#4); back up first:
+#   docker compose run --rm api alembic upgrade head
+# Only API_PORT and WEB_PORT are published, on IPv4 (0.0.0.0): Docker Desktop's IPv6 loopback
+# forwarding accepts a connection to [::1] and then stalls, so "localhost" would hang.
+services:
+  api:
+    build: ./backend
+    env_file:
+      - backend/.env
+    environment:
+      # Inside a container the host's database is host.docker.internal, not localhost.
+      SQLALCHEMY_DATABASE_URI: ${COMPOSE_DATABASE_URI:?COMPOSE_DATABASE_URI is not set - the database address as seen from the container, for example postgresql+psycopg://USER:PASSWORD@host.docker.internal:5432/renew_dev (see backend/.env.example)}
+      FILE_STORAGE_DIR: /app/var/files
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - files:/app/var/files
+    ports:
+      - "0.0.0.0:${API_PORT:-8030}:8030"
+
+  web:
+    build: ./frontend
+    depends_on:
+      - api
+    ports:
+      - "0.0.0.0:${WEB_PORT:-5180}:80"
+
+volumes:
+  files:

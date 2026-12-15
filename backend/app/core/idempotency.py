@@ -1,0 +1,103 @@
+"""Repeated submissions (REQ-NFR-006, TR-BE-12).
+
+Create and payment endpoints take an ``Idempotency-Key`` header. The first request runs and its
+response is stored; a repeat with the same key returns the stored response instead of creating a
+second record. The same key with a different body is refused. ``action`` must not commit:
+the stored response and the
+created record are committed together.
+
+Usage in a route::
+
+    return run_once(db, actor, key, "POST /patients", body.model_dump(mode="json"),
+                    lambda: service.create_patient(db, actor, body))
+"""
+
+import hashlib
+import json
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.core.errors import AppError, Conflict
+from app.core.request_context import Actor
+from app.core.settings_stub import get_setting
+from app.modules.auth.models import IdempotencyRequest
+
+HEADER = "Idempotency-Key"
+
+
+def _hash(payload: Any) -> str:
+    return hashlib.sha256(json.dumps(payload, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def run_once(
+    db: Session,
+    actor: Actor,
+    key: str | None,
+    endpoint: str,
+    payload: Any,
+    action: Callable[[], Any],
+    *,
+    status_code: int = 201,
+) -> JSONResponse:
+    if not key or not (8 <= len(key) <= 80):
+        raise AppError(
+            "A request id is required for this action.", code="idempotency_key_required", field=HEADER
+        )
+    assert actor.user_id is not None
+    request_hash = _hash(payload)
+    now = datetime.now(UTC)
+    existing = db.scalar(
+        select(IdempotencyRequest).where(
+            IdempotencyRequest.user_id == actor.user_id,
+            IdempotencyRequest.request_key == key,
+            IdempotencyRequest.expires_at > now,
+        )
+    )
+    if existing is not None:
+        if existing.endpoint != endpoint or existing.request_hash != request_hash:
+            raise Conflict(
+                "This request id was already used for a different request.", code="idempotency_key_reused"
+            )
+        return JSONResponse(
+            existing.response_body,
+            status_code=existing.response_status,
+            headers={"Idempotent-Replay": "true"},
+        )
+
+    body = jsonable_encoder(action())
+    hours = int(get_setting("security.idempotency_hours", organisation_id=actor.organisation_id))
+    db.add(
+        IdempotencyRequest(
+            organisation_id=actor.organisation_id,
+            user_id=actor.user_id,
+            request_key=key,
+            endpoint=endpoint,
+            request_hash=request_hash,
+            response_status=status_code,
+            response_body=body,
+            expires_at=now + timedelta(hours=hours),
+        )
+    )
+    try:
+        db.commit()
+    except IntegrityError:
+        # A parallel duplicate committed first: undo this one and replay the stored answer.
+        db.rollback()
+        stored = db.scalar(
+            select(IdempotencyRequest).where(
+                IdempotencyRequest.user_id == actor.user_id, IdempotencyRequest.request_key == key
+            )
+        )
+        if stored is None:
+            raise
+        return JSONResponse(
+            stored.response_body, status_code=stored.response_status, headers={"Idempotent-Replay": "true"}
+        )
+    return JSONResponse(body, status_code=status_code)

@@ -71,9 +71,18 @@ Every feature adds tests for its rules. A feature is not done while its tests ar
 affected test files while building and the full suite once at the end of the feature.
 
 ## UI standard
-Reuse layout and components before creating new ones. Responsive at desktop, tablet and mobile
-widths. Loading, empty and error states on every data view. Labelled, keyboard-accessible
-controls. No unnecessary dependencies.
+- **Screens follow the approved prototype** `D:\skin_clinic\renew_reference\Renew-Prototype.html`
+  (approved 10 Dec 2026). Before a screen feature, compare its prototype screens with the PRD,
+  correct them and get approval; the feature plan names the screens it builds. Any difference
+  from the prototype needs approval. The prototype's names and numbers are invented and stay so.
+- The look lives only in `frontend/src/styles/theme.css` and the shared components in
+  `frontend/src/components`. Screens use them and never set their own colours, sizes or fonts.
+  A new component is added to the UI gallery (`/dev/ui`, development only) first.
+- Widths (TR-FE-07): desktop 1280 px and wider, tablet 768 to 1279 px, mobile below 768 px.
+- Sign-off: screenshots at the three widths beside the prototype screen
+  (`npm run e2e` with `E2E_SCREENSHOTS`), shown to the user before the branch merges.
+- Loading, empty and error states on every data view. Labelled, keyboard-accessible controls.
+  No unnecessary dependencies.
 
 ## Git
 - Repository: GitHub `syamkmr1977/skin-clinic-renew` (`origin`). Pull requests, review and CI

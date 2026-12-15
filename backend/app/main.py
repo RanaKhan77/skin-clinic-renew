@@ -1,0 +1,34 @@
+"""API application. Every route sits under /api/v1 (TR-BE-02)."""
+
+from fastapi import APIRouter, FastAPI
+
+from app.core.config import get_settings
+from app.core.errors import install_error_handlers
+from app.core.logging import configure_logging, install_request_logging
+from app.models import registry  # noqa: F401 - registers every model
+from app.modules.audit import service as _audit  # noqa: F401 - installs the audit hook
+from app.modules.auth.routes import router as auth_router
+from app.modules.files.routes import router as files_router
+from app.modules.health.routes import router as health_router
+
+API_PREFIX = "/api/v1"
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()  # refuses to start without SQLALCHEMY_DATABASE_URI
+    configure_logging(settings.LOG_LEVEL)
+    app = FastAPI(
+        title="Renew Clinic API",
+        version="0.1.0",
+        openapi_url=f"{API_PREFIX}/openapi.json",
+        docs_url=f"{API_PREFIX}/docs" if not settings.is_production_like else None,
+        redoc_url=None,
+    )
+    install_error_handlers(app)
+    install_request_logging(app)
+    api = APIRouter(prefix=API_PREFIX)
+    api.include_router(health_router)
+    api.include_router(auth_router)
+    api.include_router(files_router)
+    app.include_router(api)
+    return app

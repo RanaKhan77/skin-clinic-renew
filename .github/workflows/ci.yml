@@ -1,0 +1,116 @@
+# F-01-T08 (PRD req. 10): the pipeline every pull request to develop must pass.
+# Workflow and job names are the release gate's required_ci
+# (scripts/governance/dia-workflow-config.json): CI / Backend, CI / Frontend.
+# No repository secret, .env file or real data is used. Browser tests (Playwright) stay local.
+name: CI
+
+on:
+  pull_request:
+    branches: [develop]
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          # Throwaway service database with invented test data only; no password is stored anywhere.
+          POSTGRES_USER: postgres
+          POSTGRES_DB: renew_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d renew_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      ENVIRONMENT: test
+      SQLALCHEMY_DATABASE_URI: postgresql+psycopg://postgres@localhost:5432/renew_test
+      TEST_DATABASE_URI: postgresql+psycopg://postgres@localhost:5432/renew_test
+      PG_BIN_DIR: ""
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Generate JWT secret and storage folders for this run
+        run: |
+          secret="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+          echo "::add-mask::${secret}"
+          echo "JWT_SECRET=${secret}" >> "$GITHUB_ENV"
+          # The runner context is not available in job-level env, so the folders are set here.
+          echo "FILE_STORAGE_DIR=${RUNNER_TEMP}/files" >> "$GITHUB_ENV"
+          echo "BACKUP_DIR=${RUNNER_TEMP}/backups" >> "$GITHUB_ENV"
+
+      - name: PostgreSQL client version (pg_dump must be 15 or newer)
+        run: pg_dump --version
+
+      - name: Lint (ruff check)
+        run: ruff check .
+
+      - name: Format check (ruff format --check)
+        run: ruff format --check .
+
+      - name: Type check (mypy)
+        run: mypy app scripts
+
+      - name: Migrations on the empty test database (alembic upgrade head)
+        run: alembic upgrade head
+
+      - name: Tests (pytest --cov=app)
+        run: python -m pytest --cov=app
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies (npm ci)
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Screen tests
+        run: npm test
+
+      - name: Production build
+        run: npm run build
