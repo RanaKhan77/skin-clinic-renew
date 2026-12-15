@@ -2,6 +2,10 @@
 # Workflow and job names are the release gate's required_ci
 # (scripts/governance/dia-workflow-config.json): CI / Backend, CI / Frontend.
 # No repository secret, .env file or real data is used. Browser tests (Playwright) stay local.
+# Draft pull requests skip both jobs (Product Owner direction, 2026-12-15): every task is tested
+# locally before its review, so CI runs when the PR is marked ready (ready_for_review), on every
+# push while it is ready, on develop, by hand, or on a push to a draft that carries the ci-full
+# label.
 name: CI
 
 on:
@@ -22,6 +26,10 @@ permissions:
 jobs:
   backend:
     name: Backend
+    if: >-
+      github.event_name != 'pull_request' ||
+      !github.event.pull_request.draft ||
+      contains(github.event.pull_request.labels.*.name, 'ci-full')
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -87,6 +95,10 @@ jobs:
 
   frontend:
     name: Frontend
+    if: >-
+      github.event_name != 'pull_request' ||
+      !github.event.pull_request.draft ||
+      contains(github.event.pull_request.labels.*.name, 'ci-full')
     runs-on: ubuntu-latest
     defaults:
       run:
