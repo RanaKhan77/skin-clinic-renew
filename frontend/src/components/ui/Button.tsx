@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react'
 import { Icon, type IconName } from './Icon'
 import { Spinner } from './Spinner'
 
@@ -25,6 +25,7 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   /** Shows a spinner and blocks a second click while an action runs (TR-FE-06). */
   busy?: boolean
   children?: ReactNode
+  ref?: Ref<HTMLButtonElement>
 }
 
 export function Button({

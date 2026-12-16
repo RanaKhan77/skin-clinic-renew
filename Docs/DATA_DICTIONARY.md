@@ -147,6 +147,27 @@ First result of a create or payment request, replayed for a repeat (REQ-NFR-006,
 | created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
 | expires_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
 
+## notification
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| recipient_user_id | BIGINT | no | app_user.id |  |  |
+| kind | VARCHAR(40) | no |  | A code of app.modules.notifications.kinds.KINDS |  |
+| title | VARCHAR(300) | no |  |  |  |
+| record_table | VARCHAR(60) | yes |  | Table of the record it is about |  |
+| record_id | VARCHAR(64) | yes |  |  |  |
+| link | VARCHAR(300) | yes |  | Screen path inside the application that opens the record |  |
+| read_at | TIMESTAMP WITH TIME ZONE | yes |  | When the recipient marked it read |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+
 ## number_series
 
 A number series (patient, bill per category, receipt, purchase, item and employee code).

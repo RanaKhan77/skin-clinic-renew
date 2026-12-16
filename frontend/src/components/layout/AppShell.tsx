@@ -5,6 +5,7 @@ import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { Avatar, BrandMark, Note } from '../ui/Misc'
 import { visibleMenu } from './menu'
+import { NotificationBell } from './NotificationBell'
 
 // App shell from the approved prototype: left menu + top bar + content.
 // Desktop (1280 px and wider): full menu. Tablet (768 to 1279 px): icon rail.
@@ -107,6 +108,7 @@ export function AppShell() {
           </Button>
           <div className="ml-auto flex min-w-0 items-center gap-2 text-[13px] text-muted md:gap-3">
             <BranchPicker />
+            <NotificationBell />
             <UserMenu />
           </div>
         </header>

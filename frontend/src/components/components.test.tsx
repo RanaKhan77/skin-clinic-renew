@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { GalleryPage } from '../features/dev/GalleryPage'
 import { initials } from '../lib/format'
@@ -8,6 +8,14 @@ import { visibleMenu } from './layout/menu'
 import { Button } from './ui/Button'
 import { EmptyState, ErrorState, LoadingState } from './ui/States'
 import { TextField } from './ui/TextField'
+
+// The gallery shows the bell's list, whose lines link to records: it needs a router.
+const renderGallery = () =>
+  render(
+    <MemoryRouter>
+      <GalleryPage />
+    </MemoryRouter>,
+  )
 
 describe('shared components', () => {
   it('busy button blocks a second click', async () => {
@@ -71,8 +79,15 @@ describe('shared components', () => {
 
 describe('gallery: components added in F-02', () => {
   it('shows the data table, filter bar, checkbox, select and dialog', () => {
-    render(<GalleryPage />, { wrapper: MemoryRouter })
-    for (const title of ['Data table', 'Filter bar', 'Checkbox and select', 'Dialog']) {
+    renderGallery()
+    for (const title of [
+      'Data table',
+      'Filter bar',
+      'Checkbox and select',
+      'Dialog',
+      'Notification list and count',
+      'Values before and after, detail row and pager',
+    ]) {
       expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
     }
     expect(screen.getByRole('table', { name: 'Sample rows' })).toBeInTheDocument()
@@ -81,7 +96,7 @@ describe('gallery: components added in F-02', () => {
   })
 
   it('filter bar narrows the sample rows and marks the pressed chip', async () => {
-    render(<GalleryPage />, { wrapper: MemoryRouter })
+    renderGallery()
     const table = screen.getByRole('table', { name: 'Sample rows' })
     const before = within(table).getAllByRole('row').length
     const chips = screen.getByRole('group', { name: 'Filter' })
@@ -95,7 +110,7 @@ describe('gallery: components added in F-02', () => {
   })
 
   it('dialog opens with focus inside, closes on Escape and returns focus', async () => {
-    render(<GalleryPage />, { wrapper: MemoryRouter })
+    renderGallery()
     const open = screen.getByRole('button', { name: 'Open a dialog' })
     await userEvent.click(open)
     const dialog = screen.getByRole('dialog', { name: 'Sample dialog' })
@@ -109,7 +124,7 @@ describe('gallery: components added in F-02', () => {
 
 describe('gallery: components added in Verify repair R5', () => {
   it('shows the panel, banner, form text and hover row', () => {
-    render(<GalleryPage />, { wrapper: MemoryRouter })
+    renderGallery()
     expect(screen.getByRole('heading', { name: 'Panel, banner and form text' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'Welcome, Sample' })).toBeInTheDocument()
     expect(screen.getByText('Inside a panel')).toBeInTheDocument()
@@ -120,13 +135,27 @@ describe('gallery: components added in Verify repair R5', () => {
   })
 
   it('opens and closes the screen cover', async () => {
-    render(<GalleryPage />, { wrapper: MemoryRouter })
+    renderGallery()
     await userEvent.click(screen.getByRole('button', { name: 'Open a screen cover' }))
     // jsdom has no showModal, so the cover is not "open" there: find it through its heading.
     const title = screen.getByRole('heading', { name: 'Sample cover', hidden: true })
     expect(title.closest('dialog')).toHaveAttribute('aria-labelledby', title.id)
     await userEvent.click(screen.getByRole('button', { name: 'Close the cover', hidden: true }))
     expect(screen.queryByRole('heading', { name: 'Sample cover', hidden: true })).not.toBeInTheDocument()
+  })
+
+  it('gallery: the notification list marks a line read, and the detail row shows the values (F-21)', async () => {
+    renderGallery()
+    expect(screen.getByRole('button', { name: 'Sample bell, 1 unread' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Mark read: A sample approval is waiting' }))
+    expect(screen.getByRole('button', { name: 'Sample bell, 0 unread' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Mark all read' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Values' }))
+    const values = screen.getByRole('table', { name: 'Sample values' })
+    expect(within(values).getByText('Old sample')).toBeInTheDocument()
+    expect(screen.getByText('Page 1 of 3 · 120 entries')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Next page' }))
+    expect(screen.getByText('Page 2 of 3 · 120 entries')).toBeInTheDocument()
   })
 })
 

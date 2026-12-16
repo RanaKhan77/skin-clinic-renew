@@ -49,5 +49,7 @@ class AuditLog(LegacyTrace, Base):
     __table_args__ = (
         Index("ix_audit_log_record", "table_name", "record_id"),
         Index("ix_audit_log_org_time", "organisation_id", "occurred_at"),
+        # F-21: the activity history searches by user.
+        Index("ix_audit_log_org_user_time", "organisation_id", "user_id", "occurred_at"),
         legacy_index("audit_log"),
     )

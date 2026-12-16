@@ -35,6 +35,10 @@ the same thing. One entry per line, `**Term**: definition.`
 - **Scoped query**: a database query limited to the actor's organisation and branches by `core/scoping.py`.
 - **Deactivate**: clear `is_active` instead of deleting a record; the record stays for history and audit.
 - **Audit log**: the record of every create, change, cancel and sign-in, with user, time, branch, record and before and after values.
+- **Notification**: an in-app message under the bell in the top bar, addressed to one user (or to the users of a role in a branch); it links to its record and is marked read by its user. Never sent outside the application (WhatsApp is F-24).
+- **Notification kind**: one of the declared reasons for a notification (patient arrived, low stock, ...), each with the role it is meant for and the feature that raises it.
+- **Activity history**: Admin › Activity history, the read-only search of the audit log by date, activity type, user, record and branch, with values before and after.
+- **Activity type**: a way to group audit rows for the search: one per audit action (created, changed, signed in, ...) plus the user-activity types of Master PRD §10.2.4 (bill edited, user type changed, branch access changed, ...).
 - **Version**: the counter on an editable record; a save made from an older copy is refused so one user cannot overwrite another.
 - **Idempotency key**: a value a screen sends with a create or payment so that a repeated click returns the first result instead of creating a second record.
 - **Legacy trace**: the columns `legacy_source`, `legacy_table`, `legacy_id` that tie a migrated row to its source row in the current application.

@@ -1827,9 +1827,9 @@ Total: 25 features, 145 tasks.
 
 | Task | Type | Work | Status |
 |---|---|---|---|
-| F-21-T01 | BE | Notification service and bell | To do |
-| F-21-T02 | FE | Admin › Activity history with the activity types of the current application | To do |
-| F-21-T03 | TEST | AC of CAP-18 | To do |
+| F-21-T01 | BE | Notification service and bell | Built (F-21, issue #29) |
+| F-21-T02 | FE | Admin › Activity history with the activity types of the current application | Built (F-21, issue #29) |
+| F-21-T03 | TEST | AC of CAP-18 | Built (F-21, issue #29): AC-NTF-02 with the records of today (branch, user); AC-NTF-01 belongs to F-22 |
 
 ### F-22 History migration and reconciliation
 

@@ -81,7 +81,7 @@ def test_migration_round_trips(engine):
     cfg.set_main_option("script_location", str(BACKEND / "alembic"))
     cfg.attributes["database_uri"] = _normalise(TEST_URI)
     try:
-        # To the revision before F-02 (later revisions, such as F-03's, are undone with it).
+        # To F-02's parent revision, so later migrations (F-03, F-21 onward) are undone too.
         command.downgrade(cfg, "d741c2399f22")
         down_tables = set(inspect(engine).get_table_names())
         down_checks = {c["name"] for c in inspect(engine).get_check_constraints("branch")}

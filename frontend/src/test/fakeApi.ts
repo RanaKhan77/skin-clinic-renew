@@ -29,11 +29,20 @@ export function json(status: number, body: unknown): Response {
 
 export type Route = (url: string, init: RequestInit) => Response | undefined
 
+/** Answers every signed-in screen needs and most tests do not care about: the bell's unread count
+ *  in the top bar (F-21). A test that cares passes its own route, which comes first. */
+const SHELL_DEFAULTS: Route[] = [
+  (url, init) =>
+    url === '/api/v1/notifications/unread-count' && (init.method ?? 'GET') === 'GET'
+      ? json(200, { unread: 0, poll_seconds: 60, enabled: true })
+      : undefined,
+]
+
 /** Replace fetch with a router of fake answers; unmatched calls fail the test. */
 export function fakeFetch(...routes: Route[]) {
   const fn = vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
     const url = String(input)
-    for (const r of routes) {
+    for (const r of [...routes, ...SHELL_DEFAULTS]) {
       const res = r(url, init)
       if (res) return res
     }

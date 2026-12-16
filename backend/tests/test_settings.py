@@ -223,7 +223,7 @@ SECTION_11_DEFAULTS: dict[str, Any] = {
     "migration.journey_gap_days": 90,
 }
 
-# Settings F-01 and F-02 already read: kept by name, built, with their defaults.
+# Settings F-01, F-02 and F-21 read: kept by name, built, with their defaults.
 EARLIER_KEYS: dict[str, Any] = {
     "security.access_token_minutes": 15,
     "security.refresh_token_hours": 12,
@@ -235,6 +235,11 @@ EARLIER_KEYS: dict[str, Any] = {
     "backup.keep_sets": 14,
     "locations.outside_enabled": False,
     "licence.warn_over_limit": True,
+    # F-21 (Product Owner decisions on #29): not §11 rows, read by the bell and Activity history.
+    "notifications.in_app_enabled": True,
+    "notifications.page_size": 20,
+    "notifications.poll_seconds": 60,
+    "activity.page_size": 50,
 }
 
 
@@ -787,7 +792,8 @@ def test_migration_creates_the_f03_schema(engine):
 
 
 def test_f03_migration_round_trips(engine):
-    """AC1: downgrade one revision removes exactly the F-03 tables; upgrade restores them."""
+    """AC1: downgrade to F-03's parent revision removes the F-03 tables (and the later F-21
+    revision with them); upgrade restores them."""
     from alembic.config import Config
     from sqlalchemy import inspect
 
@@ -800,7 +806,7 @@ def test_f03_migration_round_trips(engine):
     cfg.attributes["database_uri"] = _normalise(TEST_URI)
     f03 = {"setting_value", "number_series", "number_series_counter"}
     try:
-        command.downgrade(cfg, "-1")
+        command.downgrade(cfg, "b3f1c2a9d0e4")  # F-03's parent; F-21 follows F-03
         down = set(inspect(engine).get_table_names())
     finally:
         command.upgrade(cfg, "head")

@@ -56,7 +56,7 @@ Nothing is in production yet. Everything below runs in development only (API 803
 - **Checks at F-02:** 200 backend tests, 59 screen tests, 3 desktop browser tests (before the
   Verify repairs).
 
-## Built, on the F-03 branch (not yet merged into `develop`)
+## Built in F-03 (merged into `develop`)
 
 - **Settings registry and catalogue (F-03-T01, T02):** module `modules/settings`. Every setting is
   declared once in `catalogue.py` (a `SettingDef` in `registry.py`): key, §11 area, label and help,
@@ -115,7 +115,33 @@ Nothing is in production yet. Everything below runs in development only (API 803
   `admin.settings.manage`, `admin.settings.billing`, `admin.settings.reports` (Organisation admin;
   the Manager may be given Billing and Reports).
 - **Migration:** `471d29e1a728` (`setting_value`, `number_series`, `number_series_counter`; no data)
-  is the Alembic head, after `b3f1c2a9d0e4`.
+  follows `b3f1c2a9d0e4`; F-21's `c7e5a1f0b921` follows it.
+
+## Built, on the F-21 branch (not yet merged into `develop`; Product Owner–directed path, issue #29)
+
+- **Notifications (F-21-T01):** table `notification` (organisation- and branch-scoped, one row per
+  recipient, not audited); migration `c7e5a1f0b921` (the Alembic head, after F-03's
+  `471d29e1a728`). The ten kinds of REQ-NTF-001 and §9 with their target roles and the features
+  that raise them (`notifications/kinds.py`); `notify(...)` to users or to a role within a branch
+  (only active, unblocked users who can see the branch). Bell API `/api/v1/notifications`: my list
+  (unread first, paged), unread count with the refresh interval, mark read, mark all read; both
+  marks are safe to repeat. No feature raises a notification yet: F-06/F-08, F-12, F-13, F-14,
+  F-15, F-16, F-17 and F-20 call `notify` when they are built.
+- **Settings (declared in F-03's catalogue; Product Owner decisions 7761814521 and 7762884052 on
+  #29):** Messages tab: `notifications.in_app_enabled` (organisation, on/off, default on),
+  `notifications.page_size` (20, 5 to 100), `notifications.poll_seconds` (60, 15 to 600); Reports
+  and data tab: `activity.page_size` (50, 10 to 200). Dates use F-03's `org.time_zone` where a
+  branch has none. With `notifications.in_app_enabled` off, `notify` stores nothing, the bell API
+  answers empty and the top bar hides the bell; the activity history is not affected.
+- **Activity history (F-21-T02):** read-only `GET /api/v1/admin/activity` and `/options` with
+  `audit.view` (Admin and Manager by default): search of `audit_log` by date range (the branch's
+  calendar days), activity type (audit actions and the §10.2.4 types), user, record and branch,
+  newest first, paged; branch-limited viewers see only their branches' rows. New index
+  `ix_audit_log_org_user_time`. Screen Setup › Activity history with the values before and after.
+- **Shared parts:** `NotificationList`, `CountDot`, `Pager`, `ValueChanges`, and a detail row in
+  `DataTable`, in the gallery. The top bar's Bell (`layout/NotificationBell.tsx`).
+- **Development data:** `Synthetic.notifications` adds invented notifications; `seed-synthetic`
+  gives them to the administrator.
 
 ## Built, not wired
 
@@ -126,6 +152,8 @@ Nothing is in production yet. Everything below runs in development only (API 803
 - Installation-only settings stay at their catalogue default until server configuration (F-23).
 - `secret` settings (for example the WhatsApp API key) cannot be stored until encryption (F-24).
 - Doctor and state links on users and branches wait for their masters (F-04).
+- `notify` has no caller yet; the §10.2.4 types for bills, stock, items and purchase returns name
+  the table and action their features will write (`audit/activity.py`) and show no rows until then.
 - The branch screen has no State field until the states list of F-04 (Product Owner waiver).
 - Open rules from F-02 Verify (issue #26): links to deactivated branches, lock-out after a reset,
   case-insensitive code uniqueness in the database, branches created by a branch-limited

@@ -10,7 +10,7 @@ are in `Docs/MASTER-PRD.md`; tables and columns in `Docs/DATA_DICTIONARY.md`.
 |---|---|---|
 | API | `backend/app` | FastAPI application (`app.main:create_app`), served under `/api/v1`. Python 3.12, SQLAlchemy 2, Pydantic 2. |
 | Core | `backend/app/core` | Settings (`config.py`), database session (`db.py`), organisation and branch scoping (`scoping.py`), permission declarations (`permissions.py`), password hashing and tokens (`security.py`), concurrent-edit check (`versioning.py`), repeated-submission guard (`idempotency.py`), sign-in rate limit, request context and logging, error shapes. |
-| Modules | `backend/app/modules/<name>` | One folder per business area with `models`, `service` and `routes`: `org` (organisation, branches, departments, licence, branding), `access` (users, roles, the permission matrix, user branches and departments, the lock-out guard), `auth` (sign-in, refresh, sign-out, sessions), `audit` (audit log), `files` (private file storage), `settings` (the settings registry and catalogue, setting values per scope, number series, print header and print settings), `health`. Later features add their own module. |
+| Modules | `backend/app/modules/<name>` | One folder per business area with `models`, `service` and `routes`: `org` (organisation, branches, departments, licence, branding), `access` (users, roles, the permission matrix, user branches and departments, the lock-out guard), `auth` (sign-in, refresh, sign-out, sessions), `audit` (audit log and the read-only activity history search), `notifications` (in-app bell: kinds, `notify`, the user's list), `files` (private file storage), `settings` (the settings registry and catalogue, setting values per scope, number series, print header and print settings), `health`. Later features add their own module. |
 | Models | `backend/app/models` | `base.py`: the shared columns and column types every table uses; `registry.py`: imports every model for Alembic, the data dictionary and tests. |
 | Migrations | `backend/alembic` | The only way the schema changes. Run explicitly: `alembic upgrade head`. |
 | Command line | `backend/app/cli.py` | `bootstrap` (first organisation, branch and administrator), `sync-permissions`, `seed-synthetic` (invented data, development and test only), `backup`, `restore`, `restore-check`. |
@@ -63,7 +63,8 @@ PostgreSQL. Writes run in one transaction with their audit rows (session hook in
 |---|---|
 | Who may call an endpoint | the route's declared rule (`core/permissions.py`), checked server-side |
 | Which rows a user may see | `core/scoping.py`; for users, `access/service.py` (a branch-limited administrator sees only users of their branches) |
-| Change history | `modules/audit` session hook |
+| Change history | `modules/audit` session hook; read only through `GET /admin/activity` (`audit/activity.py`), never changed or deleted by a route |
+| In-app notifications | `modules/notifications` (`notify` called by the feature that owns the event; switch `notifications.in_app_enabled`) |
 | Sign-in, lock-out, sessions, password change | `modules/auth` |
 | Roles, permissions per role, the last-administrator guard | `modules/access` (`defaults.py`, `guard.py`); codes declared in `core/permissions.py` and synced by `sync-permissions` |
 | Branding shown in the shell | `modules/org` (`resolve_branding`: branch value, else organisation), applied through `theme.css` variables |

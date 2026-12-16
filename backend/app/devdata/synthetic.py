@@ -145,3 +145,30 @@ class Synthetic:
                 org, f"{b.code.lower()}.desk", password, roles=[roles["front_desk"]], branches=[b]
             )
         return world
+
+    def notifications(self, world: SyntheticWorld, user: AppUser) -> int:
+        """Invented bell notifications for ``user`` (F-21), one of them already read, so the bell
+        can be seen with data before the features that raise real ones exist. Returns how many."""
+        from datetime import UTC, datetime
+
+        from app.modules.notifications.service import notify
+
+        branch = world.branches[0]
+        made = []
+        for kind, title, link in (
+            ("approval_waiting", "A discount approval is waiting (invented)", "/admin/users"),
+            ("low_stock", "An invented medicine is running low", None),
+            ("report_ready", "The invented monthly report is ready", None),
+        ):
+            made += notify(
+                self.db,
+                organisation_id=world.organisation.id,
+                branch_id=branch.id,
+                kind=kind,
+                title=title,
+                user_ids=[user.id],
+                link=link,
+            )
+        made[-1].read_at = datetime.now(UTC)
+        self.db.flush()
+        return len(made)

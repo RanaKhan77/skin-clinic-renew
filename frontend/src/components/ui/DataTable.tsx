@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 
 export type Column<T> = {
   key: string
@@ -30,6 +30,7 @@ export function DataTable<T>({
   rowKey,
   muted,
   empty,
+  detail,
 }: {
   /** Accessible name of the table. */
   label: string
@@ -39,6 +40,8 @@ export function DataTable<T>({
   /** Rows shown greyed (inactive, blocked). */
   muted?: (row: T) => boolean
   empty?: ReactNode
+  /** A full-width line under a row (values of an activity row), or null for none. */
+  detail?: (row: T) => ReactNode
 }) {
   return (
     <TableScroll>
@@ -53,18 +56,27 @@ export function DataTable<T>({
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
-            <tr
-              key={rowKey(row)}
-              className={`${rowHoverClass} [&:last-child>td]:border-b-0 ${muted?.(row) ? 'text-faint' : ''}`}
-            >
-              {columns.map((c) => (
-                <td key={c.key} className={`${tdClass} ${ALIGN[c.align ?? 'left']}`}>
-                  {c.cell(row)}
-                </td>
-              ))}
-            </tr>
-          ))}
+          {rows.map((row) => {
+            const more = detail?.(row)
+            return (
+              <Fragment key={rowKey(row)}>
+                <tr className={`${rowHoverClass} [&:last-child>td]:border-b-0 ${muted?.(row) ? 'text-faint' : ''}`}>
+                  {columns.map((c) => (
+                    <td key={c.key} className={`${tdClass} ${ALIGN[c.align ?? 'left']}`}>
+                      {c.cell(row)}
+                    </td>
+                  ))}
+                </tr>
+                {more ? (
+                  <tr className="[&:last-child>td]:border-b-0">
+                    <td colSpan={columns.length} className={`${tdClass} bg-bg`}>
+                      {more}
+                    </td>
+                  </tr>
+                ) : null}
+              </Fragment>
+            )
+          })}
           {rows.length === 0 && empty ? (
             <tr>
               <td colSpan={columns.length}>{empty}</td>

@@ -212,6 +212,16 @@ _ENTRIES: list[SettingDef] = [
              f"{label} are sent by WhatsApp.", "bool", False, **_later("F-24"))
         for code, label in MESSAGE_KINDS
     ),
+    # In-app notifications (F-21; Product Owner decisions 7761814521 and 7762884052 on #29). The
+    # bell is new to the clinic, so it has an on/off switch; the activity history ignores it.
+    _org("notifications.in_app_enabled", "messages", "In-app notifications",
+         "Staff see notifications under the bell in the top bar. When off, none are stored and the "
+         "bell is hidden; the activity history is not affected.", "bool", True),
+    _org("notifications.page_size", "messages", "Notifications per page",
+         "Notifications listed at a time under the bell.", "int", 20, minimum=5, maximum=100),
+    _org("notifications.poll_seconds", "messages", "Notification check (seconds)",
+         "How often the top bar checks for new notifications.", "int", 60, minimum=15,
+         maximum=600),
     # --- Outside locations ------------------------------------------------------------------------
     _org("locations.outside_enabled", "locations", "Outside locations",
          "Camps and visiting sites can be added as branches (REQ-LOC-007, D-32).", "bool", False),
@@ -245,6 +255,9 @@ _ENTRIES: list[SettingDef] = [
     _org("licence.warn_over_limit", "reports", "Warn over the licence",
          "Warn the administrator when users or branches exceed the licence (never blocks).", "bool",
          True, permission=REPORTS),
+    _org("activity.page_size", "reports", "Activity history rows per page",
+         "Rows shown at a time on Admin › Activity history (F-21).", "int", 50, minimum=10,
+         maximum=200, permission=REPORTS),
     # --- Migration --------------------------------------------------------------------------------
     _org("migration.journey_gap_days", "migration", "Journey gap (days)",
          "Gap between sessions after which migrated history starts a new journey (D-35).", "int", 90,
