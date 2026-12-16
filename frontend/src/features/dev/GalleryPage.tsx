@@ -8,8 +8,11 @@ import { Dialog, ScreenCover } from '../../components/ui/Dialog'
 import { FilterBar } from '../../components/ui/FilterBar'
 import { Badge, BrandLockup, Emphasis, Footnote, FormTitle, Hint, Lead, Note, PageHeader } from '../../components/ui/Misc'
 import { Select } from '../../components/ui/Select'
+import { SettingRow, SettingText } from '../../components/ui/SettingRow'
+import { Switch } from '../../components/ui/Switch'
+import { Tabs } from '../../components/ui/Tabs'
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States'
-import { controlClass, FieldLabel, TextField } from '../../components/ui/TextField'
+import { controlClass, FieldLabel, TextArea, TextField } from '../../components/ui/TextField'
 import { matchesSearch } from '../../lib/search'
 
 type Sample = { id: number; name: string; code: string; active: boolean }
@@ -27,6 +30,7 @@ export function GalleryPage() {
   const [filter, setFilter] = useState('all')
   const [dialog, setDialog] = useState(false)
   const [cover, setCover] = useState(false)
+  const [on, setOn] = useState(false)
   const rows = SAMPLES.filter(
     (r) => matchesSearch(search, r.name, r.code) && (filter === 'all' || (filter === 'off' ? !r.active : r.active)),
   )
@@ -201,6 +205,44 @@ export function GalleryPage() {
           </table>
         </TableScroll>
       </Card>
+      <div className="grid gap-[18px] xl:grid-cols-2">
+        <Card>
+          <CardHead title="Switch and tabs" />
+          <CardBody className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center gap-4">
+              <Switch label="Sample switch" checked={on} onChange={(e) => setOn(e.target.checked)} />
+              <Switch label="Disabled switch" disabled defaultChecked />
+            </div>
+            <Tabs
+              label="Sample tabs"
+              current="first"
+              items={[
+                { key: 'first', label: 'First tab', to: '/dev/ui' },
+                { key: 'second', label: 'Second tab', to: '/dev/ui?tab=second' },
+                { key: 'third', label: 'Third tab', to: '/dev/ui?tab=third' },
+              ]}
+            />
+            <TextArea label="Text area" hint="Several lines" defaultValue="Sample line one" />
+          </CardBody>
+        </Card>
+        <Card>
+          <CardHead title="Setting rows" />
+          <CardBody>
+            <SettingRow label="Sample on/off" help="A switch row saves at once." meta="Default: Off · Not changed" size="switch">
+              <Switch label="Sample on/off" />
+            </SettingRow>
+            <SettingRow label="Sample number" help="Saved when the field is left." meta="Default: 5 · Changed by Sample Person" size="sm">
+              <TextField label="Sample number" hideLabel type="number" defaultValue={6} />
+            </SettingRow>
+            <SettingRow label="Sample choice" help="A list of choices." badge={<Badge>Later stage</Badge>} meta="Default: A4">
+              <Select label="Sample choice" hideLabel disabled options={[{ value: 'a4', label: 'A4' }]} />
+            </SettingRow>
+            <SettingRow label="Sample server value" help="Read for the whole server." badge={<Badge tone="blue">Set by the server installation</Badge>}>
+              <SettingText>10</SettingText>
+            </SettingRow>
+          </CardBody>
+        </Card>
+      </div>
       <Card>
         <CardHead title="Panel, banner and form text" />
         <CardBody className="flex flex-col gap-4">

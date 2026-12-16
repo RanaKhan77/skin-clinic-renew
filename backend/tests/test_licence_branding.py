@@ -10,7 +10,6 @@ import pytest
 from PIL import Image
 from sqlalchemy import select
 
-from app.core import settings_stub
 from app.devdata.synthetic import Synthetic
 from app.modules.audit.models import AuditLog
 from app.modules.files.models import StoredFile
@@ -131,9 +130,9 @@ def test_counts_leave_out_blocked_inactive_and_system_users_and_inactive_branche
     assert status["branches_active"] == 1
 
 
-def test_status_is_not_over_while_the_setting_is_off(client, admin, monkeypatch):
+def test_status_is_not_over_while_the_setting_is_off(client, admin, world, set_setting):
     assert _put_licence(client, admin, licence_users_allowed=1, licence_branches_allowed=1).status_code == 200
-    monkeypatch.setitem(settings_stub.DEFAULTS, "licence.warn_over_limit", False)
+    set_setting("licence.warn_over_limit", False, organisation_id=world.organisation.id)
     status = client.get(f"{API}/licence-status", headers=admin).json()
     assert status["over_users"] is False and status["over_branches"] is False
     assert status["warn_enabled"] is False
@@ -285,7 +284,7 @@ def test_sign_in_response_carries_branding(client, admin, world):
     assert r.json()["user"]["branding"]["display_name"] == "Lotus Grove"
 
 
-def test_logo_link_expires_and_opens_only_the_logo(client, admin, storage, monkeypatch):
+def test_logo_link_expires_and_opens_only_the_logo(client, admin, storage, world, set_setting):
     logo_id = _upload(client, admin)
     other_id = _upload(client, admin, data=_png((1, 2, 3)))
     assert _put_org_branding(client, admin, logo_file_id=logo_id).status_code == 200
@@ -296,7 +295,7 @@ def test_logo_link_expires_and_opens_only_the_logo(client, admin, storage, monke
 
     claims = jwt.decode(url.rsplit("/", 1)[-1], get_settings().JWT_SECRET, algorithms=["HS256"])
     assert claims["fid"] == logo_id and claims["fid"] != other_id
-    monkeypatch.setitem(settings_stub.DEFAULTS, "files.link_minutes", -1)
+    set_setting("files.link_minutes", -1, organisation_id=world.organisation.id)
     expired = client.get(ME, headers=admin).json()["branding"]["logo_url"]
     time.sleep(0.01)
     assert client.get(expired).status_code == 404

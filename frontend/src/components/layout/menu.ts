@@ -29,6 +29,7 @@ export const MENU: MenuGroup[] = [
     items: [
       { to: '/admin/users', label: 'Users & roles', icon: 'users', permission: 'admin.users.view' },
       { to: '/admin/locations', label: 'Branches & locations', icon: 'pin', permission: 'admin.branches.view' },
+      { to: '/admin/settings', label: 'Settings', icon: 'gear', permission: 'admin.settings.view' },
     ],
   },
   { title: 'Development', items: [{ to: '/dev/ui', label: 'UI gallery', icon: 'list', devOnly: true }] },

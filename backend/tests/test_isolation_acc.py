@@ -408,6 +408,170 @@ def _update_role(ctx: Ctx) -> None:
         )
 
 
+# Settings (settings/routes.py, F-03-T01). The real branch-, role- and user-scoped settings still
+# wait for their features (Later stage), so built test entries of each scope are registered here.
+
+SETTINGS = f"{API}/settings"
+
+
+def _settings_test_entries(ctx: Ctx) -> None:
+    from app.modules.settings.catalogue import CATALOGUE
+    from app.modules.settings.registry import SettingDef
+
+    entries = {
+        "test.iso_branch": SettingDef(
+            key="test.iso_branch", area="organisation", label="Iso branch", help="Invented",
+            scope="branch", type="int", default=1, minimum=1, maximum=9,
+        ),
+        "test.iso_role": SettingDef(
+            key="test.iso_role", area="organisation", label="Iso role", help="Invented",
+            scope="role", type="int", default=1, minimum=1, maximum=9, role_combine="max",
+        ),
+        "test.iso_user": SettingDef(
+            key="test.iso_user", area="organisation", label="Iso user", help="Invented",
+            scope="user", type="int", default=1, minimum=1, maximum=9,
+        ),
+    }  # fmt: skip
+    ctx.restore = dict(CATALOGUE)  # type: ignore[attr-defined]
+    CATALOGUE.update(entries)
+
+
+def _foreign_targets(ctx: Ctx) -> list[tuple[str, dict[str, int]]]:
+    return [
+        ("test.iso_branch", {"branch_id": ctx.foreign.branch.id}),
+        ("test.iso_role", {"role_id": ctx.foreign.role.id}),
+        ("test.iso_role", {"role_id": ctx.foreign.world.roles["admin"].id}),
+        ("test.iso_user", {"user_id": ctx.foreign.user.id}),
+    ]
+
+
+def _with_entries(action: Callable[[Ctx], None]) -> Callable[[Ctx], None]:
+    def run(ctx: Ctx) -> None:
+        from app.modules.settings.catalogue import CATALOGUE
+
+        _settings_test_entries(ctx)
+        try:
+            action(ctx)
+        finally:
+            CATALOGUE.clear()
+            CATALOGUE.update(ctx.restore)  # type: ignore[attr-defined]
+
+    return run
+
+
+def _foreign_setting_rows(ctx: Ctx) -> int:
+    from sqlalchemy import func
+
+    from app.modules.settings.models import SettingValue
+
+    return (
+        ctx.db.scalar(
+            select(func.count())
+            .select_from(SettingValue)
+            .where(SettingValue.organisation_id == ctx.foreign.organisation.id)
+        )
+        or 0
+    )
+
+
+def _setting_areas(ctx: Ctx) -> None:
+    assert ctx.ok("GET", f"{SETTINGS}/areas").json()
+
+
+@_with_entries
+def _list_settings(ctx: Ctx) -> None:
+    from app.modules.settings.models import SettingValue
+
+    # A value stored only in ORGB is never shown to ORGA.
+    ctx.db.add(SettingValue(
+        organisation_id=ctx.foreign.organisation.id, key="files.max_upload_mb", scope="organisation",
+        value=77,
+    ))  # fmt: skip
+    ctx.db.flush()
+    rows = {e["key"]: e for e in ctx.ok("GET", f"{SETTINGS}?area=reports").json()}
+    assert rows["files.max_upload_mb"]["value"] == 20
+    for _, target in _foreign_targets(ctx):
+        query = "&".join(f"{k}={v}" for k, v in target.items())
+        ctx.not_found("GET", f"{SETTINGS}?area=organisation&{query}")
+
+
+@_with_entries
+def _put_setting(ctx: Ctx) -> None:
+    for key, target in _foreign_targets(ctx):
+        ctx.not_found("PUT", f"{SETTINGS}/{key}", {"value": 5, "version": None, **target})
+    assert _foreign_setting_rows(ctx) == 0
+    # An own organisation-wide value never touches ORGB.
+    ctx.ok("PUT", f"{SETTINGS}/files.max_upload_mb", {"value": 30, "version": None})
+    assert _foreign_setting_rows(ctx) == 0
+
+
+@_with_entries
+def _reset_setting(ctx: Ctx) -> None:
+    from app.modules.settings.models import SettingValue
+
+    foreign_row = SettingValue(
+        organisation_id=ctx.foreign.organisation.id, key="test.iso_branch", scope="branch",
+        branch_id=ctx.foreign.branch.id, value=7,
+    )  # fmt: skip
+    ctx.db.add(foreign_row)
+    ctx.db.flush()
+    for key, target in _foreign_targets(ctx):
+        _unchanged(
+            ctx, foreign_row,
+            lambda key=key, target=target: ctx.not_found(
+                "POST", f"{SETTINGS}/{key}/reset", {"version": 1, **target}
+            ),
+        )  # fmt: skip
+
+
+# Number series (settings/routes.py, F-03-T03).
+
+SERIES = f"{API}/number-series"
+
+
+def _foreign_series(ctx: Ctx) -> Any:
+    from app.modules.settings.models import NumberSeries
+
+    series = NumberSeries(
+        organisation_id=ctx.foreign.organisation.id, branch_id=ctx.foreign.branch.id, key="patient",
+        pattern="ZETASERIES{number}", padding=0, reset_rule="never",
+    )  # fmt: skip
+    ctx.db.add(series)
+    ctx.db.flush()
+    return series
+
+
+def _list_series(ctx: Ctx) -> None:
+    _foreign_series(ctx)
+    rows = ctx.ok("GET", SERIES).json()
+    assert rows
+    assert ctx.foreign.branch.id not in {r["branch_id"] for r in rows}
+    assert "ZETASERIES" not in json.dumps(rows)
+
+
+def _put_series(ctx: Ctx) -> None:
+    series = _foreign_series(ctx)
+    _unchanged(
+        ctx, series,
+        lambda: ctx.not_found("PUT", SERIES, {
+            "branch_id": ctx.foreign.branch.id, "key": "patient", "pattern": "TAKEN{number}",
+            "padding": 2, "reset_rule": "never", "next_number": 900, "version": series.version,
+        }),
+    )  # fmt: skip
+
+
+# Print header (settings/routes.py, F-03-T04).
+
+HEADER = f"{API}/print/header"
+
+
+def _print_header(ctx: Ctx) -> None:
+    ctx.not_found("GET", f"{HEADER}?branch_id={ctx.foreign.branch.id}")
+    own = ctx.world.branches[0]
+    body = ctx.ok("GET", f"{HEADER}?branch_id={own.id}").json()
+    assert body["branch_id"] == own.id
+
+
 CASES: dict[tuple[str, str], Callable[[Ctx], None]] = {
     ("GET", "/api/v1/admin/branches"): _list_branches,
     ("GET", "/api/v1/admin/branches/options"): _branch_options,
@@ -436,6 +600,13 @@ CASES: dict[tuple[str, str], Callable[[Ctx], None]] = {
     ("POST", "/api/v1/admin/roles"): _create_role,
     ("PUT", "/api/v1/admin/roles/matrix"): _save_matrix,
     ("PATCH", "/api/v1/admin/roles/{role_id}"): _update_role,
+    ("GET", "/api/v1/admin/settings/areas"): _setting_areas,
+    ("GET", "/api/v1/admin/settings"): _list_settings,
+    ("PUT", "/api/v1/admin/settings/{key}"): _put_setting,
+    ("POST", "/api/v1/admin/settings/{key}/reset"): _reset_setting,
+    ("GET", "/api/v1/admin/number-series"): _list_series,
+    ("PUT", "/api/v1/admin/number-series"): _put_series,
+    ("GET", "/api/v1/admin/print/header"): _print_header,
 }
 
 

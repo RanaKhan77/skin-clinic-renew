@@ -111,3 +111,51 @@ def sign_in(client: TestClient, username: str, password: str = PASSWORD) -> dict
     r = client.post("/api/v1/auth/login", json={"login": username, "password": password})
     assert r.status_code == 200, r.text
     return {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+
+@pytest.fixture
+def set_setting(db):
+    """Store a setting value directly (F-03): replaces the old monkeypatching of the stub's
+    defaults. Writes a ``setting_value`` row in the test transaction without the change checks, so a
+    test can also store a value the screen would refuse (for example an expired link time)."""
+
+    def _set(
+        key: str,
+        value,
+        *,
+        organisation_id: int,
+        branch_id: int | None = None,
+        role_id: int | None = None,
+        user_id: int | None = None,
+    ):
+        from app.modules.settings.catalogue import CATALOGUE
+        from app.modules.settings.models import SettingValue
+
+        row = SettingValue(
+            organisation_id=organisation_id,
+            key=key,
+            scope=CATALOGUE[key].scope,
+            branch_id=branch_id,
+            role_id=role_id,
+            user_id=user_id,
+            value=value,
+        )
+        db.add(row)
+        db.flush()
+        return row
+
+    return _set
+
+
+@pytest.fixture
+def setting_default(monkeypatch):
+    """Change a catalogue default for one test: for settings read without an organisation (the
+    backup job, the per-address sign-in limit), whose value is the registry default."""
+    import dataclasses
+
+    def _set(key: str, value) -> None:
+        from app.modules.settings.catalogue import CATALOGUE
+
+        monkeypatch.setitem(CATALOGUE, key, dataclasses.replace(CATALOGUE[key], default=value))
+
+    return _set

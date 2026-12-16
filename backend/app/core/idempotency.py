@@ -26,8 +26,8 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import AppError, Conflict
 from app.core.request_context import Actor
-from app.core.settings_stub import get_setting
 from app.modules.auth.models import IdempotencyRequest
+from app.modules.settings.service import get_setting
 
 HEADER = "Idempotency-Key"
 
@@ -72,7 +72,7 @@ def run_once(
         )
 
     body = jsonable_encoder(action())
-    hours = int(get_setting("security.idempotency_hours", organisation_id=actor.organisation_id))
+    hours = int(get_setting("security.idempotency_hours", organisation_id=actor.organisation_id, db=db))
     db.add(
         IdempotencyRequest(
             organisation_id=actor.organisation_id,

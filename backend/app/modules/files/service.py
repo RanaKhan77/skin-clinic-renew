@@ -22,10 +22,10 @@ from app.core.config import get_settings
 from app.core.errors import AppError, Forbidden, NotFound
 from app.core.request_context import Actor
 from app.core.scoping import ensure_visible
-from app.core.settings_stub import get_setting
 from app.modules.audit.service import record_event
 from app.modules.files.models import FILE_CATEGORIES, StoredFile
 from app.modules.files.storage import FileStorage, new_key
+from app.modules.settings.service import get_setting
 
 IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
 PDF = {"application/pdf"}
@@ -102,7 +102,7 @@ def save_upload(
     """Store a file for the actor's organisation. Features call this with their own linked record."""
     if category not in FILE_CATEGORIES:
         raise AppError("Unknown file category.", code="invalid_category", field="category")
-    max_mb = int(get_setting("files.max_upload_mb", organisation_id=actor.organisation_id))
+    max_mb = int(get_setting("files.max_upload_mb", organisation_id=actor.organisation_id, db=db))
     if not data:
         raise AppError("The file is empty.", code="empty_file", field="file")
     if len(data) > max_mb * 1024 * 1024:
@@ -116,7 +116,8 @@ def save_upload(
     key = new_key(actor.organisation_id, SUFFIX[content_type])
     preview_key = None
     if content_type in IMAGE_TYPES:
-        preview = make_viewing_copy(data, int(get_setting("files.preview_max_px")))
+        max_px = int(get_setting("files.preview_max_px", organisation_id=actor.organisation_id, db=db))
+        preview = make_viewing_copy(data, max_px)
         preview_key = new_key(actor.organisation_id, ".view.jpg")
         storage.put(preview_key, preview)
     storage.put(key, data)
@@ -152,7 +153,7 @@ def issue_link(db: Session, actor: Actor, file_id: int, *, variant: str, api_pre
         raise NotFound("Record not found.")
     if variant == "original" and row.preview_key is not None and not actor.can("files.original"):
         raise Forbidden("You do not have permission to download the original.")
-    minutes = int(get_setting("files.link_minutes", organisation_id=actor.organisation_id))
+    minutes = int(get_setting("files.link_minutes", organisation_id=actor.organisation_id, db=db))
     claims = {
         "typ": "file",
         "fid": row.id,

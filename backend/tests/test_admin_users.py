@@ -13,12 +13,12 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.core.permissions import ACCESS_ATTR
-from app.core.settings_stub import get_setting
 from app.devdata.synthetic import Synthetic
 from app.modules.access.models import AppUser, UserBranch, UserDepartment, UserRole
 from app.modules.audit.models import AuditLog
 from app.modules.auth.models import AuthSession, IdempotencyRequest
 from app.modules.org.models import Department
+from app.modules.settings.service import get_setting
 from tests.conftest import PASSWORD, sign_in
 
 API = "/api/v1/admin"
@@ -444,7 +444,7 @@ def test_reset_password_refuses_a_weak_temporary_password(client, admin, world, 
 
 def test_wrong_current_passwords_lock_the_account_like_sign_in(client, world, db):
     """F-01's lock-out (REQ-ACC-010) also counts wrong current passwords on change-password."""
-    attempts = int(get_setting("security.lockout_attempts", organisation_id=world.organisation.id))
+    attempts = int(get_setting("security.lockout_attempts", organisation_id=world.organisation.id, db=db))
     desk = world.users[f"desk_{world.branches[0].code}"]
     headers = sign_in(client, desk.username)
     url = f"{AUTH}/change-password"

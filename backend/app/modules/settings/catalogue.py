@@ -1,0 +1,256 @@
+"""Every setting, declared once (F-03-T01; Master PRD §11; tech spec #19 settings catalogue).
+
+The defaults are the §11 starting values; the current application's values arrive with migration
+F-05 (inv#8). A setting whose feature is not built yet is ``stage="later"`` with the feature that
+builds it (Master PRD §17): it is listed on Admin › Settings but cannot be changed until then.
+
+§11 rows that are not settings live elsewhere: clinic name, logo, header lines, address, phone,
+email, GSTIN and drug licence numbers are F-02 organisation and branch fields; registration fees,
+doctor timings, corporate discounts, sales margins and payment modes are masters (F-04); the
+patient, bill, receipt, purchase and item code series are number series (F-03-T03).
+"""
+
+from decimal import Decimal
+
+from app.modules.settings.registry import SettingDef
+
+BILLING = "admin.settings.billing"
+REPORTS = "admin.settings.reports"
+
+PAPER = ("A4", "A5")
+# The prints of Master PRD §10.1 (10.1.1 to 10.1.7), each with its own paper size: A4 or A5
+# (REQ-PRT-003), A4 by default.
+PRINTS: tuple[tuple[str, str], ...] = (
+    ("consultation_bill", "Consultation bill"),
+    ("procedure_bill", "Procedure bill"),
+    ("pharmacy_bill", "Pharmacy bill"),
+    ("consolidated_bill", "Consolidated bill"),
+    ("receipt", "Receipt"),
+    ("case_sheet", "Case sheet"),
+    ("package_estimate", "Package estimate"),
+    ("package_receipt", "Package receipt"),
+    ("consent_form", "Consent form"),
+    ("refund_note", "Refund note"),
+    ("day_close", "Day close"),
+    ("outside_note", "Outside location note"),
+)
+MESSAGE_KINDS: tuple[tuple[str, str], ...] = (
+    ("confirmations", "Appointment confirmations"),
+    ("reminders", "Appointment reminders"),
+    ("procedure_reminders", "Procedure and session reminders"),
+    ("followups", "Follow-up reminders"),
+    ("missed_notices", "Missed appointment notices"),
+    ("prescriptions", "Prescriptions"),
+    ("invoices", "Invoices"),
+)
+
+
+def _org(key: str, area: str, label: str, help: str, type: str, default: object, **kw: object) -> SettingDef:
+    return SettingDef(
+        key=key, area=area, label=label, help=help, scope="organisation", type=type, default=default,
+        **kw,  # type: ignore[arg-type]
+    )  # fmt: skip
+
+
+def _later(feature: str) -> dict[str, str]:
+    return {"stage": "later", "feature": feature}
+
+
+_ENTRIES: list[SettingDef] = [
+    # --- Organisation and print -----------------------------------------------------------------
+    _org("org.clinic_type", "organisation", "Clinic type", "How the clinic is described on prints.",
+         "text", "Clinic", max_length=60, **_later("F-11")),
+    _org("org.time_zone", "organisation", "Time zone",
+         "The clinic's time zone; each branch also has its own.", "choice", "Asia/Kolkata",
+         choices=("Asia/Kolkata",)),
+    *(
+        _org(f"print.paper.{code}", "organisation", f"Paper size: {label.lower()}",
+             f"Paper size of the {label.lower()} print.", "choice", "A4",
+             choices=PAPER)
+        for code, label in PRINTS
+    ),
+    _org("print.declaration_text", "organisation", "Declaration text on bills",
+         "Printed at the foot of bills.", "text", None, nullable=True),
+    _org("print.terms_text", "organisation", "Terms text on bills",
+         "Printed at the foot of bills.", "text", None, nullable=True),
+    # --- Numbering --------------------------------------------------------------------------------
+    _org("numbering.financial_year_start_month", "numbering", "Financial year starts in month",
+         "Month (1-12) on whose first day the financial-year prefix moves on (4 = April).",
+         "int", 4, minimum=1, maximum=12),
+    _org("billing.pharmacy_separate_series", "numbering", "Separate pharmacy bill series",
+         "Pharmacy bills take their own number series.", "bool", False, **_later("F-15")),
+    # --- Security ---------------------------------------------------------------------------------
+    _org("security.password_min_length", "security", "Password length",
+         "Fewest characters in a password; it must have letters and numbers.", "int", 8,
+         minimum=8, maximum=64, installation_only=True),
+    _org("security.require_change_after_migration", "security",
+         "Change password at first sign-in after migration",
+         "Migrated users choose a new password at their first sign-in (D-34).", "bool", True,
+         **_later("F-05")),
+    _org("security.lockout_attempts", "security", "Failed sign-ins before lock-out",
+         "Wrong passwords in a row that lock the account.", "int", 5, minimum=3, maximum=20),
+    _org("security.lockout_minutes", "security", "Lock-out minutes",
+         "How long a locked account stays locked.", "int", 15, minimum=1, maximum=1440),
+    _org("security.idle_lock_minutes", "security", "Session timeout (minutes idle)",
+         "Minutes without activity before the screen locks.", "int", 30, minimum=1, maximum=480),
+    _org("security.access_token_minutes", "security", "Access token minutes",
+         "Lifetime of a sign-in token before it is renewed.", "int", 15, minimum=1, maximum=60),
+    _org("security.refresh_token_hours", "security", "Session length (hours)",
+         "Hours a sign-in lasts before the user signs in again.", "int", 12, minimum=1, maximum=168),
+    _org("security.sign_in_attempts_per_minute", "security", "Sign-in attempts per minute",
+         "Sign-in attempts allowed from one address per minute.", "int", 10, minimum=1, maximum=100,
+         installation_only=True),
+    _org("security.idempotency_hours", "security", "Repeated-request window (hours)",
+         "How long a repeated save is recognised and not done twice.", "int", 24, minimum=1,
+         maximum=168),
+    _org("billing.cancel_window", "security", "Bill cancellation window",
+         "Until when a bill may be cancelled.", "choice", "same_day", choices=("same_day",),
+         **_later("F-11")),
+    _org("billing.refund_limit_days", "security", "Refund time limit (days)",
+         "Days after the bill within which a refund is allowed; empty means no limit.", "int", None,
+         nullable=True, minimum=1, maximum=3650, **_later("F-11")),
+    # --- Registration -----------------------------------------------------------------------------
+    _org("registration.mobile_duplicate_check", "registration", "Duplicate check on mobile number",
+         "Warn when a mobile number is already registered; never blocks.", "choice", "warn",
+         choices=("warn", "off"), **_later("F-06")),
+    _org("registration.intake_checklist_version", "registration", "Reception intake checklist version",
+         "Checklist version used at reception.", "int", 1, minimum=1, maximum=1000, **_later("F-07")),
+    # --- Appointments -----------------------------------------------------------------------------
+    _org("appointments.slot_minutes", "appointments", "Slot length (minutes)",
+         "Length of one appointment slot.", "int", 15, minimum=5, maximum=120, **_later("F-08")),
+    _org("appointments.overbooking", "appointments", "Overbooking with permission",
+         "Users with the permission may book a full slot.", "bool", False, **_later("F-08")),
+    _org("appointments.missed_cutoff", "appointments", "Missed cut-off",
+         "Time after which an appointment not arrived is missed; empty means the end of the clinic day.",
+         "time", None, nullable=True, **_later("F-08")),
+    # --- Consultation -----------------------------------------------------------------------------
+    _org("consultation.speech_service", "consultation", "Speech-to-text service",
+         "Service that types dictated notes; none until the pilot.", "choice", "none",
+         choices=("none",), **_later("F-25")),
+    _org("consultation.keep_recordings", "consultation", "Keep voice recordings",
+         "Keep the audio of dictated notes.", "bool", False, **_later("F-25")),
+    # --- Procedures and packages ------------------------------------------------------------------
+    _org("procedures.pay_before_queue", "procedures", "Payment before the procedure queue",
+         "A procedure joins the queue only after payment.", "bool", True, **_later("F-12")),
+    _org("procedures.package_payment", "procedures", "Package payment",
+         "How packages are paid.", "choice", "either", choices=("either", "up_front", "per_session"),
+         **_later("F-12")),
+    _org("procedures.unused_sessions_at_expiry", "procedures", "Unused package sessions at expiry",
+         "What happens to unused sessions when a package expires; chosen by the clinic before go-live.",
+         "text", None, nullable=True, **_later("F-12")),
+    SettingDef(
+        key="procedures.discount_limit_percent", area="procedures", label="Discount limit (%)",
+        help="Highest discount a role may give without approval; a user with several roles gets the "
+        "highest.", scope="role", type="decimal", default=Decimal("0"), minimum=Decimal("0"),
+        maximum=Decimal("100"), role_combine="max", stage="later", feature="F-12",
+    ),
+    _org("procedures.discount_approver_roles", "procedures", "Roles that approve above the limit",
+         "Role codes that approve a discount above the limit.", "list", ["admin"], **_later("F-12")),
+    _org("procedures.consent_methods", "procedures", "Consent methods",
+         "How consent is taken.", "list", ["on_screen", "signed_paper"],
+         choices=("on_screen", "signed_paper"), **_later("F-13")),
+    _org("procedures.photo_consent", "procedures", "Photo consent",
+         "How often photo consent is taken.", "choice", "once_per_treatment",
+         choices=("once_per_treatment", "every_session"), **_later("F-13")),
+    _org("procedures.deduct_consumables", "procedures", "Deduct consumables from stock",
+         "Consumables used in a procedure are taken out of stock.", "bool", False, **_later("F-13")),
+    # --- Follow-ups -------------------------------------------------------------------------------
+    _org("followups.lead_days", "followups", "Lead time (days)",
+         "Days before a follow-up that it appears on the list.", "int", 3, minimum=0, maximum=60,
+         **_later("F-16")),
+    _org("followups.overdue_grace_days", "followups", "Overdue grace days",
+         "Days after the due date before a follow-up is overdue.", "int", 7, minimum=0, maximum=90,
+         **_later("F-16")),
+    # --- Pharmacy and stock -----------------------------------------------------------------------
+    _org("pharmacy.gst_enabled", "pharmacy", "GST on pharmacy sales",
+         "Pharmacy sales carry GST.", "bool", True, **_later("F-15")),
+    _org("pharmacy.dead_stock_days", "pharmacy", "Dead stock days",
+         "Days without a sale before stock counts as dead.", "int", 90, minimum=1, maximum=3650,
+         **_later("F-14")),
+    _org("pharmacy.expiry_alert_days", "pharmacy", "Expiry alert days",
+         "Days before expiry that a batch is flagged.", "int", 90, minimum=1, maximum=3650,
+         **_later("F-14")),
+    # --- Billing and payments ---------------------------------------------------------------------
+    _org("billing.rounding", "billing", "Bill rounding",
+         "Bill totals round to the nearest rupee, an exact half to the even rupee.", "choice",
+         "nearest_rupee_half_even", choices=("nearest_rupee_half_even",), permission=BILLING,
+         **_later("F-11")),
+    _org("billing.payment_head_required", "billing", "Payment head required on a bill",
+         "A bill cannot be saved without a payment head.", "bool", False, permission=BILLING,
+         **_later("F-11")),
+    _org("billing.cess_on_new_bills", "billing", "Cess on new bills",
+         "New bills carry cess; migrated bills keep theirs.", "bool", False, permission=BILLING,
+         **_later("F-11")),
+    _org("billing.opening_cash_entry", "billing", "Opening cash for the day",
+         "Opening cash is entered at the start of the day.", "bool", True, permission=BILLING,
+         **_later("F-11")),
+    # --- Messages ---------------------------------------------------------------------------------
+    _org("messages.clinic_name", "messages", "Clinic name in messages",
+         "Name used in messages to patients.", "text", None, nullable=True, max_length=150,
+         **_later("F-24")),
+    _org("messages.front_desk_number", "messages", "Front desk number",
+         "Phone number given in messages.", "text", None, nullable=True, max_length=30,
+         **_later("F-24")),
+    _org("messages.sender_email", "messages", "Sender email",
+         "Address messages are sent from.", "text", None, nullable=True, max_length=150,
+         **_later("F-24")),
+    _org("messages.copy_number", "messages", "Copy number",
+         "Number that receives a copy of messages.", "text", None, nullable=True, max_length=30,
+         **_later("F-24")),
+    _org("messages.whatsapp_enabled", "messages", "WhatsApp switched on",
+         "WhatsApp messages are sent.", "bool", False, **_later("F-24")),
+    _org("messages.whatsapp_provider", "messages", "WhatsApp provider",
+         "The WhatsApp service provider.", "text", None, nullable=True, max_length=100,
+         **_later("F-24")),
+    _org("messages.whatsapp_address", "messages", "WhatsApp address",
+         "The provider's address for sending messages.", "text", None, nullable=True,
+         max_length=300, **_later("F-24")),
+    _org("messages.whatsapp_api_key", "messages", "WhatsApp API key",
+         "Stored encrypted and never shown.", "secret", None, nullable=True, **_later("F-24")),
+    *(
+        _org(f"messages.kinds.{code}", "messages", f"Send {label.lower()}",
+             f"{label} are sent by WhatsApp.", "bool", False, **_later("F-24"))
+        for code, label in MESSAGE_KINDS
+    ),
+    # --- Outside locations ------------------------------------------------------------------------
+    _org("locations.outside_enabled", "locations", "Outside locations",
+         "Camps and visiting sites can be added as branches (REQ-LOC-007, D-32).", "bool", False),
+    _org("locations.outside_billing", "locations", "Billing at outside locations",
+         "Bills are made at outside locations; when off, consultations are recorded only.", "bool",
+         False, **_later("F-19")),
+    # --- Reports and data -------------------------------------------------------------------------
+    _org("reports.export_formats", "reports", "Export formats",
+         "Formats reports can be exported in.", "list", ["excel", "pdf"], choices=("excel", "pdf"),
+         permission=REPORTS, **_later("F-20")),
+    _org("reports.background_rows", "reports", "Size for background reports (rows)",
+         "Reports larger than this run in the background.", "int", 50000, minimum=1000,
+         maximum=1000000, permission=REPORTS, **_later("F-20")),
+    _org("data.retention_years", "reports", "Record retention (years)",
+         "Years clinical and financial records are kept.", "int", 7, minimum=7, maximum=50,
+         permission=REPORTS, **_later("F-23")),
+    _org("files.storage_alert_percent", "reports", "File storage alert (%)",
+         "Alert when this share of the storage plan is used.", "int", 80, minimum=1, maximum=100,
+         permission=REPORTS, **_later("F-23")),
+    _org("files.max_upload_mb", "reports", "Largest upload (MB)",
+         "Largest file that can be uploaded.", "int", 20, minimum=1, maximum=100, permission=REPORTS),
+    _org("files.link_minutes", "reports", "File link minutes",
+         "Minutes a link to open a file stays valid.", "int", 5, minimum=1, maximum=60,
+         permission=REPORTS),
+    _org("files.preview_max_px", "reports", "Viewing copy size (pixels)",
+         "Longest side of the viewing copy of an image.", "int", 2048, minimum=256, maximum=8192,
+         permission=REPORTS),
+    _org("backup.keep_sets", "reports", "Backup sets kept",
+         "Complete backup sets kept; older ones are removed.", "int", 14, minimum=1, maximum=365,
+         permission=REPORTS, installation_only=True),
+    _org("licence.warn_over_limit", "reports", "Warn over the licence",
+         "Warn the administrator when users or branches exceed the licence (never blocks).", "bool",
+         True, permission=REPORTS),
+    # --- Migration --------------------------------------------------------------------------------
+    _org("migration.journey_gap_days", "migration", "Journey gap (days)",
+         "Gap between sessions after which migrated history starts a new journey (D-35).", "int", 90,
+         minimum=1, maximum=3650, **_later("F-22")),
+]  # fmt: skip
+
+CATALOGUE: dict[str, SettingDef] = {entry.key: entry for entry in _ENTRIES}
+if len(CATALOGUE) != len(_ENTRIES):  # pragma: no cover - a key declared twice
+    raise RuntimeError("A setting key is declared twice in the catalogue")

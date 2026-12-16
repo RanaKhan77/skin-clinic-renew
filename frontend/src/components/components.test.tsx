@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { GalleryPage } from '../features/dev/GalleryPage'
@@ -70,7 +71,7 @@ describe('shared components', () => {
 
 describe('gallery: components added in F-02', () => {
   it('shows the data table, filter bar, checkbox, select and dialog', () => {
-    render(<GalleryPage />)
+    render(<GalleryPage />, { wrapper: MemoryRouter })
     for (const title of ['Data table', 'Filter bar', 'Checkbox and select', 'Dialog']) {
       expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
     }
@@ -80,7 +81,7 @@ describe('gallery: components added in F-02', () => {
   })
 
   it('filter bar narrows the sample rows and marks the pressed chip', async () => {
-    render(<GalleryPage />)
+    render(<GalleryPage />, { wrapper: MemoryRouter })
     const table = screen.getByRole('table', { name: 'Sample rows' })
     const before = within(table).getAllByRole('row').length
     const chips = screen.getByRole('group', { name: 'Filter' })
@@ -94,7 +95,7 @@ describe('gallery: components added in F-02', () => {
   })
 
   it('dialog opens with focus inside, closes on Escape and returns focus', async () => {
-    render(<GalleryPage />)
+    render(<GalleryPage />, { wrapper: MemoryRouter })
     const open = screen.getByRole('button', { name: 'Open a dialog' })
     await userEvent.click(open)
     const dialog = screen.getByRole('dialog', { name: 'Sample dialog' })
@@ -108,7 +109,7 @@ describe('gallery: components added in F-02', () => {
 
 describe('gallery: components added in Verify repair R5', () => {
   it('shows the panel, banner, form text and hover row', () => {
-    render(<GalleryPage />)
+    render(<GalleryPage />, { wrapper: MemoryRouter })
     expect(screen.getByRole('heading', { name: 'Panel, banner and form text' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'Welcome, Sample' })).toBeInTheDocument()
     expect(screen.getByText('Inside a panel')).toBeInTheDocument()
@@ -119,12 +120,35 @@ describe('gallery: components added in Verify repair R5', () => {
   })
 
   it('opens and closes the screen cover', async () => {
-    render(<GalleryPage />)
+    render(<GalleryPage />, { wrapper: MemoryRouter })
     await userEvent.click(screen.getByRole('button', { name: 'Open a screen cover' }))
     // jsdom has no showModal, so the cover is not "open" there: find it through its heading.
     const title = screen.getByRole('heading', { name: 'Sample cover', hidden: true })
     expect(title.closest('dialog')).toHaveAttribute('aria-labelledby', title.id)
     await userEvent.click(screen.getByRole('button', { name: 'Close the cover', hidden: true }))
     expect(screen.queryByRole('heading', { name: 'Sample cover', hidden: true })).not.toBeInTheDocument()
+  })
+})
+
+describe('gallery: components added in F-03', () => {
+  it('shows the setting rows, the switch and the tabs', async () => {
+    render(
+      <MemoryRouter>
+        <GalleryPage />
+      </MemoryRouter>,
+    )
+    for (const title of ['Setting rows', 'Switch and tabs']) {
+      expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
+    }
+    const sw = screen.getByRole('switch', { name: 'Sample switch' })
+    expect(sw).not.toBeChecked()
+    await userEvent.click(sw)
+    expect(sw).toBeChecked()
+    expect(screen.getByRole('switch', { name: 'Disabled switch' })).toBeDisabled()
+    const tabs = screen.getByRole('navigation', { name: 'Sample tabs' })
+    expect(within(tabs).getByRole('link', { name: 'First tab' })).toHaveAttribute('aria-current', 'page')
+    expect(within(tabs).getByRole('link', { name: 'Second tab' })).not.toHaveAttribute('aria-current')
+    expect(screen.getByText('Later stage')).toBeInTheDocument()
+    expect(screen.getByText('Set by the server installation')).toBeInTheDocument()
   })
 })

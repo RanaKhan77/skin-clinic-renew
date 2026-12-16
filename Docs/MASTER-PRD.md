@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Document ID | `MPRD-REN` |
-| Status | DRAFT — version 0.1.4, for review by the Product Owner. No item is CONFIRMED yet |
-| Version | 0.1.4 |
+| Status | DRAFT — version 0.1.5, for review by the Product Owner. No item is CONFIRMED yet |
+| Version | 0.1.5 |
 | Authority domain | Product requirements: functional requirements, business rules, roles, prints, reports, settings, data and migration, non-functional requirements; requirement IDs and status; the Release-1 features and tasks; the single open-question and decision register |
 | Owner | Product Owner: Renew Aesthetics (clinic owner). Technical Lead: the development team lead |
 | Last updated | 2026-12-16 |
@@ -829,7 +829,7 @@ Each print, block by block, is in §10.1. Decided under D-39.
 |---|---|---|---|---|---|
 | REQ-PRT-001 | Every print is produced on the server as a PDF from a template. The same PDF is printed, downloaded and, at the WhatsApp stage, sent (REQ-WA-004) | `PRT-01` | Must | PRELIMINARY | Direct |
 | REQ-PRT-002 | The header comes from print settings (9.18): logo, clinic name, header lines 1 and 2, branch address, phone and GSTIN; drug licence numbers on pharmacy bills. Nothing is written into a template | `PRT-02` | Must | PRELIMINARY | Direct |
-| REQ-PRT-003 | Paper size is set per print: A4 or A5. The defaults follow the current application: A4 for every bill and the case sheet; the pharmacy bill may be switched to A5, for which the current application also has a layout | `PRT-03` | Must | PRELIMINARY | Direct |
+| REQ-PRT-003 | Paper size is set per print: A4 or A5. The defaults follow the current application: A4 for every bill and the case sheet; every print may be switched to A5 (Product Owner decision 7761814044 on #19); the current application has an A5 layout for the pharmacy bill, and each print feature adds an A5 layout for its prints | `PRT-03` | Must | PRELIMINARY | Direct |
 | REQ-PRT-004 | Totals follow the billing rules: line amounts in paise, bill total rounded to the rupee (half to even) with a round-off line when it is not zero, and the amount in words in Indian numbering (lakh, crore) | `PRT-04` | Must | PRELIMINARY | Direct |
 | REQ-PRT-005 | A reprint is marked DUPLICATE. A cancelled bill prints CANCELLED with the reason and date. A bill edited before payment prints the edit date | `PRT-05` | Must | PRELIMINARY | Direct |
 | REQ-PRT-006 | The footer shows the declaration and terms text from settings (loaded from the current application's text), a line saying the printout is computer-generated, and who prepared, billed and settled the bill with the times | `PRT-06` | Must | PRELIMINARY | Direct |
@@ -1160,7 +1160,7 @@ Every rate, limit, interval, switch and text the system uses is a setting. The s
 | Organisation and print | Clinic type | Clinic | tbl_Hospital |
 | Organisation and print | Declaration and terms text on bills | Current text | Current print layouts |
 | ➕ Organisation and print | GSTIN, drug licence numbers | Entered on the master review | New |
-| Organisation and print | Paper size per print | A4; pharmacy bill A4 or A5 | Current print layouts |
+| Organisation and print | Paper size per print | A4 or A5 for every print (each print of §10.1 on its own, the package estimate and the package receipt included), default A4 | Current print layouts; Product Owner decision on issue #19 (comment 7761814044) |
 | ➕ Organisation and print | Time zone | Asia/Kolkata | New |
 | Numbering | Patient number format | Branch code + running number, never reset | Tbl_Codes |
 | Numbering | Bill series per bill category, receipt, purchase and item code series | Continue after the current last numbers | Tbl_Codes |
@@ -1203,6 +1203,8 @@ Every rate, limit, interval, switch and text the system uses is a setting. The s
 | ➕ Migration | Journey gap for linking migrated history | 90 days | D-35 |
 
 **Settings ownership:** Organisation admin for all groups; the Manager may be given Billing and Reports. Each change is audited and applies from the time it is saved (REQ-SET-003).
+
+**Settings set by the server installation:** the password length (`security.password_min_length`), the sign-in attempts per minute from one address (`security.sign_in_attempts_per_minute`) and the number of backup sets kept (`backup.keep_sets`) are read outside any organisation. They are set by the server installation, shown read-only on Admin › Settings with the note "Set by the server installation", and cannot be changed per organisation; until server configuration is built (F-23) they keep their registry defaults (8 characters; 10 attempts; 14 sets). Product Owner decision on issue #19 (comment 7760574233).
 
 ---
 
@@ -1431,6 +1433,7 @@ The single register for questions and decisions. IDs are never reused; resolved 
 | 0.1.2 | 2026-12-15 | Claude Code | F-01 task statuses at Feature #2 Verify: T01, T06, T07 built; T08 (CI, Docker compose) and T09 (backup, restore, restore check) delivered. No requirement status changed | Feature #2 planning decision on issue #2 (comment 7725982015) |
 | 0.1.3 | 2026-12-16 | Claude Code | F-02 task statuses at Feature #11 Verify: T01–T06 built. Product Owner decisions during F-02: browser tests and sign-off screenshots run at desktop width during development, tablet is tested in one later pass, and mobile web testing is paused because a separate mobile app is planned (screens stay responsive, REQ-NFR-001 unchanged); the State field of the branch screen waits for the states list of F-04. No requirement status changed | Product Owner decisions on issue #11 (comment 7744215012, and the State-field waiver at Verify) |
 | 0.1.4 | 2026-12-16 | Claude Code | Release 1 split into two delivery phases (D-41): phase 1 builds F-01 to F-21; phase 2 holds F-22 History migration and reconciliation, F-23 User acceptance testing and go-live, F-24 WhatsApp and F-25 Speech-to-text, so go-live moves to phase 2. Status note, §15 register (D-41), §17.1 and the F-22 to F-25 headers updated. No requirement or task changed scope or status | Product Owner decision in the Claude Code session of 2026-12-16, recorded on the pull request |
+| 0.1.5 | 2026-12-16 | Claude Code | F-03 task statuses at Feature #19 Verify: T01–T05 built (settings registry with every §11 setting, values per scope with change history, registry check, number series engine and administration, print header, paper size per print and footer texts, Admin › Settings). §11: paper size may be A4 or A5 for every print of §10.1, default A4 (was: pharmacy bill only); the three settings read outside an organisation (password length, sign-in attempts per minute, backup sets kept) are set by the server installation and shown read-only. REQ-PRT-003 text aligned with the A4/A5 decision. No requirement status changed | Product Owner decisions on issue #19: comment 7760574233 (installation-only settings), comment 7761814044 (A4 or A5 for every print), and the planning decision (comment 7759398003, accepting planning review 7759273838); Feature #19 Verify |
 
 ---
 
@@ -1520,11 +1523,11 @@ Total: 25 features, 145 tasks.
 
 | Task | Type | Work | Status |
 |---|---|---|---|
-| F-03-T01 | BE | Settings registry: key, scope (organisation, branch, role, user), type, default, range, permission; change history (REQ-SET-001, REQ-SET-003) | To do |
-| F-03-T02 | TEST | Registry check: a setting key used in code but missing from the registry fails the tests (REQ-SET-004) | To do |
-| F-03-T03 | BE | Number series engine: prefix, financial-year prefix, padding, reset rule; continues after migrated last numbers; never lowered | To do |
-| F-03-T04 | BE | Print settings: logo, header lines, address, GSTIN, drug licence numbers, paper size per print, declaration and terms text | To do |
-| F-03-T05 | FE | Admin › Settings grouped as §11, each with its default and last change | To do |
+| F-03-T01 | BE | Settings registry: key, scope (organisation, branch, role, user), type, default, range, permission; change history (REQ-SET-001, REQ-SET-003) | Built (F-03, Feature #19) |
+| F-03-T02 | TEST | Registry check: a setting key used in code but missing from the registry fails the tests (REQ-SET-004) | Built (F-03, Feature #19) |
+| F-03-T03 | BE | Number series engine: prefix, financial-year prefix, padding, reset rule; continues after migrated last numbers; never lowered | Built (F-03, Feature #19) |
+| F-03-T04 | BE | Print settings: logo, header lines, address, GSTIN, drug licence numbers, paper size per print, declaration and terms text | Built (F-03, Feature #19) |
+| F-03-T05 | FE | Admin › Settings grouped as §11, each with its default and last change | Built (F-03, Feature #19; desktop sign-off, tablet pass later) |
 
 ### F-04 Master data
 

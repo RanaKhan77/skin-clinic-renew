@@ -23,6 +23,15 @@ the same thing. One entry per line, `**Term**: definition.`
 - **Temporary password**: a password an administrator sets for a user, who must change it at the next sign-in before doing anything else.
 - **Licence warning**: the note on the admin screens when active users or branches exceed the licence; nothing is blocked.
 - **Branding**: an organisation's display name, logo, accent colour and bill header lines; a branch may override each.
+- **Setting**: a rate, limit, switch, format or text the system uses, declared once in the settings registry with its key, §11 area, scope, type, default, range or choices and permission; read through `get_setting`.
+- **Settings registry**: the one declaration of every setting (`modules/settings/catalogue.py`); a key read in code but not declared fails the registry check test.
+- **Setting scope**: the one level at which a setting's value is kept: organisation, branch, role or user. An unset branch value uses the organisation-wide value, then the default; a user with several roles gets the most generous role value; anything else unset uses the default.
+- **Later-stage setting**: a registered setting whose feature is not built yet; shown with the "Later stage" badge and not changeable until that feature is built.
+- **Installation-only setting**: a setting read without an organisation (for example the per-address sign-in limit and the number of backup sets kept); set by the server installation, shown read-only and never changed per organisation.
+- **Number series**: the running numbers of one kind of record (patient number per branch, a bill series per bill category, receipt, purchase entry, item code, employee code), with a pattern, padding and reset rule; numbers never repeat, are never lowered and have no gaps.
+- **Reset rule**: when a number series restarts at 1: `never` (for example patient numbers) or `financial_year` (for example bills), in which case the pattern must show the financial-year label.
+- **Financial-year label**: the year shown in a number, such as `2026-27`; it moves on the first day of the financial year's start month (1 April by default) in the branch's time zone.
+- **Print header**: the clinic name, logo and header lines (from branding, the branch's value else the organisation's) and the branch's address, phone, email, GSTIN and drug licence numbers, at the top of every print.
 - **Scoped query**: a database query limited to the actor's organisation and branches by `core/scoping.py`.
 - **Deactivate**: clear `is_active` instead of deleting a record; the record stays for history and audit.
 - **Audit log**: the record of every create, change, cancel and sign-in, with user, time, branch, record and before and after values.

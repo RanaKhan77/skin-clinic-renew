@@ -69,9 +69,11 @@ def decode_access_token(token: str) -> dict[str, Any] | None:
 
 
 def check_password_strength(password: str, *, min_length: int) -> str | None:
-    """TR-SEC-02: returns a readable problem, or None when the password is acceptable."""
+    """TR-SEC-02, Master PRD §11: at least ``min_length`` characters with at least one letter and at
+    least one number (symbols are allowed in addition). Returns a readable problem, or None when the
+    password is acceptable. Checked wherever a password is set; stored passwords are not re-checked."""
     if len(password) < min_length:
         return f"Password must be at least {min_length} characters."
-    if password.isalpha() or password.isdigit():
-        return "Password must mix letters with numbers or symbols."
+    if not any(c.isalpha() for c in password) or not any(c.isdigit() for c in password):
+        return "Password must contain both letters and numbers."
     return None

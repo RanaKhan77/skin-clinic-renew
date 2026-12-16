@@ -6,11 +6,11 @@ import pytest
 from sqlalchemy import select, text
 
 from app.core.errors import NotSignedIn
-from app.core.settings_stub import get_setting
 from app.modules.access.models import AppUser
 from app.modules.audit.models import AuditLog
 from app.modules.auth import service
 from app.modules.auth.routes import REFRESH_COOKIE
+from app.modules.settings.service import get_setting
 from tests.conftest import PASSWORD, sign_in
 
 LOGIN = "/api/v1/auth/login"

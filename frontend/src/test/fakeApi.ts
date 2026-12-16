@@ -14,7 +14,7 @@ export const ME: Me = {
     { id: 12, code: 'TB2', name: 'Test Branch Two' },
   ],
   active_branch_id: 11,
-  idle_lock_minutes: 15,
+  idle_lock_minutes: 30, // §11 default (F-03)
   branding: { display_name: 'Test Clinic', accent_colour: null, bill_header_lines: null, logo_url: null, logo_expires_in: null },
 }
 

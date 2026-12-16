@@ -11,7 +11,6 @@ from app.core.db import get_db
 from app.core.errors import NotFound
 from app.core.permissions import public, signed_in
 from app.core.request_context import Actor
-from app.core.settings_stub import get_setting
 from app.modules.access.models import AppUser
 from app.modules.auth import service
 from app.modules.auth.deps import client_ip
@@ -27,6 +26,7 @@ from app.modules.files import service as files_service
 from app.modules.files.routes import API_PREFIX
 from app.modules.org import service as org_service
 from app.modules.org.models import Branch
+from app.modules.settings.service import get_setting
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -91,7 +91,7 @@ def _me(db: Session, user: AppUser, actor: Actor | None) -> MeOut:
         branches=[BranchOut.model_validate(b) for b in branches],
         active_branch_id=active,
         idle_lock_minutes=int(
-            get_setting("security.idle_lock_minutes", organisation_id=user.organisation_id)
+            get_setting("security.idle_lock_minutes", organisation_id=user.organisation_id, db=db)
         ),
         branding=_branding(db, user, active),
     )

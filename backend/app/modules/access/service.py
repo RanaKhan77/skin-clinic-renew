@@ -305,7 +305,7 @@ def create_user(db: Session, actor: Actor, data: UserCreate) -> UserOut:
     _check_departments(db, actor, department_ids, all_branches=data.all_branches, branch_ids=branch_ids)
     _check_unique(db, username=data.username, mobile=data.mobile)
     if data.temporary_password is not None:
-        check_new_password(data.temporary_password, actor.organisation_id, field="temporary_password")
+        check_new_password(data.temporary_password, actor.organisation_id, field="temporary_password", db=db)
 
     user = AppUser(
         organisation_id=actor.organisation_id,
@@ -416,7 +416,7 @@ def unblock_user(db: Session, actor: Actor, user_id: int) -> UserOut:
 
 def reset_password(db: Session, actor: Actor, user_id: int, temporary_password: str) -> UserOut:
     user = get_user(db, actor, user_id)
-    check_new_password(temporary_password, actor.organisation_id, field="temporary_password")
+    check_new_password(temporary_password, actor.organisation_id, field="temporary_password", db=db)
     user.password_hash = hash_password(temporary_password)
     user.must_change_password = True
     revoke_all_sessions(db, user.id, "password_reset")

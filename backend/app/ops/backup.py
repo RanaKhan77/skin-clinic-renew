@@ -47,7 +47,7 @@ from sqlalchemy.pool import NullPool
 
 from app.core.config import get_settings
 from app.core.db import _normalise
-from app.core.settings_stub import get_setting
+from app.modules.settings.service import get_setting
 
 FORMAT_VERSION = 1
 APPLICATION_NAME = "renew-backup"

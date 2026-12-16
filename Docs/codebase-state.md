@@ -1,7 +1,7 @@
 # Codebase state
 
 What is built and wired today, as opposed to what is planned. `verify` updates it when a Feature
-changes it. Last updated at Feature #11 (F-02) Verify, on the F-02 branch.
+changes it. Last updated at Feature #19 (F-03) Verify, on the F-03 branch.
 
 ## Built and live
 
@@ -29,7 +29,7 @@ Nothing is in production yet. Everything below runs in development only (API 803
 - **Backup and restore (T09):** `backup`, `restore`, `restore-check` commands; 14 sets kept by default (setting); daily Windows scheduled task documented for the development machine.
 - **Checks at F-01:** 84 backend tests, 20 screen tests, 6 browser tests.
 
-## Built, on the F-02 branch (not yet merged into `develop`)
+## Built, merged into `develop` (F-02, Feature #11)
 
 - **Branches and departments (F-02-T01):** branches with code, address, GSTIN, phone, email and kind
   (`clinic`, `outside_location`; outside locations only while `locations.outside_enabled` is on);
@@ -43,7 +43,8 @@ Nothing is in production yet. Everything below runs in development only (API 803
   administrator; permission changes apply at the next request.
 - **Licence and branding (T04):** licence details and the over-limit warning (setting
   `licence.warn_over_limit`); organisation branding with branch overrides; `/auth/me` returns the
-  resolved branding with a signed logo link. Edited through the API until F-03's Settings tabs.
+  resolved branding with a signed logo link. Edited on Admin › Settings › Organisation and print
+  since F-03.
 - **Admin screens (T05):** Setup › Users & roles (with the permission editor) and Branches &
   locations (with departments); the change-password screen; the shell shows the branding name, logo
   and accent colour. Shared parts `DataTable`, `FilterBar`, `Checkbox`, `ChoiceGroup`, `Select`,
@@ -55,11 +56,76 @@ Nothing is in production yet. Everything below runs in development only (API 803
 - **Checks at F-02:** 200 backend tests, 59 screen tests, 3 desktop browser tests (before the
   Verify repairs).
 
+## Built, on the F-03 branch (not yet merged into `develop`)
+
+- **Settings registry and catalogue (F-03-T01, T02):** module `modules/settings`. Every setting is
+  declared once in `catalogue.py` (a `SettingDef` in `registry.py`): key, §11 area, label and help,
+  scope (organisation, branch, role or user), type, default, range or choices, permission, stage
+  (`built` or `later`, with the feature that builds it) and `installation_only`. All §11 settings
+  plus those F-01 and F-02 read are registered; settings whose feature is not built are Later
+  stage (shown, not changeable, 409 `setting_later_stage`). `settings_stub` is removed:
+  `app.modules.settings.service.get_setting` replaces it with the same signature (plus optional
+  `db`, `role_ids`, `user_id`).
+- **Values per scope with change history (T01):** table `setting_value` (one row per organisation,
+  branch, role or user target; JSON value; `version`). Resolution: own value, a branch falls back to
+  the organisation-wide value, several roles take the most generous value (`role_combine`), else the
+  default. Changes check permission, scope target, visibility, value and version; audited with old
+  and new values, a reset also by a `setting_reset` event. `secret` settings cannot be stored until
+  encryption exists (F-24). Security defaults follow §11: password at least 8 characters with
+  letters and numbers, lock-out after 5 attempts for 15 minutes, 30 minutes idle.
+- **Installation-only settings (task #24; Product Owner decision 7760574233 on #19):**
+  `security.password_min_length`, `security.sign_in_attempts_per_minute` and `backup.keep_sets`
+  are read without an organisation (bootstrap command, per-address sign-in limit, backup job). They
+  stay at their catalogue default, are listed with `installation_only` and shown read-only ("Set by
+  the server installation"); `PUT` and reset answer 409 `setting_installation_only`. Server
+  configuration of them comes with F-23.
+- **Registry check (T01, T02):** `tests/test_settings_registry.py` fails on a `get_setting` key
+  that is not declared, on an inconsistent entry (default outside its range, unknown area, scope or
+  permission), and on a setting read without an organisation that is changeable.
+- **Number series engine and administration (T03):** `numbering.py`; tables `number_series`
+  (pattern with `{branch}`, `{fy}`, `{number}`, padding, reset rule `never` or `financial_year`, per
+  branch or organisation-wide) and `number_series_counter` (last number per period). Series:
+  patient (per branch, never reset), bill series per bill category (created by `ensure_series`),
+  receipt, purchase entry, item code, employee code. `next_number` takes the counter under a row
+  lock in the caller's transaction: no shared numbers, no gaps after a rolled-back save. The
+  financial-year label moves on the first day of `numbering.financial_year_start_month` (4 =
+  April) in the branch's time zone. An administrator may change the format and raise the next
+  number, never lower it (422 `number_cannot_be_lowered`); audited. Counters are where F-05 loads
+  the current application's last numbers.
+- **Print settings (T04):** `printing.py`. The print header is resolved from one source per field
+  (F-02 branding, branch value else organisation; address, phone, email, GSTIN and drug licence
+  numbers from the branch); paper size per print `print.paper.<print>` (A4 or A5 for every print of
+  §10.1, default A4; Product Owner decision 7761814044 on #19); `print.declaration_text` and
+  `print.terms_text`. Print features (F-09, F-11, F-12, F-13, F-15, F-19) call `print_header`,
+  `paper_size` and `footer_texts`.
+- **Admin › Settings screen (T05 in the Master PRD, task #24):** `features/settings/` at
+  `/admin/settings` (permission `admin.settings.view`), one tab per §11 area in the prototype's look,
+  saves on change; each setting shows its value, default and last change; Later-stage and
+  installation-only badges; branch-, role- and user-scoped settings set per target. Organisation
+  and print tab edits F-02 branding (organisation and each branch), the licence details, the print
+  settings and shows the print header preview; Numbering tab lists each series with its next
+  number. New shared parts in the gallery: `SettingRow`, `SettingText`, `Switch`, `Tabs`,
+  `TextArea`.
+- **Routes (under `/api/v1/admin`):** `GET /settings/areas`, `GET /settings`, `PUT /settings/{key}`,
+  `POST /settings/{key}/reset` (read with `admin.settings.view`; a change also needs the setting's
+  own permission or `admin.settings.manage`), `GET /number-series` (`admin.settings.view`),
+  `PUT /number-series` (`admin.settings.manage`), `GET /print/header?branch_id=`
+  (`admin.settings.view`).
+- **Permissions:** `admin.settings.view` (Organisation admin, Manager / Owner),
+  `admin.settings.manage`, `admin.settings.billing`, `admin.settings.reports` (Organisation admin;
+  the Manager may be given Billing and Reports).
+- **Migration:** `471d29e1a728` (`setting_value`, `number_series`, `number_series_counter`; no data)
+  is the Alembic head, after `b3f1c2a9d0e4`.
+
 ## Built, not wired
 
-- `core/settings_stub.py`: settings return fixed defaults until the settings registry (F-03).
+- Number series are not yet used by any record: patients (F-06), bills and receipts (F-11) and the
+  other series take their numbers from `next_number` when their features are built.
+- Print header, paper size and footer texts have no print to use them until F-09, F-11 and later
+  print features; each provides an A5 layout for the prints it owns.
+- Installation-only settings stay at their catalogue default until server configuration (F-23).
+- `secret` settings (for example the WhatsApp API key) cannot be stored until encryption (F-24).
 - Doctor and state links on users and branches wait for their masters (F-04).
-- Licence and branding are set through the API only; their Settings tabs come with F-03.
 - The branch screen has no State field until the states list of F-04 (Product Owner waiver).
 - Open rules from F-02 Verify (issue #26): links to deactivated branches, lock-out after a reset,
   case-insensitive code uniqueness in the database, branches created by a branch-limited

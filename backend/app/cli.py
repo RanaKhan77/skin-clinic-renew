@@ -18,11 +18,11 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.db import get_sessionmaker
 from app.core.security import check_password_strength, hash_password
-from app.core.settings_stub import get_setting
 from app.models import registry  # noqa: F401
 from app.modules.access.models import AppUser, UserBranch, UserRole
 from app.modules.audit import service as _audit  # noqa: F401
 from app.modules.org.models import Branch, Organisation
+from app.modules.settings.service import get_setting
 
 
 def _ask_password() -> str:

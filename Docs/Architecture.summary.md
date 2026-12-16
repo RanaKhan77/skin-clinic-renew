@@ -10,7 +10,7 @@ are in `Docs/MASTER-PRD.md`; tables and columns in `Docs/DATA_DICTIONARY.md`.
 |---|---|---|
 | API | `backend/app` | FastAPI application (`app.main:create_app`), served under `/api/v1`. Python 3.12, SQLAlchemy 2, Pydantic 2. |
 | Core | `backend/app/core` | Settings (`config.py`), database session (`db.py`), organisation and branch scoping (`scoping.py`), permission declarations (`permissions.py`), password hashing and tokens (`security.py`), concurrent-edit check (`versioning.py`), repeated-submission guard (`idempotency.py`), sign-in rate limit, request context and logging, error shapes. |
-| Modules | `backend/app/modules/<name>` | One folder per business area with `models`, `service` and `routes`: `org` (organisation, branches, departments, licence, branding), `access` (users, roles, the permission matrix, user branches and departments, the lock-out guard), `auth` (sign-in, refresh, sign-out, sessions), `audit` (audit log), `files` (private file storage), `health`. Later features add their own module. |
+| Modules | `backend/app/modules/<name>` | One folder per business area with `models`, `service` and `routes`: `org` (organisation, branches, departments, licence, branding), `access` (users, roles, the permission matrix, user branches and departments, the lock-out guard), `auth` (sign-in, refresh, sign-out, sessions), `audit` (audit log), `files` (private file storage), `settings` (the settings registry and catalogue, setting values per scope, number series, print header and print settings), `health`. Later features add their own module. |
 | Models | `backend/app/models` | `base.py`: the shared columns and column types every table uses; `registry.py`: imports every model for Alembic, the data dictionary and tests. |
 | Migrations | `backend/alembic` | The only way the schema changes. Run explicitly: `alembic upgrade head`. |
 | Command line | `backend/app/cli.py` | `bootstrap` (first organisation, branch and administrator), `sync-permissions`, `seed-synthetic` (invented data, development and test only), `backup`, `restore`, `restore-check`. |
@@ -34,8 +34,26 @@ PostgreSQL. Writes run in one transaction with their audit rows (session hook in
   tests `renew_test` (`TEST_DATABASE_URI`, rebuilt every test run).
 - **Private file storage** behind `FileStorage` (`modules/files/storage.py`): local disk under
   `backend/var/files` now; an object-storage driver for the server comes with F-23.
-- **Settings** are read through `app.core.settings_stub.get_setting` until the settings registry
-  (F-03) replaces it with the same signature.
+- **Settings** are declared once in the registry (`modules/settings/catalogue.py`, `SettingDef` in
+  `registry.py`) and read only through `app.modules.settings.service.get_setting(key, *,
+  organisation_id, branch_id, db, role_ids, user_id)`, which reads the database on every call, so a
+  saved change applies at the next read. Each setting has one scope: organisation (its value, else
+  the default), branch (the branch's value, else the organisation-wide value, else the default),
+  role (the user's roles' values combined by the entry's `role_combine`, `max` being the most
+  generous, else the default) or user (the user's value, else the default). Values are rows of
+  `setting_value`. Without `organisation_id` the default is returned: such settings are
+  **installation-only** (`installation_only` in the catalogue), shown read-only and refused on
+  change (409 `setting_installation_only`); the registry check fails a changeable setting read
+  without an organisation and any key read that is not declared. Without `db` a short-lived session
+  reads the committed values.
+- **Number series** are issued by `modules/settings/numbering.next_number` inside the caller's
+  transaction, locking the series' counter row (`number_series_counter`, one per period), so a
+  rolled-back save releases its number and two saves never share one; PostgreSQL sequences are not
+  used. Formats live in `number_series`.
+- **Prints** take their header (`printing.print_header`: F-02 branding, branch value else
+  organisation; address and registration numbers from the branch), paper size
+  (`printing.paper_size`, setting `print.paper.<print>`) and footer texts (`printing.footer_texts`)
+  from the settings module; nothing is written into a template.
 - **Backups** in `BACKUP_DIR` (default `backend/var/backups`, git-ignored); client tools found through `PG_BIN_DIR` (empty means `PATH`).
 - No external services yet. WhatsApp (F-24) and hosting (F-23) come later.
 
@@ -50,6 +68,9 @@ PostgreSQL. Writes run in one transaction with their audit rows (session hook in
 | Roles, permissions per role, the last-administrator guard | `modules/access` (`defaults.py`, `guard.py`); codes declared in `core/permissions.py` and synced by `sync-permissions` |
 | Branding shown in the shell | `modules/org` (`resolve_branding`: branch value, else organisation), applied through `theme.css` variables |
 | File access | `modules/files` (permission check, signed expiring links) |
+| Settings: declaration, values per scope, change rules | `modules/settings` (`catalogue.py`, `registry.py`, `service.py`); permissions `admin.settings.view`, `admin.settings.manage`, and a setting's own permission (`admin.settings.billing`, `admin.settings.reports`) |
+| Number series (formats, counters, next number) | `modules/settings/numbering.py` |
+| Print header, paper size, footer texts | `modules/settings/printing.py` |
 | Schema | Alembic migrations |
 | Merge evidence | `CI` workflow, jobs `Backend` and `Frontend` (`required_ci`) |
 | Backup and restore | `app/ops/backup.py` through the command line; the schedule on the development machine is a Windows scheduled task (README); the server schedule is F-23 |

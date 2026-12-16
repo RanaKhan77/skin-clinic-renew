@@ -11,7 +11,6 @@ from alembic.config import Config
 from sqlalchemy import inspect, select
 
 from alembic import command
-from app.core import settings_stub
 from app.core.db import _normalise
 from app.devdata.synthetic import Synthetic
 from app.modules.audit.models import AuditLog
@@ -51,8 +50,8 @@ def admin(client, world):
 
 
 @pytest.fixture
-def outside_on(monkeypatch):
-    monkeypatch.setitem(settings_stub.DEFAULTS, "locations.outside_enabled", True)
+def outside_on(set_setting, world):
+    set_setting("locations.outside_enabled", True, organisation_id=world.organisation.id)
 
 
 # --- AC1: schema ------------------------------------------------------------------------------
@@ -82,13 +81,14 @@ def test_migration_round_trips(engine):
     cfg.set_main_option("script_location", str(BACKEND / "alembic"))
     cfg.attributes["database_uri"] = _normalise(TEST_URI)
     try:
-        command.downgrade(cfg, "-1")
+        # To the revision before F-02 (later revisions, such as F-03's, are undone with it).
+        command.downgrade(cfg, "d741c2399f22")
         down_tables = set(inspect(engine).get_table_names())
         down_checks = {c["name"] for c in inspect(engine).get_check_constraints("branch")}
     finally:
         command.upgrade(cfg, "head")
     assert "department" not in down_tables and "user_department" not in down_tables
-    assert "stored_file" in down_tables  # only the F-02 revision was undone
+    assert "stored_file" in down_tables  # nothing before F-02 was undone
     assert "ck_branch_kind" not in down_checks
     assert {"department", "user_department"} <= set(inspect(engine).get_table_names())
 

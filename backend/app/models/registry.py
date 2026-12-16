@@ -14,6 +14,7 @@ from app.modules.audit.models import AuditLog
 from app.modules.auth.models import AuthSession, IdempotencyRequest
 from app.modules.files.models import StoredFile
 from app.modules.org.models import Branch, Department, Organisation
+from app.modules.settings.models import NumberSeries, NumberSeriesCounter, SettingValue
 
 __all__ = [
     "AppUser",
@@ -23,10 +24,13 @@ __all__ = [
     "Branch",
     "Department",
     "IdempotencyRequest",
+    "NumberSeries",
+    "NumberSeriesCounter",
     "Organisation",
     "Permission",
     "Role",
     "RolePermission",
+    "SettingValue",
     "UserBranch",
     "UserDepartment",
     "StoredFile",

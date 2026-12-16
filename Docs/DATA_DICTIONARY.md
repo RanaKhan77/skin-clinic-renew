@@ -147,6 +147,47 @@ First result of a create or payment request, replayed for a repeat (REQ-NFR-006,
 | created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
 | expires_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
 
+## number_series
+
+A number series (patient, bill per category, receipt, purchase, item and employee code).
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| branch_id | BIGINT | yes | branch.id | Empty for an organisation-wide series |  |
+| key | VARCHAR(60) | no |  | e.g. patient, receipt, bill.<category> |  |
+| pattern | VARCHAR(60) | no |  | Tokens {branch}, {fy} and {number} | Tbl_Codes |
+| padding | SMALLINT | no |  | Digits of the running number |  |
+| reset_rule | VARCHAR(20) | no |  | never or financial_year |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## number_series_counter
+
+The last number issued in a series for one period (one financial year, or for ever).
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| series_id | BIGINT | no | number_series.id |  |  |
+| period | VARCHAR(10) | no |  | Financial year such as 2026-27; empty for never |  |
+| last_number | BIGINT | no |  |  | Tbl_Codes |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+
 ## organisation
 
 | Column | Type | Null | Links to | Meaning | Source |
@@ -219,6 +260,30 @@ The list of actions comes from code (app.core.permissions); synced into this tab
 | created_by | BIGINT | yes | app_user.id |  |  |
 | updated_by | BIGINT | yes | app_user.id |  |  |
 | organisation_id | BIGINT | no | organisation.id |  |  |
+
+## setting_value
+
+A setting value set by the clinic (the default comes from the settings registry).
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| key | VARCHAR(100) | no |  | Registry key, e.g. security.lockout_attempts |  |
+| scope | VARCHAR(12) | no |  | organisation, branch, role or user |  |
+| branch_id | BIGINT | yes | branch.id |  |  |
+| role_id | BIGINT | yes | role.id |  |  |
+| user_id | BIGINT | yes | app_user.id |  |  |
+| value | JSONB | no |  | The value as JSON |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
 
 ## stored_file
 

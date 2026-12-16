@@ -20,7 +20,6 @@ from sqlalchemy.orm import Session
 from app.core.errors import AppError, Conflict, NotFound
 from app.core.request_context import Actor
 from app.core.scoping import ensure_visible, scoped
-from app.core.settings_stub import get_setting
 from app.core.versioning import check_version
 from app.modules.access.models import AppUser
 from app.modules.files.models import StoredFile
@@ -34,22 +33,23 @@ from app.modules.org.schemas import (
     LicenceIn,
     LicenceStatusOut,
 )
+from app.modules.settings.service import get_setting
 
 OUTSIDE_LOCATION = "outside_location"
 LOGO_CATEGORY = "logo"
 
 
-def outside_enabled(actor: Actor) -> bool:
-    return bool(get_setting("locations.outside_enabled", organisation_id=actor.organisation_id))
+def outside_enabled(db: Session, actor: Actor) -> bool:
+    return bool(get_setting("locations.outside_enabled", organisation_id=actor.organisation_id, db=db))
 
 
-def allowed_kinds(actor: Actor) -> list[str]:
-    enabled = outside_enabled(actor)
+def allowed_kinds(db: Session, actor: Actor) -> list[str]:
+    enabled = outside_enabled(db, actor)
     return [kind for kind in BRANCH_KINDS if kind != OUTSIDE_LOCATION or enabled]
 
 
-def _check_kind(actor: Actor, kind: str, current: str | None = None) -> None:
-    if kind != current and kind not in allowed_kinds(actor):
+def _check_kind(db: Session, actor: Actor, kind: str, current: str | None = None) -> None:
+    if kind != current and kind not in allowed_kinds(db, actor):
         raise AppError(
             "Outside locations are switched off in settings.",
             code="outside_locations_disabled",
@@ -99,7 +99,7 @@ def _branch_code_taken(db: Session, actor: Actor, code: str, exclude_id: int | N
 
 
 def create_branch(db: Session, actor: Actor, data: BranchCreate) -> Branch:
-    _check_kind(actor, data.kind)
+    _check_kind(db, actor, data.kind)
     if _branch_code_taken(db, actor, data.code):
         raise _duplicate_code()
     branch = Branch(organisation_id=actor.organisation_id, is_active=True, **data.model_dump())
@@ -114,7 +114,7 @@ def update_branch(db: Session, actor: Actor, branch_id: int, data: BranchUpdate)
     check_version(branch, data.version)
     changes = data.model_dump(exclude_unset=True, exclude={"version"})
     if "kind" in changes:
-        _check_kind(actor, changes["kind"], current=branch.kind)
+        _check_kind(db, actor, changes["kind"], current=branch.kind)
     if "code" in changes and _branch_code_taken(db, actor, changes["code"], exclude_id=branch.id):
         raise _duplicate_code()
     _apply(branch, changes)
@@ -223,7 +223,7 @@ def licence_status(db: Session, actor: Actor) -> LicenceStatusOut:
             Branch.organisation_id == organisation.id, Branch.is_active.is_(True)
         )
     )
-    warn = bool(get_setting("licence.warn_over_limit", organisation_id=organisation.id))
+    warn = bool(get_setting("licence.warn_over_limit", organisation_id=organisation.id, db=db))
     return LicenceStatusOut(
         licence_holder=organisation.licence_holder,
         support_ends_on=organisation.support_ends_on,

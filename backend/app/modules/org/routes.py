@@ -48,9 +48,9 @@ def list_branches(actor: Actor = require(VIEW), db: Session = Depends(get_db)) -
 
 # Declared before /branches/{branch_id} so "options" is not read as an id.
 @router.get("/branches/options", response_model=BranchOptionsOut)
-def branch_options(actor: Actor = require(VIEW)) -> BranchOptionsOut:
+def branch_options(actor: Actor = require(VIEW), db: Session = Depends(get_db)) -> BranchOptionsOut:
     return BranchOptionsOut(
-        kinds=service.allowed_kinds(actor), outside_enabled=service.outside_enabled(actor)
+        kinds=service.allowed_kinds(db, actor), outside_enabled=service.outside_enabled(db, actor)
     )
 
 

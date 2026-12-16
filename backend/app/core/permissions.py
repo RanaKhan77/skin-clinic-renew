@@ -31,7 +31,11 @@ PERMISSIONS: dict[str, tuple[str, str]] = {
     "files.original": ("files", "Download an original image with its embedded details"),
     "admin.users.view": ("admin", "View users, their roles, branches and departments"),
     "admin.users.manage": ("admin", "Manage users, roles and branches"),
+    "admin.settings.view": ("admin", "View settings"),
     "admin.settings.manage": ("admin", "Change settings"),
+    # F-03: the Manager may be given the Billing and Reports settings (Master PRD §11).
+    "admin.settings.billing": ("admin", "Change the Billing and payments settings"),
+    "admin.settings.reports": ("admin", "Change the Reports and data settings"),
     "admin.branches.view": ("admin", "View branches, outside locations and departments"),
     "admin.branches.manage": (
         "admin",
@@ -59,7 +63,10 @@ DEFAULT_ROLES: dict[str, tuple[str, ...]] = {
     "files.original": ("admin",),
     "admin.users.view": ("admin", "manager"),
     "admin.users.manage": ("admin",),
+    "admin.settings.view": ("admin", "manager"),
     "admin.settings.manage": ("admin",),
+    "admin.settings.billing": ("admin",),
+    "admin.settings.reports": ("admin",),
     "admin.branches.view": ("admin", "manager"),
     "admin.branches.manage": ("admin",),
     "admin.roles.manage": ("admin",),

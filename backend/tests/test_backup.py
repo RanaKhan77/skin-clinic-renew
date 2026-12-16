@@ -26,7 +26,6 @@ from sqlalchemy import create_engine, make_url, text
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import NullPool
 
-from app.core import settings_stub
 from app.core.config import get_settings
 from app.core.db import _normalise
 from app.devdata.synthetic import Synthetic
@@ -175,14 +174,14 @@ def test_backup_writes_a_complete_set_matching_the_database_and_files(
 
 
 def test_failing_pg_dump_leaves_only_a_partial_folder_and_exits_non_zero(
-    committed, cli_env, monkeypatch, capsys
+    committed, cli_env, monkeypatch, capsys, setting_default
 ):
     from app.cli import main
 
     ops = _ops()
     ops.run_backup(now=T0)  # an older complete set that must survive
     # keep_sets = 1: had the failed run counted as a set, retention would remove the older one.
-    monkeypatch.setitem(settings_stub.DEFAULTS, "backup.keep_sets", 1)
+    setting_default("backup.keep_sets", 1)
     _fail_pg_dump(monkeypatch)
 
     assert main(["backup"]) != 0
@@ -204,12 +203,14 @@ def test_failing_pg_dump_raises_from_the_backup_function(committed, cli_env, mon
 
 
 def test_keep_sets_comes_from_the_settings_with_default_14():
-    assert settings_stub.get_setting("backup.keep_sets") == 14
+    from app.modules.settings.service import get_setting
+
+    assert get_setting("backup.keep_sets") == 14
 
 
-def test_fourth_backup_with_keep_three_removes_exactly_the_oldest_set(committed, cli_env, monkeypatch):
+def test_fourth_backup_with_keep_three_removes_exactly_the_oldest_set(committed, cli_env, setting_default):
     ops = _ops()
-    monkeypatch.setitem(settings_stub.DEFAULTS, "backup.keep_sets", 3)
+    setting_default("backup.keep_sets", 3)
     cli_env.mkdir(parents=True)
     unrelated = cli_env / "notes"
     unrelated.mkdir()
@@ -235,10 +236,10 @@ def test_fourth_backup_with_keep_three_removes_exactly_the_oldest_set(committed,
     assert not stale_partial.exists()  # a .partial older than one day is removed
 
 
-def test_retention_never_removes_the_set_this_run_just_completed(committed, cli_env, monkeypatch):
+def test_retention_never_removes_the_set_this_run_just_completed(committed, cli_env, setting_default):
     """If the clock moved backwards, the new set is named earlier than existing sets; it still stays."""
     ops = _ops()
-    monkeypatch.setitem(settings_stub.DEFAULTS, "backup.keep_sets", 1)
+    setting_default("backup.keep_sets", 1)
     cli_env.mkdir(parents=True)
     for days in (1, 2):
         (cli_env / (T0 + timedelta(days=days)).strftime("%Y%m%d-%H%M%S")).mkdir()

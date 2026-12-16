@@ -1,7 +1,7 @@
 """Sign-in, refresh and sign-out (REQ-ACC-010 under TR-SEC-02 to TR-SEC-04).
 
 - Sign in by username or mobile and password (Argon2id).
-- Repeated failures lock the account for a set time; limits come from settings (STUB(F-03)).
+- Repeated failures lock the account for a set time; limits come from the settings registry (F-03).
 - Every sign-in, failure and lock-out is written to the audit log.
 - Refresh tokens are random, stored only as a digest, and rotated on every refresh.
 - A signed-in user changes their own password (F-02-T02); a new password meets the strength
@@ -26,11 +26,11 @@ from app.core.security import (
     token_digest,
     verify_password,
 )
-from app.core.settings_stub import get_setting
 from app.modules.access.models import AppUser
 from app.modules.audit.service import record_event
 from app.modules.auth.deps import user_can_sign_in
 from app.modules.auth.models import AuthSession
+from app.modules.settings.service import get_setting
 
 GENERIC_FAILURE = "Username or password is incorrect."
 LOCKED_MESSAGE = (
@@ -60,7 +60,7 @@ def _find_user(db: Session, login: str) -> AppUser | None:
 def _issue(db: Session, user: AppUser, *, ip: str | None, user_agent: str | None) -> IssuedTokens:
     now = datetime.now(UTC)
     refresh = new_refresh_token()
-    hours = int(get_setting("security.refresh_token_hours", organisation_id=user.organisation_id))
+    hours = int(get_setting("security.refresh_token_hours", organisation_id=user.organisation_id, db=db))
     session = AuthSession(
         organisation_id=user.organisation_id,
         user_id=user.id,
@@ -71,7 +71,7 @@ def _issue(db: Session, user: AppUser, *, ip: str | None, user_agent: str | None
     )
     db.add(session)
     db.flush()
-    minutes = int(get_setting("security.access_token_minutes", organisation_id=user.organisation_id))
+    minutes = int(get_setting("security.access_token_minutes", organisation_id=user.organisation_id, db=db))
     access = create_access_token(
         user_id=user.id, session_id=session.id, organisation_id=user.organisation_id, minutes=minutes
     )
@@ -106,12 +106,12 @@ def _count_failed_password(db: Session, user: AppUser, now: datetime, *, ip: str
     account on reaching the set number of attempts. Returns True when this attempt locked it.
     The caller commits."""
     org = user.organisation_id
-    attempts = int(get_setting("security.lockout_attempts", organisation_id=org))
+    attempts = int(get_setting("security.lockout_attempts", organisation_id=org, db=db))
     user.failed_sign_ins += 1
     _user_event(db, user, action, ip=ip)
     if user.failed_sign_ins < attempts:
         return False
-    minutes = int(get_setting("security.lockout_minutes", organisation_id=org))
+    minutes = int(get_setting("security.lockout_minutes", organisation_id=org, db=db))
     user.locked_until = now + timedelta(minutes=minutes)
     user.failed_sign_ins = 0
     _user_event(db, user, "account_locked", ip=ip, after={"locked_until": user.locked_until.isoformat()})
@@ -205,7 +205,7 @@ def refresh(
     new_token = new_refresh_token()
     session.refresh_token_hash = token_digest(new_token)
     session.last_used_at = now
-    minutes = int(get_setting("security.access_token_minutes", organisation_id=user.organisation_id))
+    minutes = int(get_setting("security.access_token_minutes", organisation_id=user.organisation_id, db=db))
     access = create_access_token(
         user_id=user.id, session_id=session.id, organisation_id=user.organisation_id, minutes=minutes
     )
@@ -244,9 +244,9 @@ def revoke_all_sessions(db: Session, user_id: int, reason: str, *, keep_session_
     return len(sessions)
 
 
-def check_new_password(password: str, organisation_id: int, *, field: str) -> None:
+def check_new_password(password: str, organisation_id: int, *, field: str, db: Session | None = None) -> None:
     """TR-SEC-02 strength rule for a new or temporary password; the minimum length is a setting."""
-    min_length = int(get_setting("security.password_min_length", organisation_id=organisation_id))
+    min_length = int(get_setting("security.password_min_length", organisation_id=organisation_id, db=db))
     problem = check_password_strength(password, min_length=min_length)
     if problem:
         raise AppError(problem, code="weak_password", status_code=422, field=field)
@@ -288,7 +288,7 @@ def change_password(db: Session, actor: Actor, current: str, new: str) -> None:
     finally:
         db.info.pop("audit_disabled", None)
 
-    check_new_password(new, user.organisation_id, field="new")
+    check_new_password(new, user.organisation_id, field="new", db=db)
     if verify_password(new, user.password_hash):
         raise AppError(
             "Choose a password different from the current one.",
