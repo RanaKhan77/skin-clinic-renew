@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Document ID | `MPRD-REN` |
-| Status | DRAFT — version 0.1.3, for review by the Product Owner. No item is CONFIRMED yet |
-| Version | 0.1.3 |
+| Status | DRAFT — version 0.1.4, for review by the Product Owner. No item is CONFIRMED yet |
+| Version | 0.1.4 |
 | Authority domain | Product requirements: functional requirements, business rules, roles, prints, reports, settings, data and migration, non-functional requirements; requirement IDs and status; the Release-1 features and tasks; the single open-question and decision register |
 | Owner | Product Owner: Renew Aesthetics (clinic owner). Technical Lead: the development team lead |
 | Last updated | 2026-12-16 |
@@ -15,7 +15,7 @@
 > - Version 0.1.0 brings the agreed content of REN-SRS-NB v1.2 into the Master PRD layout used by the MIA project, and adds the Release-1 features and tasks (§17).
 > - Requirements from `REF-BRD`, and new ones backed by an owner decision (D-xx, OQ-xx), are `PRELIMINARY`. New requirements without a decision are `PROPOSED` and are not Release-1 scope until approved.
 > - Behaviour that is not written here is not a requirement.
-> - **Releases.** Release 1 = everything in §6 except where §13.4 says otherwise; it ends at go-live. Later releases add their requirements to this document as `PROPOSED` items in a new version (§2.8).
+> - **Releases.** Release 1 = everything in §6 except where §13.4 says otherwise; it ends at go-live. Release 1 is delivered in two phases (D-41, §17.1): delivery phase 1 builds F-01 to F-21; delivery phase 2 holds F-22 to F-25 (history migration, user acceptance testing and go-live, WhatsApp, speech-to-text). Later releases add their requirements to this document as `PROPOSED` items in a new version (§2.8).
 
 ---
 
@@ -1416,6 +1416,7 @@ The single register for questions and decisions. IDs are never reused; resolved 
 | D-38 | Departments and users | All departments stay active. All users are migrated, each with the role of their current user type | 9.13.3, 9.13.4 |
 | D-39 | Prints, reports and settings | Specified in full from the current application, with additions shaded | 9.16 to 9.18 |
 | D-40 | One requirements document | This document is the single baseline for all releases; phases are built from phase briefs that cite requirement IDs | 8.7 |
+| D-41 | Release-1 delivery phases | Release 1 is delivered in two phases. Phase 1 builds F-01 to F-21, aiming at about two weeks from 16 Dec 2026. Phase 2 holds F-22 History migration and reconciliation, F-23 User acceptance testing and go-live, F-24 WhatsApp and F-25 Speech-to-text. Their requirements stay Release-1 scope with unchanged status; go-live moves to phase 2 | §17.1 (Product Owner, 2026-12-16) |
 
 **Data questions closed on 2026-12-10:** DM-Q-01 by D-35, DM-Q-02 by D-36, DM-Q-03 by D-37, DM-Q-05 by D-38.
 
@@ -1429,6 +1430,7 @@ The single register for questions and decisions. IDs are never reused; resolved 
 | 0.1.1 | 2026-12-10 | Claude Code | REQ-ACC-010 PROPOSED → PRELIMINARY (approved with the F-01 plan). A.3: tbl_Login staged without passwords. F-01 stage 1 task statuses | Product Owner approval of the F-01 plan, 2026-12-10 |
 | 0.1.2 | 2026-12-15 | Claude Code | F-01 task statuses at Feature #2 Verify: T01, T06, T07 built; T08 (CI, Docker compose) and T09 (backup, restore, restore check) delivered. No requirement status changed | Feature #2 planning decision on issue #2 (comment 7725982015) |
 | 0.1.3 | 2026-12-16 | Claude Code | F-02 task statuses at Feature #11 Verify: T01–T06 built. Product Owner decisions during F-02: browser tests and sign-off screenshots run at desktop width during development, tablet is tested in one later pass, and mobile web testing is paused because a separate mobile app is planned (screens stay responsive, REQ-NFR-001 unchanged); the State field of the branch screen waits for the states list of F-04. No requirement status changed | Product Owner decisions on issue #11 (comment 7744215012, and the State-field waiver at Verify) |
+| 0.1.4 | 2026-12-16 | Claude Code | Release 1 split into two delivery phases (D-41): phase 1 builds F-01 to F-21; phase 2 holds F-22 History migration and reconciliation, F-23 User acceptance testing and go-live, F-24 WhatsApp and F-25 Speech-to-text, so go-live moves to phase 2. Status note, §15 register (D-41), §17.1 and the F-22 to F-25 headers updated. No requirement or task changed scope or status | Product Owner decision in the Claude Code session of 2026-12-16, recorded on the pull request |
 
 ---
 
@@ -1467,6 +1469,8 @@ Each feature is one branch and one or more pull requests, built with the REN-WF 
 | F-25 | Speech-to-text | After pilot | CAP-06 | F-09; pilot result (D-10) | 3 |
 
 Total: 25 features, 145 tasks.
+
+**Delivery phases (D-41).** Release 1 is delivered in two phases. **Phase 1:** F-01 to F-21 (19 features still to build on 16 Dec 2026), built in up to three lanes where the dependencies allow. **Phase 2:** F-22, F-23, F-24 and F-25. Go-live (F-23) and the history migration (F-22) are in phase 2, so phase 1 ends with F-01 to F-21 built, not yet live. No requirement or task changes scope or status.
 
 ### F-01 Foundation and delivery pipeline
 
@@ -1826,7 +1830,7 @@ Total: 25 features, 145 tasks.
 
 ### F-22 History migration and reconciliation
 
-**Build phase:** N11 · **Capabilities:** CAP-23 · **Depends on:** F-05 and every module feature
+**Build phase:** N11 · **Delivery phase:** 2 · **Capabilities:** CAP-23 · **Depends on:** F-05 and every module feature
 
 **Requirements:** REQ-MIG-001, REQ-MIG-103, REQ-MIG-104, REQ-MIG-107, REQ-MIG-109, REQ-MIG-111 to REQ-MIG-114, Appendix A.2
 
@@ -1845,7 +1849,7 @@ Total: 25 features, 145 tasks.
 
 ### F-23 User acceptance testing and go-live
 
-**Build phase:** N12 · **Capabilities:** All · **Depends on:** F-01 to F-22
+**Build phase:** N12 · **Delivery phase:** 2 · **Capabilities:** All · **Depends on:** F-01 to F-22
 
 **Requirements:** All Release-1 requirements
 
@@ -1861,7 +1865,7 @@ Total: 25 features, 145 tasks.
 
 ### F-24 WhatsApp
 
-**Build phase:** N13 · **Capabilities:** CAP-14 · **Depends on:** F-08, F-11, F-16
+**Build phase:** N13 · **Delivery phase:** 2 · **Capabilities:** CAP-14 · **Depends on:** F-08, F-11, F-16
 
 **Requirements:** REQ-WA-001 to REQ-WA-006
 
@@ -1876,7 +1880,7 @@ Total: 25 features, 145 tasks.
 
 ### F-25 Speech-to-text
 
-**Build phase:** After pilot · **Capabilities:** CAP-06 · **Depends on:** F-09; pilot result (D-10)
+**Build phase:** After pilot · **Delivery phase:** 2 · **Capabilities:** CAP-06 · **Depends on:** F-09; pilot result (D-10)
 
 **Requirements:** REQ-VOI-005
 
