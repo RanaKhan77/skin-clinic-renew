@@ -93,6 +93,10 @@ One row per signed-in device. Revoking it (sign-out, block) ends access at once.
 | email | VARCHAR(150) | yes |  |  |  |
 | drug_licence_numbers | TEXT | yes |  | Printed on pharmacy bills |  |
 | time_zone | VARCHAR(50) | no |  |  |  |
+| display_name | VARCHAR(150) | yes |  | Overrides the organisation's |  |
+| logo_file_id | BIGINT | yes | stored_file.id | Overrides the organisation's |  |
+| accent_colour | VARCHAR(7) | yes |  | #RRGGBB; overrides |  |
+| bill_header_lines | TEXT | yes |  | Overrides the organisation's |  |
 | id | BIGINT | no |  |  |  |
 | created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
 | updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
@@ -100,6 +104,27 @@ One row per signed-in device. Revoking it (sign-out, block) ends access at once.
 | version | INTEGER | no |  |  |  |
 | created_by | BIGINT | yes | app_user.id |  |  |
 | updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## department
+
+A department or section of a branch (REQ-ACC-001). Source: Tbl_Department (9.13.4).
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| code | VARCHAR(30) | no |  | Unique in the branch |  |
+| name | VARCHAR(150) | no |  |  | Tbl_Department.department |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  |  |
 | organisation_id | BIGINT | no | organisation.id |  |  |
 | legacy_source | VARCHAR(30) | yes |  |  |  |
 | legacy_table | VARCHAR(60) | yes |  |  |  |
@@ -130,6 +155,13 @@ First result of a create or payment request, replayed for a repeat (REQ-NFR-006,
 | name | VARCHAR(150) | no |  |  | tbl_Hospital.projectname |
 | gstin | VARCHAR(15) | yes |  |  |  |
 | logo_file_id | BIGINT | yes | stored_file.id |  | tbl_Hospital.photopath |
+| display_name | VARCHAR(150) | yes |  | Name shown in the shell |  |
+| accent_colour | VARCHAR(7) | yes |  | #RRGGBB |  |
+| bill_header_lines | TEXT | yes |  | Printed at the top of bills |  |
+| licence_holder | VARCHAR(150) | yes |  |  |  |
+| licence_users_allowed | INTEGER | yes |  |  |  |
+| licence_branches_allowed | INTEGER | yes |  |  |  |
+| support_ends_on | DATE | yes |  |  |  |
 | id | BIGINT | no |  |  |  |
 | created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
 | updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
@@ -223,6 +255,23 @@ The list of actions comes from code (app.core.permissions); synced into this tab
 | user_id | BIGINT | no | app_user.id |  |  |
 | branch_id | BIGINT | no | branch.id |  | tbl_Login.branchid |
 | is_default | BOOLEAN | no |  |  |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+
+## user_department
+
+A department a user works in; it belongs to one of the user's branches (REQ-ACC-002).
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| user_id | BIGINT | no | app_user.id |  |  |
+| department_id | BIGINT | no | department.id |  |  |
 | id | BIGINT | no |  |  |  |
 | created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
 | updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |

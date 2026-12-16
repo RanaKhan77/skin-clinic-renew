@@ -101,6 +101,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [clear, chooseBranch])
 
+  const reloadUser = useCallback(async () => {
+    try {
+      const me = await api<Me>('/auth/me')
+      setUser(me)
+    } catch {
+      // Keep what is shown; the next request reports a real problem (for example a sign-out).
+    }
+  }, [])
+
+  // The branding follows the active branch, so a branch change reads /auth/me again.
+  const setBranch = useCallback(
+    (id: number) => {
+      chooseBranch(id)
+      void reloadUser()
+    },
+    [chooseBranch, reloadUser],
+  )
+
   const value = useMemo<AuthValue>(() => {
     const perms = new Set(user?.permissions ?? [])
     return {
@@ -110,9 +128,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       can: (p) => perms.has(p),
       signIn,
       signOut,
-      setBranch: chooseBranch,
+      setBranch,
+      reloadUser,
     }
-  }, [status, user, branchId, signIn, signOut, chooseBranch])
+  }, [status, user, branchId, signIn, signOut, setBranch, reloadUser])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

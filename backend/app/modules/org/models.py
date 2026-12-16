@@ -4,13 +4,16 @@ F-02 adds the screens and services; the columns are complete now so the master l
 place for every source field.
 """
 
-from sqlalchemy import BigInteger, ForeignKey, String, Text, UniqueConstraint
+from datetime import date
+
+from sqlalchemy import BigInteger, CheckConstraint, Date, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import (
     CODE_LEN,
     NAME_LEN,
     Base,
+    BranchScoped,
     CoreColumns,
     LegacyTrace,
     OrgScoped,
@@ -18,6 +21,7 @@ from app.models.base import (
 )
 
 BRANCH_KINDS = ("clinic", "outside_location")
+ACCENT_LEN = 7  # #RRGGBB
 
 
 class Organisation(CoreColumns, LegacyTrace, Base):
@@ -33,6 +37,15 @@ class Organisation(CoreColumns, LegacyTrace, Base):
         ForeignKey("stored_file.id", use_alter=True, ondelete="RESTRICT"),
         info={"source": "tbl_Hospital.photopath"},
     )
+    # Branding (F-02, PRD req. 13). Each branch may override these.
+    display_name: Mapped[str | None] = mapped_column(String(NAME_LEN), comment="Name shown in the shell")
+    accent_colour: Mapped[str | None] = mapped_column(String(ACCENT_LEN), comment="#RRGGBB")
+    bill_header_lines: Mapped[str | None] = mapped_column(Text, comment="Printed at the top of bills")
+    # Licence details (F-02, PRD req. 12). Exceeding them warns, never blocks (REQ-ACC-009).
+    licence_holder: Mapped[str | None] = mapped_column(String(NAME_LEN))
+    licence_users_allowed: Mapped[int | None] = mapped_column(Integer)
+    licence_branches_allowed: Mapped[int | None] = mapped_column(Integer)
+    support_ends_on: Mapped[date | None] = mapped_column(Date)
 
 
 class Branch(CoreColumns, OrgScoped, LegacyTrace, Base):
@@ -58,8 +71,34 @@ class Branch(CoreColumns, OrgScoped, LegacyTrace, Base):
     email: Mapped[str | None] = mapped_column(String(150))
     drug_licence_numbers: Mapped[str | None] = mapped_column(Text, comment="Printed on pharmacy bills")
     time_zone: Mapped[str] = mapped_column(String(50), nullable=False, server_default="Asia/Kolkata")
+    # Branding overrides (F-02, PRD req. 13); null = the organisation's value.
+    display_name: Mapped[str | None] = mapped_column(String(NAME_LEN), comment="Overrides the organisation's")
+    logo_file_id: Mapped[int | None] = mapped_column(
+        BigInteger,
+        ForeignKey("stored_file.id", use_alter=True, ondelete="RESTRICT"),
+        comment="Overrides the organisation's",
+    )
+    accent_colour: Mapped[str | None] = mapped_column(String(ACCENT_LEN), comment="#RRGGBB; overrides")
+    bill_header_lines: Mapped[str | None] = mapped_column(Text, comment="Overrides the organisation's")
 
     __table_args__ = (
         UniqueConstraint("organisation_id", "code"),
+        CheckConstraint("kind IN (" + ", ".join(f"'{k}'" for k in BRANCH_KINDS) + ")", name="kind"),
         legacy_index("branch"),
+    )
+
+
+class Department(CoreColumns, BranchScoped, LegacyTrace, Base):
+    """A department or section of a branch (REQ-ACC-001). Source: Tbl_Department (9.13.4)."""
+
+    __tablename__ = "department"
+
+    code: Mapped[str] = mapped_column(String(CODE_LEN), nullable=False, comment="Unique in the branch")
+    name: Mapped[str] = mapped_column(
+        String(NAME_LEN), nullable=False, info={"source": "Tbl_Department.department"}
+    )
+
+    __table_args__ = (
+        UniqueConstraint("branch_id", "code"),
+        legacy_index("department"),
     )

@@ -485,6 +485,7 @@ def _restore_database(
         )
         assert reader.stdout is not None and writer.stdin is not None
         committed = False
+        fed = False
         try:
             try:
                 _feed_script(reader.stdout, writer.stdin, server_version_num < 170000)
@@ -512,7 +513,9 @@ def _restore_database(
         psql_err.seek(0)
         restore_text = restore_err.read().decode("utf-8", "replace")
         psql_text = psql_err.read().decode("utf-8", "replace")
-    if reader.returncode != 0 and not committed:
+    # When psql stopped first (``fed`` false), pg_restore was killed here: its exit code says
+    # nothing, and psql's error is the cause.
+    if fed and reader.returncode != 0 and not committed:
         raise BackupError(
             f"pg_restore exited with code {reader.returncode}: {_pg_restore_errors(restore_text)}"
         )

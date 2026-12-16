@@ -11,6 +11,15 @@ export type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & {
   required?: boolean
 }
 
+/** A field's label, for a control that is not a TextField (the lock screen's password). */
+export function FieldLabel({ htmlFor, children }: { htmlFor: string; children: ReactNode }) {
+  return (
+    <label htmlFor={htmlFor} className="text-[13px] font-medium text-label">
+      {children}
+    </label>
+  )
+}
+
 /** A labelled input. The label, hint and error are tied to the input for screen readers. */
 export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function TextField(
   { label, hint, error, required, id, className = '', ...rest },
@@ -22,7 +31,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
   const errorId = error ? `${inputId}-error` : undefined
   return (
     <div className={`flex min-w-0 flex-col gap-[5px] ${className}`}>
-      <label htmlFor={inputId} className="text-[13px] font-medium text-label">
+      <FieldLabel htmlFor={inputId}>
         {label}
         {required ? (
           <span className="text-rose" aria-hidden="true">
@@ -30,7 +39,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
             *
           </span>
         ) : null}
-      </label>
+      </FieldLabel>
       <input
         ref={ref}
         id={inputId}

@@ -10,12 +10,12 @@ are in `Docs/MASTER-PRD.md`; tables and columns in `Docs/DATA_DICTIONARY.md`.
 |---|---|---|
 | API | `backend/app` | FastAPI application (`app.main:create_app`), served under `/api/v1`. Python 3.12, SQLAlchemy 2, Pydantic 2. |
 | Core | `backend/app/core` | Settings (`config.py`), database session (`db.py`), organisation and branch scoping (`scoping.py`), permission declarations (`permissions.py`), password hashing and tokens (`security.py`), concurrent-edit check (`versioning.py`), repeated-submission guard (`idempotency.py`), sign-in rate limit, request context and logging, error shapes. |
-| Modules | `backend/app/modules/<name>` | One folder per business area with `models`, `service` and `routes`: `org` (organisation, branch), `access` (users, roles, permissions, user branches), `auth` (sign-in, refresh, sign-out, sessions), `audit` (audit log), `files` (private file storage), `health`. Later features add their own module. |
+| Modules | `backend/app/modules/<name>` | One folder per business area with `models`, `service` and `routes`: `org` (organisation, branches, departments, licence, branding), `access` (users, roles, the permission matrix, user branches and departments, the lock-out guard), `auth` (sign-in, refresh, sign-out, sessions), `audit` (audit log), `files` (private file storage), `health`. Later features add their own module. |
 | Models | `backend/app/models` | `base.py`: the shared columns and column types every table uses; `registry.py`: imports every model for Alembic, the data dictionary and tests. |
 | Migrations | `backend/alembic` | The only way the schema changes. Run explicitly: `alembic upgrade head`. |
 | Command line | `backend/app/cli.py` | `bootstrap` (first organisation, branch and administrator), `sync-permissions`, `seed-synthetic` (invented data, development and test only), `backup`, `restore`, `restore-check`. |
 | Operations | `backend/app/ops` | `backup.py`: backup sets (`pg_dump` and the counts from one exported snapshot, a copy of the file storage, `manifest.json`), retention by the setting `backup.keep_sets`, restore into an empty target only (refuses the configured database), and the restore check in a scratch database. Restore pipes `pg_restore` to a script run by `psql` in one transaction, because the version 18 client tools emit a setting that a version 15 server rejects. Run by an operator, not through the API. |
-| Pipeline | `.github/workflows/ci.yml` | Workflow `CI` on pull requests to `develop` (and pushes to it): job `Backend` (ruff, format, mypy, `alembic upgrade head` on an empty `postgres:15` service, pytest) and job `Frontend` (lint, typecheck, Vitest, build). Browser tests stay local. |
+| Pipeline | `.github/workflows/ci.yml` | Workflow `CI` on pull requests to `develop` (and pushes to it): job `Backend` (ruff, format, mypy, `alembic upgrade head` on an empty `postgres:15` service, pytest) and job `Frontend` (lint, typecheck, Vitest, build). The jobs are skipped on draft pull requests unless the label `ci-full` is set. Browser tests stay local and run at desktop width by default (`E2E_WIDTHS`). |
 | Containers | `docker-compose.yml`, `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf` | `api` (uvicorn, non-root, no migration on start) and `web` (nginx serving the build and proxying `/api/` to `api`); the database stays outside Docker (`COMPOSE_DATABASE_URI`). Ports are published on IPv4 only (`0.0.0.0`), because Docker Desktop's IPv6 loopback forwarding stalls on the development machine. |
 | Development data | `backend/app/devdata` | Generator of invented organisations, branches and users; patient, bill and stock generators come with F-06, F-11, F-14. |
 | Screens | `frontend/src` | React 19, TypeScript, Vite, Tailwind 4. `app/` routes, `features/<area>` screens, `components/` shared layout and UI parts, `lib/` API client and sign-in state, `styles/theme.css` the only place the look is defined. |
@@ -24,7 +24,7 @@ are in `Docs/MASTER-PRD.md`; tables and columns in `Docs/DATA_DICTIONARY.md`.
 ## Request path
 
 Screen → `lib/api.ts` (access token in memory, refreshed from an httpOnly cookie) → FastAPI route →
-the route's declared access rule (`require`, `signed_in`, `public`) → service → `scoped` query →
+the route's declared access rule (`require`, `require_any`, `signed_in`, `public`) → service → `scoped` query →
 PostgreSQL. Writes run in one transaction with their audit rows (session hook in
 `modules/audit/service.py`).
 
@@ -44,9 +44,11 @@ PostgreSQL. Writes run in one transaction with their audit rows (session hook in
 | Responsibility | Owner |
 |---|---|
 | Who may call an endpoint | the route's declared rule (`core/permissions.py`), checked server-side |
-| Which rows a user may see | `core/scoping.py` |
+| Which rows a user may see | `core/scoping.py`; for users, `access/service.py` (a branch-limited administrator sees only users of their branches) |
 | Change history | `modules/audit` session hook |
-| Sign-in, lock-out, sessions | `modules/auth` |
+| Sign-in, lock-out, sessions, password change | `modules/auth` |
+| Roles, permissions per role, the last-administrator guard | `modules/access` (`defaults.py`, `guard.py`); codes declared in `core/permissions.py` and synced by `sync-permissions` |
+| Branding shown in the shell | `modules/org` (`resolve_branding`: branch value, else organisation), applied through `theme.css` variables |
 | File access | `modules/files` (permission check, signed expiring links) |
 | Schema | Alembic migrations |
 | Merge evidence | `CI` workflow, jobs `Backend` and `Frontend` (`required_ci`) |

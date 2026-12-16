@@ -19,6 +19,10 @@ DEFAULTS: dict[str, Any] = {
     "files.link_minutes": 5,
     "files.preview_max_px": 2048,
     "backup.keep_sets": 14,
+    # REQ-LOC-007, D-32: outside locations (camps, visiting sites) are off until the clinic turns them on.
+    "locations.outside_enabled": False,
+    # REQ-ACC-009, D-01: warn the administrator when users or branches exceed the licence (never block).
+    "licence.warn_over_limit": True,
 }
 
 

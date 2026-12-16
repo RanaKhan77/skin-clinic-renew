@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { initials } from '../../lib/format'
+import { Icon, type IconName } from './Icon'
 
 /** Status colours: one meaning per colour everywhere (prototype rule). */
 export type Tone = 'grey' | 'amber' | 'blue' | 'rose' | 'green' | 'teal'
@@ -38,6 +39,11 @@ export function Note({ tone = 'warn', children }: { tone?: keyof typeof NOTE; ch
   )
 }
 
+/** A short muted line of help under or beside a control. */
+export function Hint({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <p className={`m-0 text-[12.5px] text-muted ${className}`}>{children}</p>
+}
+
 export function Avatar({ name }: { name: string }) {
   return (
     <span
@@ -70,4 +76,51 @@ export function BrandMark() {
       R
     </span>
   )
+}
+
+/** The brand mark with the product name and a muted line beside it (sign-in page). */
+export function BrandLockup({ name, tagline, className = '' }: { name: ReactNode; tagline?: ReactNode; className?: string }) {
+  return (
+    <div className={`flex items-center justify-center gap-2.5 ${className}`}>
+      <BrandMark />
+      <span>
+        <b className="block text-[15px]">{name}</b>
+        {tagline ? <span className="text-[12px] text-muted">{tagline}</span> : null}
+      </span>
+    </div>
+  )
+}
+
+/** The heading of a stand-alone form (sign in, screen locked), with an optional teal icon. */
+export function FormTitle({ id, icon, className = '', children }: { id?: string; icon?: IconName; className?: string; children: ReactNode }) {
+  if (!icon) {
+    return (
+      <h1 id={id} className={`text-[20px] ${className}`}>
+        {children}
+      </h1>
+    )
+  }
+  return (
+    <div className={`flex items-center gap-2.5 text-accent-dark ${className}`}>
+      <Icon name={icon} className="h-6 w-6" />
+      <h1 id={id} className="text-[20px]">
+        {children}
+      </h1>
+    </div>
+  )
+}
+
+/** A muted paragraph of body text (the line under a form title). */
+export function Lead({ className = '', children }: { className?: string; children: ReactNode }) {
+  return <p className={`text-muted ${className}`}>{children}</p>
+}
+
+/** A word in body text shown in the full text colour (a username inside a muted line). */
+export function Emphasis({ children }: { children: ReactNode }) {
+  return <b className="text-text">{children}</b>
+}
+
+/** A small faint centred line under a form (where to get help). */
+export function Footnote({ className = '', children }: { className?: string; children: ReactNode }) {
+  return <p className={`text-center text-[12.5px] text-faint ${className}`}>{children}</p>
 }

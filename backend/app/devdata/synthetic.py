@@ -8,27 +8,16 @@ Later features add their own generators here (patients F-06, bills F-11, stock F
 from dataclasses import dataclass, field
 
 from faker import Faker
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.permissions import PERMISSIONS
 from app.core.security import hash_password
+from app.modules.access.defaults import seed_roles, sync_permissions
 from app.modules.access.models import AppUser, Permission, Role, RolePermission, UserBranch, UserRole
 from app.modules.org.models import Branch, Organisation
 
-
-def sync_permissions(db: Session) -> int:
-    """Insert or update the permission table from the code list; deactivate removed codes."""
-    existing = {p.code: p for p in db.query(Permission).all()}
-    for code, (module, description) in PERMISSIONS.items():
-        row = existing.pop(code, None)
-        if row is None:
-            db.add(Permission(code=code, module=module, description=description))
-        else:
-            row.module, row.description, row.is_active = module, description, True
-    for row in existing.values():
-        row.is_active = False
-    db.flush()
-    return len(PERMISSIONS)
+__all__ = ["Synthetic", "SyntheticWorld", "sync_permissions"]
 
 
 @dataclass
@@ -82,6 +71,25 @@ class Synthetic:
         self.db.flush()
         return role
 
+    def grant(self, role: Role, permissions: list[str]) -> None:
+        """Give ``role`` each of ``permissions`` it does not hold yet."""
+        held = set(
+            self.db.scalars(
+                select(Permission.code)
+                .join(RolePermission, RolePermission.permission_id == Permission.id)
+                .where(RolePermission.role_id == role.id)
+            )
+        )
+        perm_ids = {p.code: p.id for p in self.db.query(Permission).filter(Permission.code.in_(permissions))}
+        for code in permissions:
+            if code not in held:
+                self.db.add(
+                    RolePermission(
+                        organisation_id=role.organisation_id, role_id=role.id, permission_id=perm_ids[code]
+                    )
+                )
+        self.db.flush()
+
     def user(
         self,
         org: Organisation,
@@ -112,13 +120,18 @@ class Synthetic:
         return user
 
     def world(self, org_code: str, *, password: str, branch_count: int = 2) -> SyntheticWorld:
-        """An organisation with branches, an admin (all branches) and a front-desk user per branch."""
+        """An organisation with branches, the six seeded roles, an admin (every permission, all
+        branches) and a front-desk user per branch."""
         sync_permissions(self.db)
         org = self.organisation(org_code)
         branches = [self.branch(org, f"{org_code}{i + 1}") for i in range(branch_count)]
-        admin_role = self.role(org, "admin", list(PERMISSIONS))
-        desk_role = self.role(org, "front_desk", [])
-        world = SyntheticWorld(org, branches, roles={"admin": admin_role, "front_desk": desk_role})
+        # The six seeded roles with their defaults, as a new organisation gets them (F-02-T03).
+        roles: dict[str, Role] = dict(seed_roles(self.db, org.id))
+        admin_role = roles["admin"]
+        # Tests of any feature act as an administrator who holds every permission.
+        self.grant(admin_role, list(PERMISSIONS))
+        roles["front_desk"] = self.role(org, "front_desk", [])
+        world = SyntheticWorld(org, branches, roles=roles)
         world.users["admin"] = self.user(
             org,
             f"{org_code.lower()}.admin",
@@ -129,6 +142,6 @@ class Synthetic:
         )
         for b in branches:
             world.users[f"desk_{b.code}"] = self.user(
-                org, f"{b.code.lower()}.desk", password, roles=[desk_role], branches=[b]
+                org, f"{b.code.lower()}.desk", password, roles=[roles["front_desk"]], branches=[b]
             )
         return world

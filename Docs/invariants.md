@@ -7,7 +7,7 @@ reused; a rule that is withdrawn stays listed as withdrawn.
 
 1. **Every change reaches the integration branch through a reviewed pull request that a human merges.** No agent merges its own work, and no agent pushes to, rewrites or deletes `develop` or `main`.
 2. **Every read and write of organisation- or branch-owned data is limited to the signed-in user's organisation and branches.** Queries go through `app.core.scoping.scoped`; a service never builds an unscoped query for user-facing data (REQ-ACC-004, REQ-ACC-005).
-3. **Every API route declares exactly one access rule, and the server checks it.** The rule is `require("<permission>")`, `signed_in()` or `public()`; `tests/test_permissions_declared.py` fails a route without one. Hiding a menu entry is never the only check (REQ-ACC-003, REQ-NFR-002).
+3. **Every API route declares exactly one access rule, and the server checks it.** The rule is `require("<permission>")`, `require_any("<permission>", ...)`, `signed_in()` or `public()`; `tests/test_permissions_declared.py` fails a route without one. Hiding a menu entry is never the only check (REQ-ACC-003, REQ-NFR-002).
 4. **Schema changes go through Alembic migrations only.** Never `create_all` or a raw `ALTER`; migrations run as an explicit step (`alembic upgrade head`), never on application start-up (REQ-NFR-008).
 5. **Records are deactivated, not deleted.** `is_active` is cleared instead; a clinical or financial row is physically deleted only where the Master PRD designs it (REQ-NFR-004).
 6. **Every insert, update and delete of an audited model writes an audit row in the same transaction, with the user, time, branch, record, and before and after values.** Secret columns are masked (REQ-AUD-001).

@@ -2,8 +2,9 @@
    Taken from the approved prototype (Renew-Prototype.html): white cards on a light grey ground,
    one accent (teal), status colours used only for status. Screens use these tokens through
    Tailwind classes (bg-card, text-muted, border-line, bg-accent ...) and the shared components in
-   src/components; they never set their own colours. A clinic colour is set by overriding the
-   three --accent variables on :root. */
+   src/components; they never set their own colours. A clinic colour is set by the shell from the
+   branding (REQ-ACC-008): it sets --accent and data-accent on :root, and the dark and soft shades
+   are derived here with color-mix, so no screen sets a colour. */
 @import '@fontsource-variable/inter';
 @import 'tailwindcss';
 
@@ -35,14 +36,25 @@
   --color-grey-bg: #eef1f5;
   --color-grey: #3e4a57;
 
+  --color-table-head: #fafbfc;
+  --color-row-hover: #fafcfc;
+  --color-scrim: rgba(20, 28, 38, 0.38);
+
   --radius-card: 14px;
   --radius-control: 9px;
   --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.05), 0 1px 3px rgba(16, 24, 40, 0.04);
   --shadow-pop: 0 10px 30px rgba(16, 24, 40, 0.14);
+  --shadow-dialog: 0 20px 50px rgba(0, 0, 0, 0.25);
 
   /* Widths (TR-FE-07): mobile below 768 px, tablet 768 to 1279 px, desktop 1280 px and wider. */
   --breakpoint-md: 768px;
   --breakpoint-xl: 1280px;
+}
+
+/* A clinic's own accent (branding): the shades follow it. */
+:root[data-accent] {
+  --accent-dark: color-mix(in srgb, var(--accent) 76%, black);
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, white);
 }
 
 @layer base {

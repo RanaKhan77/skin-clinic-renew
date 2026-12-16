@@ -1,9 +1,9 @@
 import { useEffect, useId, useState } from 'react'
-import { NavLink, Outlet } from 'react-router'
+import { Link, NavLink, Outlet } from 'react-router'
 import { useAuth } from '../../lib/authContext'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
-import { Avatar, BrandMark } from '../ui/Misc'
+import { Avatar, BrandMark, Note } from '../ui/Misc'
 import { visibleMenu } from './menu'
 
 // App shell from the approved prototype: left menu + top bar + content.
@@ -28,8 +28,11 @@ export function AppShell() {
     return () => document.removeEventListener('keydown', onKey)
   }, [open, menuButtonId])
 
+  useAccent(user?.branding.accent_colour ?? null)
+
   const groups = visibleMenu(can, import.meta.env.DEV)
   if (!user) return null
+  const brandName = user.branding.display_name || 'Renew Aesthetics'
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
@@ -45,9 +48,17 @@ export function AppShell() {
         className={`${open ? 'block' : 'hidden'} fixed inset-x-0 top-14 bottom-0 z-20 overflow-y-auto border-t border-line bg-card px-3 pt-4 pb-6 shadow-lg md:sticky md:inset-auto md:z-auto md:flex-none md:border-t-0 md:shadow-none md:top-0 md:block md:h-screen md:w-[76px] md:border-r md:border-b-0 md:px-2.5 xl:w-[236px] xl:px-3`}
       >
         <NavLink to="/" onClick={close} className="flex items-center gap-2.5 px-2 pt-1 pb-3.5 text-text no-underline md:justify-center xl:justify-start">
-          <BrandMark />
+          {user.branding.logo_url ? (
+            <img
+              src={user.branding.logo_url}
+              alt={`${brandName} logo`}
+              className="h-[34px] w-[34px] flex-none rounded-[9px] object-contain"
+            />
+          ) : (
+            <BrandMark />
+          )}
           <span className="md:hidden xl:inline">
-            <b className="block text-[14.5px]">Renew Aesthetics</b>
+            <b className="block text-[14.5px]">{brandName}</b>
             <span className="text-[12px] text-muted">{branch ? `${branch.name} · ${branch.code}` : 'No branch'}</span>
           </span>
         </NavLink>
@@ -143,6 +154,17 @@ function UserMenu() {
         <Avatar name={user.full_name} />
       </span>
       <span className="hidden max-w-[220px] truncate md:inline">{user.full_name}</span>
+      <Link
+        to="/account/password"
+        aria-label="Change password"
+        title="Change password"
+        className="inline-flex h-[34px] items-center gap-1.5 rounded-control px-2 text-[13px] font-medium text-accent-dark no-underline hover:bg-bg"
+      >
+        <Icon name="lock" className="h-4 w-4" />
+        <span aria-hidden="true" className="hidden xl:inline">
+          Password
+        </span>
+      </Link>
       <Button
         size="sm"
         variant="ghost"
@@ -164,9 +186,28 @@ function UserMenu() {
 
 function PasswordNotice() {
   return (
-    <div className="rounded-[10px] bg-amber-bg px-3.5 py-3 text-[13px] text-[#5c3a0b]">
-      Please change your password. An administrator has asked for a new one at your next sign-in.
-      {/* STUB(F-02): link to the change-password screen, built with user management. */}
-    </div>
+    <Note>
+      Please change your password. An administrator has asked for a new one at your next sign-in.{' '}
+      <Link to="/account/password" className="font-semibold">
+        Change it now
+      </Link>
+    </Note>
   )
+}
+
+const ACCENT = /^#[0-9a-f]{6}$/i
+
+/** The clinic's accent colour from the branding, applied as the theme's --accent variable;
+ *  theme.css derives the dark and soft shades from it. Anything but #RRGGBB is ignored. */
+function useAccent(colour: string | null) {
+  useEffect(() => {
+    if (!colour || !ACCENT.test(colour)) return
+    const root = document.documentElement
+    root.style.setProperty('--accent', colour)
+    root.setAttribute('data-accent', '')
+    return () => {
+      root.style.removeProperty('--accent')
+      root.removeAttribute('data-accent')
+    }
+  }, [colour])
 }

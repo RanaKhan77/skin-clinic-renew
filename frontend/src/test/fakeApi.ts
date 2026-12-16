@@ -15,6 +15,7 @@ export const ME: Me = {
   ],
   active_branch_id: 11,
   idle_lock_minutes: 15,
+  branding: { display_name: 'Test Clinic', accent_colour: null, bill_header_lines: null, logo_url: null, logo_expires_in: null },
 }
 
 export const token = (user: Me = ME): TokenOut => ({ access_token: 'tok-1', token_type: 'bearer', expires_in: 900, user })
@@ -46,3 +47,13 @@ export const on =
   (method: string, path: string, answer: (init: RequestInit) => Response): Route =>
   (url, init) =>
     url === `/api/v1${path}` && (init.method ?? 'GET') === method ? answer(init) : undefined
+
+/** The calls made to one method and path, with their JSON bodies and headers. */
+export function callsTo(fetch: ReturnType<typeof fakeFetch>, method: string, path: string) {
+  return fetch.mock.calls
+    .filter(([u, init]) => String(u) === `/api/v1${path}` && ((init as RequestInit | undefined)?.method ?? 'GET') === method)
+    .map(([, init]) => {
+      const i = (init ?? {}) as RequestInit
+      return { body: i.body ? JSON.parse(String(i.body)) : undefined, headers: (i.headers ?? {}) as Record<string, string> }
+    })
+}

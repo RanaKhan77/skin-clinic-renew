@@ -24,6 +24,13 @@ export type MenuGroup = { title: string; items: MenuItem[] }
 
 export const MENU: MenuGroup[] = [
   { title: '', items: [{ to: '/', label: 'Home', icon: 'home' }] },
+  {
+    title: 'Setup',
+    items: [
+      { to: '/admin/users', label: 'Users & roles', icon: 'users', permission: 'admin.users.view' },
+      { to: '/admin/locations', label: 'Branches & locations', icon: 'pin', permission: 'admin.branches.view' },
+    ],
+  },
   { title: 'Development', items: [{ to: '/dev/ui', label: 'UI gallery', icon: 'list', devOnly: true }] },
 ]
 

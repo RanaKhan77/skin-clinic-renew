@@ -118,3 +118,13 @@ class UserBranch(CoreColumns, OrgScoped, Base):
     )
     is_default: Mapped[bool] = mapped_column(Boolean, server_default="false", nullable=False)
     __table_args__ = (UniqueConstraint("user_id", "branch_id"),)
+
+
+class UserDepartment(CoreColumns, OrgScoped, Base):
+    """A department a user works in; it belongs to one of the user's branches (REQ-ACC-002)."""
+
+    __tablename__ = "user_department"
+
+    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("app_user.id"), nullable=False, index=True)
+    department_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("department.id"), nullable=False)
+    __table_args__ = (UniqueConstraint("user_id", "department_id"),)

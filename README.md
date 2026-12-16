@@ -131,7 +131,7 @@ invented data):
 
 ```powershell
 npx playwright install chromium        # once
-$env:E2E_LOGIN="..."; $env:E2E_PASSWORD="..."; $env:E2E_SCREENSHOTS="C:\temp\shots"; npm run e2e
+$env:E2E_LOGIN="..."; $env:E2E_PASSWORD="..."; $env:E2E_SCREENSHOTS="C:\temp\shots"; npm run e2e   # desktop only; $env:E2E_WIDTHS="tablet" or "all" for other widths
 ```
 
 The UI gallery at http://localhost:5180/dev/ui shows every shared component (development only).

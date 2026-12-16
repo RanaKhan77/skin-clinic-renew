@@ -24,6 +24,9 @@ class Actor:
     permissions: frozenset[str] = field(default_factory=frozenset)
     session_id: int | None = None
     ip_address: str | None = None
+    # Set after an administrator's password reset: until the user changes it, only the routes
+    # declared with ``signed_in(allow_pending_password=True)`` answer (REQ-ACC-006, REQ-ACC-010).
+    must_change_password: bool = False
 
     def can(self, permission: str) -> bool:
         return permission in self.permissions

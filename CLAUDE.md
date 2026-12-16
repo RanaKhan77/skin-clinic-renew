@@ -79,8 +79,10 @@ affected test files while building and the full suite once at the end of the fea
   `frontend/src/components`. Screens use them and never set their own colours, sizes or fonts.
   A new component is added to the UI gallery (`/dev/ui`, development only) first.
 - Widths (TR-FE-07): desktop 1280 px and wider, tablet 768 to 1279 px, mobile below 768 px.
-- Sign-off: screenshots at the three widths beside the prototype screen
-  (`npm run e2e` with `E2E_SCREENSHOTS`), shown to the user before the branch merges.
+- Sign-off: screenshots at desktop width beside the prototype screen
+  (`npm run e2e` with `E2E_SCREENSHOTS`), shown to the user before the branch merges. Tablet is
+  tested in one later pass (`E2E_WIDTHS=tablet`); mobile web testing is paused because a separate
+  mobile app is planned (Product Owner decision, issue #11). Screens stay responsive at all widths.
 - Loading, empty and error states on every data view. Labelled, keyboard-accessible controls.
   No unnecessary dependencies.
 

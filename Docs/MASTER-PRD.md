@@ -3,11 +3,11 @@
 | Field | Value |
 |---|---|
 | Document ID | `MPRD-REN` |
-| Status | DRAFT — version 0.1.2, for review by the Product Owner. No item is CONFIRMED yet |
-| Version | 0.1.2 |
+| Status | DRAFT — version 0.1.3, for review by the Product Owner. No item is CONFIRMED yet |
+| Version | 0.1.3 |
 | Authority domain | Product requirements: functional requirements, business rules, roles, prints, reports, settings, data and migration, non-functional requirements; requirement IDs and status; the Release-1 features and tasks; the single open-question and decision register |
 | Owner | Product Owner: Renew Aesthetics (clinic owner). Technical Lead: the development team lead |
-| Last updated | 2026-12-15 |
+| Last updated | 2026-12-16 |
 | Source basis | `REF-FSD` Functional Specification, Renew Aesthetics V1.0 · `REF-BRD` REN-BRD draft 0.2 (2026-12-07) · `REF-SRS` REN-SRS-NB v1.2 (2026-12-10) · `REF-OLD` Medica360, the system being replaced (screens, print layouts and a database backup of 2026-11-04; structure and counts only, no patient data) |
 | Related | REN-SRS-NB v1.2 §9 (technical requirements, to become the Release-1 Tech Spec) · REN-WF v1.0 (development workflow) |
 
@@ -1428,6 +1428,7 @@ The single register for questions and decisions. IDs are never reused; resolved 
 | 0.1.0 | 2026-12-10 | Claude Code (drafted for the project team) | First version in the Master PRD layout, from REN-SRS-NB v1.2: capabilities CAP-01…23, requirements with source IDs, business and validation rules, prints, reports, settings, data and migration, register of decisions D-01…D-40, Release-1 features F-01…F-25 with tasks | None — DRAFT |
 | 0.1.1 | 2026-12-10 | Claude Code | REQ-ACC-010 PROPOSED → PRELIMINARY (approved with the F-01 plan). A.3: tbl_Login staged without passwords. F-01 stage 1 task statuses | Product Owner approval of the F-01 plan, 2026-12-10 |
 | 0.1.2 | 2026-12-15 | Claude Code | F-01 task statuses at Feature #2 Verify: T01, T06, T07 built; T08 (CI, Docker compose) and T09 (backup, restore, restore check) delivered. No requirement status changed | Feature #2 planning decision on issue #2 (comment 7725982015) |
+| 0.1.3 | 2026-12-16 | Claude Code | F-02 task statuses at Feature #11 Verify: T01–T06 built. Product Owner decisions during F-02: browser tests and sign-off screenshots run at desktop width during development, tablet is tested in one later pass, and mobile web testing is paused because a separate mobile app is planned (screens stay responsive, REQ-NFR-001 unchanged); the State field of the branch screen waits for the states list of F-04. No requirement status changed | Product Owner decisions on issue #11 (comment 7744215012, and the State-field waiver at Verify) |
 
 ---
 
@@ -1498,12 +1499,12 @@ Total: 25 features, 145 tasks.
 
 | Task | Type | Work | Status |
 |---|---|---|---|
-| F-02-T01 | BE | Branches and departments with codes, GSTIN, state; outside locations as a branch kind (REQ-LOC-007) | To do |
-| F-02-T02 | BE | Users with several roles, branches and departments; block, never delete; admin password reset and forced change | To do |
-| F-02-T03 | BE | Roles and the role × action permission matrix, seeded from §3.4 and editable by the admin | To do |
-| F-02-T04 | BE | Licence details and the over-limit warning (REQ-ACC-009); branding per organisation and branch (REQ-ACC-008) | To do |
-| F-02-T05 | FE | Admin › Branches and locations, Users and roles, permission matrix editor | To do |
-| F-02-T06 | TEST | Branch isolation, blocked user, permission change without release, organisation isolation (AC-ACC-01 to 04) | To do |
+| F-02-T01 | BE | Branches and departments with codes, GSTIN, state; outside locations as a branch kind (REQ-LOC-007) | Built (F-02, Feature #11; State field on the screen waits for the states list, F-04) |
+| F-02-T02 | BE | Users with several roles, branches and departments; block, never delete; admin password reset and forced change | Built (F-02, Feature #11) |
+| F-02-T03 | BE | Roles and the role × action permission matrix, seeded from §3.4 and editable by the admin | Built (F-02, Feature #11) |
+| F-02-T04 | BE | Licence details and the over-limit warning (REQ-ACC-009); branding per organisation and branch (REQ-ACC-008) | Built (F-02, Feature #11) |
+| F-02-T05 | FE | Admin › Branches and locations, Users and roles, permission matrix editor | Built (F-02, Feature #11; desktop sign-off, tablet pass later) |
+| F-02-T06 | TEST | Branch isolation, blocked user, permission change without release, organisation isolation (AC-ACC-01 to 04) | Built (F-02, Feature #11) |
 
 ### F-03 Settings registry, number series and print settings
 

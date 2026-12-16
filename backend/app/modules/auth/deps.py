@@ -106,6 +106,7 @@ def get_actor(request: Request, db: Session = Depends(get_db)) -> Actor:
         permissions=load_permissions(db, user.id),
         session_id=session.id,
         ip_address=client_ip(request),
+        must_change_password=user.must_change_password,
     )
     db.info["actor"] = actor
     request.state.user_id = user.id

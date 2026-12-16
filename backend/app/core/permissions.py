@@ -2,8 +2,13 @@
 
 Every route declares exactly one access rule through a dependency:
 - ``require("code")``: signed in and holding the permission,
+- ``require_any("a", "b")``: signed in and holding at least one of the permissions,
 - ``signed_in()``: any signed-in user (own profile, sign-out),
 - ``public()``: no sign-in (sign-in itself, health).
+
+While a user must change a temporary password (F-02-T02), ``require(...)`` and ``signed_in()``
+refuse with 403 ``password_change_required``; only routes declared with
+``signed_in(allow_pending_password=True)`` (own profile, sign-out, change password) answer.
 
 tests/test_permissions_declared.py fails any route without one. The permission list lives here
 in code and is synced into the ``permission`` table (``python -m app.cli sync-permissions``).
@@ -17,14 +22,47 @@ from fastapi import Depends
 from app.core.errors import Forbidden
 from app.core.request_context import Actor
 
-# code -> (module, description). Features add their own entries.
+# code -> (module, description). Features add their own entries, with their default roles in
+# DEFAULT_ROLES and, for a new module, its title in MODULE_TITLES (inv#9).
 PERMISSIONS: dict[str, tuple[str, str]] = {
     "audit.view": ("audit", "View the activity history"),
     "files.upload": ("files", "Upload files"),
     "files.view": ("files", "Open files (photos, consent pages, reports)"),
     "files.original": ("files", "Download an original image with its embedded details"),
+    "admin.users.view": ("admin", "View users, their roles, branches and departments"),
     "admin.users.manage": ("admin", "Manage users, roles and branches"),
     "admin.settings.manage": ("admin", "Change settings"),
+    "admin.branches.view": ("admin", "View branches, outside locations and departments"),
+    "admin.branches.manage": (
+        "admin",
+        "Add, edit and deactivate branches, outside locations and departments",
+    ),
+    "admin.roles.manage": ("admin", "Add, rename and deactivate roles and change their permissions"),
+}
+
+# module -> title shown above its permissions in the matrix editor.
+MODULE_TITLES: dict[str, str] = {
+    "admin": "Branches, users, roles, settings",
+    "audit": "Activity history",
+    "files": "Files",
+}
+
+# code -> the seeded roles (app.modules.access.defaults.SEEDED_ROLES) that get it by default
+# (Master PRD §3.2). ``sync-permissions`` grants a code to these roles only in the run that first
+# inserts the code, and a newly created seeded role gets all of its defaults; an administrator's
+# later changes are never undone.
+DEFAULT_ROLES: dict[str, tuple[str, ...]] = {
+    "audit.view": ("admin", "manager"),
+    # The features that use files grant them to their roles.
+    "files.upload": ("admin",),
+    "files.view": ("admin",),
+    "files.original": ("admin",),
+    "admin.users.view": ("admin", "manager"),
+    "admin.users.manage": ("admin",),
+    "admin.settings.manage": ("admin",),
+    "admin.branches.view": ("admin", "manager"),
+    "admin.branches.manage": ("admin",),
+    "admin.roles.manage": ("admin",),
 }
 
 ACCESS_ATTR = "__access_rule__"
@@ -44,6 +82,7 @@ def require(permission: str) -> Any:
     get_actor = _actor_dependency()
 
     def dependency(actor: Actor = Depends(get_actor)) -> Actor:
+        _refuse_pending_password(actor)
         if not actor.can(permission):
             raise Forbidden("You do not have permission for this action.")
         return actor
@@ -52,10 +91,41 @@ def require(permission: str) -> Any:
     return Depends(dependency)
 
 
-def signed_in() -> Any:
+def require_any(*permissions: str) -> Any:
+    """One rule that accepts any of ``permissions`` (for a read shown on several screens)."""
+    if len(permissions) < 2:
+        raise ValueError("require_any needs two or more permissions; use require() for one")
+    unknown = [p for p in permissions if p not in PERMISSIONS]
+    if unknown:
+        raise ValueError(f"Unknown permissions {unknown!r}: add them to app.core.permissions.PERMISSIONS")
+
     get_actor = _actor_dependency()
 
     def dependency(actor: Actor = Depends(get_actor)) -> Actor:
+        _refuse_pending_password(actor)
+        if not any(actor.can(p) for p in permissions):
+            raise Forbidden("You do not have permission for this action.")
+        return actor
+
+    setattr(dependency, ACCESS_ATTR, ("any_permission", permissions))
+    return Depends(dependency)
+
+
+def _refuse_pending_password(actor: Actor) -> None:
+    if actor.must_change_password:
+        raise Forbidden(
+            "Please change your temporary password before continuing.", code="password_change_required"
+        )
+
+
+def signed_in(*, allow_pending_password: bool = False) -> Any:
+    """Any signed-in user. ``allow_pending_password`` only for the own profile, sign-out and
+    change-password routes, which a user with a temporary password must still reach."""
+    get_actor = _actor_dependency()
+
+    def dependency(actor: Actor = Depends(get_actor)) -> Actor:
+        if not allow_pending_password:
+            _refuse_pending_password(actor)
         return actor
 
     setattr(dependency, ACCESS_ATTR, ("signed_in", None))

@@ -3,6 +3,9 @@ import { lazy, Suspense, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { AppShell } from '../components/layout/AppShell'
 import { LoadingState } from '../components/ui/States'
+import { ChangePasswordPage } from '../features/account/ChangePasswordPage'
+import { BranchesPage } from '../features/admin/BranchesPage'
+import { UsersPage } from '../features/admin/UsersPage'
 import { LockScreen } from '../features/auth/LockScreen'
 import { SignInPage } from '../features/auth/SignInPage'
 import { HomePage } from '../features/home/HomePage'
@@ -17,12 +20,23 @@ const GalleryPage = import.meta.env.DEV
   ? lazy(() => import('../features/dev/GalleryPage').then((m) => ({ default: m.GalleryPage })))
   : () => null
 
+const PASSWORD_PATH = '/account/password'
+
+/** A screen only for users with its permission; others see "not found" (the server checks too). */
+function RequirePermission({ permission, children }: { permission: string; children: ReactNode }) {
+  const { can } = useAuth()
+  return can(permission) ? children : <NotFoundPage />
+}
+
 function RequireSignIn({ children }: { children: ReactNode }) {
   const { status, user } = useAuth()
   const location = useLocation()
   const [locked, unlock] = useIdle(user?.idle_lock_minutes ?? 0, status === 'signedIn')
   if (status === 'loading') return <LoadingState label="Opening…" />
   if (status === 'signedOut') return <Navigate to="/sign-in" replace state={{ from: location.pathname }} />
+  // A temporary password set by an administrator: nothing else until the user chooses their own
+  // (the server refuses every other call too, REQ-ACC-006).
+  if (user?.must_change_password && location.pathname !== PASSWORD_PATH) return <Navigate to={PASSWORD_PATH} replace />
   return (
     <>
       <div inert={locked || undefined}>{children}</div>
@@ -43,6 +57,23 @@ export function AppRoutes() {
         }
       >
         <Route index element={<HomePage />} />
+        <Route path="account/password" element={<ChangePasswordPage />} />
+        <Route
+          path="admin/users"
+          element={
+            <RequirePermission permission="admin.users.view">
+              <UsersPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="admin/locations"
+          element={
+            <RequirePermission permission="admin.branches.view">
+              <BranchesPage />
+            </RequirePermission>
+          }
+        />
         {import.meta.env.DEV ? (
           <Route
             path="dev/ui"

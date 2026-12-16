@@ -13,13 +13,14 @@ import argparse
 import getpass
 import sys
 
+from sqlalchemy.orm import Session
+
 from app.core.config import get_settings
 from app.core.db import get_sessionmaker
-from app.core.permissions import PERMISSIONS
 from app.core.security import check_password_strength, hash_password
 from app.core.settings_stub import get_setting
 from app.models import registry  # noqa: F401
-from app.modules.access.models import AppUser, Permission, Role, RolePermission, UserBranch, UserRole
+from app.modules.access.models import AppUser, UserBranch, UserRole
 from app.modules.audit import service as _audit  # noqa: F401
 from app.modules.org.models import Branch, Organisation
 
@@ -39,50 +40,73 @@ def _ask_password() -> str:
 
 
 def cmd_sync_permissions(_: argparse.Namespace) -> int:
-    from app.devdata.synthetic import sync_permissions
+    from app.modules.access.defaults import sync_permissions
 
     with get_sessionmaker()() as db:
         n = sync_permissions(db)
         db.commit()
-    print(f"{n} permissions in the registry")
+    print(f"{n} permissions in the registry; seeded roles and new default grants added")
     return 0
 
 
-def cmd_bootstrap(args: argparse.Namespace) -> int:
-    from app.devdata.synthetic import sync_permissions
+def bootstrap(
+    db: Session,
+    *,
+    org_code: str,
+    org_name: str,
+    branch_code: str,
+    branch_name: str,
+    username: str,
+    full_name: str,
+    password: str,
+) -> AppUser:
+    """Create an organisation with its first branch, the six seeded roles with their defaults
+    (F-02-T03) and its first user, who holds the ``admin`` role. Does not commit."""
+    from app.modules.access.defaults import seed_roles, sync_permissions
 
+    sync_permissions(db)
+    org = Organisation(code=org_code, name=org_name)
+    db.add(org)
+    db.flush()
+    branch = Branch(organisation_id=org.id, code=branch_code, name=branch_name)
+    db.add(branch)
+    db.flush()
+    admin_role = seed_roles(db, org.id)["admin"]
+    user = AppUser(
+        organisation_id=org.id,
+        username=username,
+        full_name=full_name,
+        password_hash=hash_password(password),
+        all_branches=True,
+    )
+    db.add(user)
+    db.flush()
+    db.add(UserRole(organisation_id=org.id, user_id=user.id, role_id=admin_role.id))
+    db.add(UserBranch(organisation_id=org.id, user_id=user.id, branch_id=branch.id, is_default=True))
+    db.flush()
+    return user
+
+
+def cmd_bootstrap(args: argparse.Namespace) -> int:
     with get_sessionmaker()() as db:
         if db.query(Organisation).filter_by(code=args.org_code).first():
             print(f"Organisation {args.org_code} already exists; nothing done.")
             return 1
         password = _ask_password()
-        sync_permissions(db)
-        org = Organisation(code=args.org_code, name=args.org_name)
-        db.add(org)
-        db.flush()
-        branch = Branch(organisation_id=org.id, code=args.branch_code, name=args.branch_name)
-        role = Role(
-            organisation_id=org.id, code="admin", name="Administrator", description="Every permission"
-        )
-        db.add_all([branch, role])
-        db.flush()
-        for perm in db.query(Permission).filter(Permission.is_active.is_(True)):
-            db.add(RolePermission(organisation_id=org.id, role_id=role.id, permission_id=perm.id))
-        user = AppUser(
-            organisation_id=org.id,
+        bootstrap(
+            db,
+            org_code=args.org_code,
+            org_name=args.org_name,
+            branch_code=args.branch_code,
+            branch_name=args.branch_name,
             username=args.username,
             full_name=args.full_name,
-            password_hash=hash_password(password),
-            all_branches=True,
+            password=password,
         )
-        db.add(user)
-        db.flush()
-        db.add(UserRole(organisation_id=org.id, user_id=user.id, role_id=role.id))
-        db.add(UserBranch(organisation_id=org.id, user_id=user.id, branch_id=branch.id, is_default=True))
         db.commit()
     print(
-        f"Created organisation {args.org_code}, branch {args.branch_code} and administrator {args.username} "
-        f"with {len(PERMISSIONS)} permissions."
+        f"Created organisation {args.org_code}, branch {args.branch_code}, the six seeded roles and "
+        f"administrator {args.username} (role admin)."
     )
     return 0
 

@@ -1,0 +1,698 @@
+"""Isolation and acceptance tests of CAP-01 (F-02-T06; REQ-ACC-004, REQ-ACC-005, REQ-ACC-006;
+AC-ACC-01 to AC-ACC-04; PRD req. 10 and 11; inv#2, inv#3, inv#8).
+
+End to end through the API. AC-ACC-04 is checked per F-02 admin route: the routes are read from the
+application's route table, and every one must have an isolation case in ``CASES`` below, so a new
+admin route without a case fails ``test_every_admin_route_has_an_isolation_case``.
+
+All names, codes and passwords are invented.
+"""
+
+import json
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Any
+from urllib.parse import quote
+
+import pytest
+from fastapi.routing import APIRoute, iter_route_contexts
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.devdata.synthetic import Synthetic, SyntheticWorld
+from app.main import create_app
+from app.modules.access.models import AppUser, Role, UserBranch
+from app.modules.audit.models import AuditLog
+from app.modules.org.models import Branch, Department, Organisation
+from tests.conftest import PASSWORD, sign_in
+
+API = "/api/v1/admin"
+AUTH = "/api/v1/auth"
+ADMIN_PREFIX = "/api/v1/admin"
+TEMP_PASSWORD = "Temp-start-7731"
+
+# Values stored only in the other organisation (ORGB): none may appear in any ORGA response.
+FOREIGN_HOLDER = "Zeta Licence Holder"
+FOREIGN_DISPLAY = "Zeta Display Studio"
+FOREIGN_HEADER = "Zeta header line"
+FOREIGN_BRANCH_DISPLAY = "Zeta Branch Display"
+FOREIGN_DEPARTMENT = "Zeta Foreign Suite"
+FOREIGN_ROLE = "Zeta Foreign Role"
+
+
+def _key() -> dict[str, str]:
+    return {"Idempotency-Key": uuid.uuid4().hex}
+
+
+def _department(db: Session, branch: Branch, code: str, name: str = "Invented Suite") -> Department:
+    dept = Department(organisation_id=branch.organisation_id, branch_id=branch.id, code=code, name=name)
+    db.add(dept)
+    db.flush()
+    return dept
+
+
+# --- The other organisation --------------------------------------------------------------------
+
+
+@dataclass
+class Foreign:
+    """ORGB and the rows of it the ORGA administrator tries to reach."""
+
+    world: SyntheticWorld
+    branch: Branch
+    department: Department
+    role: Role
+    user: AppUser
+    blocked_user: AppUser
+    markers: list[str] = field(default_factory=list)
+
+    @property
+    def organisation(self) -> Organisation:
+        return self.world.organisation
+
+    def ids(self, kind: str) -> set[int]:
+        if kind == "user":
+            return {u.id for u in self.world.users.values()}
+        if kind == "role":
+            return {r.id for r in self.world.roles.values()} | {self.role.id}
+        if kind == "branch":
+            return {b.id for b in self.world.branches}
+        raise ValueError(kind)
+
+
+@pytest.fixture
+def foreign(db: Session, other_world: SyntheticWorld) -> Foreign:
+    org = other_world.organisation
+    org.licence_holder = FOREIGN_HOLDER
+    org.licence_users_allowed = 1
+    org.display_name = FOREIGN_DISPLAY
+    org.bill_header_lines = FOREIGN_HEADER
+    branch = other_world.branches[0]
+    branch.display_name = FOREIGN_BRANCH_DISPLAY
+    department = _department(db, branch, "ZFS", FOREIGN_DEPARTMENT)
+    role = Synthetic(db, seed=41).role(org, "zeta_role", ["admin.users.view"])
+    role.name = FOREIGN_ROLE
+    blocked = other_world.users[f"desk_{branch.code}"]
+    blocked.is_blocked = True
+    db.flush()
+    users = list(other_world.users.values())
+    markers = [
+        FOREIGN_HOLDER,
+        FOREIGN_DISPLAY,
+        FOREIGN_HEADER,
+        FOREIGN_BRANCH_DISPLAY,
+        FOREIGN_DEPARTMENT,
+        FOREIGN_ROLE,
+        org.name,
+        branch.name,
+        *(u.username for u in users),
+        *(u.full_name for u in users),
+        *(u.mobile for u in users if u.mobile),
+    ]
+    return Foreign(other_world, branch, department, role, other_world.users["admin"], blocked, markers)
+
+
+def _assert_no_foreign_text(r: Any, foreign: Foreign) -> None:
+    text = r.text
+    leaked = [m for m in foreign.markers if m and m in text]
+    assert not leaked, f"{r.request.method} {r.request.url}: other organisation's data returned: {leaked}"
+
+
+def _snapshot(db: Session, record: Any) -> dict[str, Any]:
+    db.refresh(record)
+    return {c.key: getattr(record, c.key) for c in record.__mapper__.column_attrs}
+
+
+# --- AC5: the F-02 admin routes and their isolation cases ---------------------------------------
+
+
+@dataclass
+class Ctx:
+    client: TestClient
+    headers: dict[str, str]
+    db: Session
+    world: SyntheticWorld
+    foreign: Foreign
+
+    def call(self, method: str, url: str, body: Any = None) -> Any:
+        r = self.client.request(method, url, headers={**self.headers, **_key()}, json=body)
+        _assert_no_foreign_text(r, self.foreign)
+        return r
+
+    def not_found(self, method: str, url: str, body: Any = None) -> Any:
+        r = self.call(method, url, body)
+        assert r.status_code == 404, (method, url, r.status_code, r.text)
+        return r
+
+    def ok(self, method: str, url: str, body: Any = None, status: int = 200) -> Any:
+        r = self.call(method, url, body)
+        assert r.status_code == status, (method, url, r.status_code, r.text)
+        return r
+
+
+def _unchanged(ctx: Ctx, record: Any, action: Callable[[], Any]) -> None:
+    before = _snapshot(ctx.db, record)
+    action()
+    assert _snapshot(ctx.db, record) == before
+
+
+# Branches, departments, licence and branding (org/routes.py).
+
+
+def _list_branches(ctx: Ctx) -> None:
+    ids = {b["id"] for b in ctx.ok("GET", f"{API}/branches").json()}
+    assert ids == {b.id for b in ctx.world.branches}
+    assert not ids & ctx.foreign.ids("branch")
+
+
+def _branch_options(ctx: Ctx) -> None:
+    ctx.ok("GET", f"{API}/branches/options")
+
+
+def _create_branch(ctx: Ctx) -> None:
+    # The other organisation's branch code is free in this one: the new branch is ours alone.
+    _unchanged(
+        ctx,
+        ctx.foreign.branch,
+        lambda: ctx.ok(
+            "POST", f"{API}/branches", {"code": ctx.foreign.branch.code, "name": "Own Annex"}, 201
+        ),
+    )
+    made = ctx.db.scalar(select(Branch).where(Branch.name == "Own Annex"))
+    assert made is not None and made.organisation_id == ctx.world.organisation.id
+
+
+def _get_branch(ctx: Ctx) -> None:
+    ctx.not_found("GET", f"{API}/branches/{ctx.foreign.branch.id}")
+
+
+def _update_branch(ctx: Ctx) -> None:
+    _unchanged(
+        ctx,
+        ctx.foreign.branch,
+        lambda: ctx.not_found(
+            "PATCH",
+            f"{API}/branches/{ctx.foreign.branch.id}",
+            {"version": 1, "name": "Taken Over", "is_active": False},
+        ),
+    )
+
+
+def _list_departments(ctx: Ctx) -> None:
+    ctx.not_found("GET", f"{API}/branches/{ctx.foreign.branch.id}/departments")
+    own = ctx.ok("GET", f"{API}/branches/{ctx.world.branches[0].id}/departments").json()
+    assert ctx.foreign.department.id not in {d["id"] for d in own}
+
+
+def _create_department(ctx: Ctx) -> None:
+    ctx.not_found(
+        "POST", f"{API}/branches/{ctx.foreign.branch.id}/departments", {"code": "X1", "name": "Intruder"}
+    )
+    assert ctx.db.scalar(select(Department).where(Department.code == "X1")) is None
+
+
+def _update_department(ctx: Ctx) -> None:
+    _unchanged(
+        ctx,
+        ctx.foreign.department,
+        lambda: ctx.not_found(
+            "PATCH",
+            f"{API}/departments/{ctx.foreign.department.id}",
+            {"version": 1, "name": "Taken Over", "is_active": False},
+        ),
+    )
+
+
+def _licence_status(ctx: Ctx) -> None:
+    status = ctx.ok("GET", f"{API}/licence-status").json()
+    assert status["licence_holder"] is None and status["users_allowed"] is None
+    assert status["branches_active"] == len(ctx.world.branches)
+
+
+def _get_licence(ctx: Ctx) -> None:
+    assert ctx.ok("GET", f"{API}/organisation/licence").json()["licence_holder"] is None
+
+
+def _save_licence(ctx: Ctx) -> None:
+    _unchanged(
+        ctx,
+        ctx.foreign.organisation,
+        lambda: ctx.ok(
+            "PUT",
+            f"{API}/organisation/licence",
+            {"version": _org_version(ctx), "licence_holder": "Own Holder"},
+        ),
+    )
+    ctx.db.refresh(ctx.world.organisation)
+    assert ctx.world.organisation.licence_holder == "Own Holder"
+
+
+def _org_version(ctx: Ctx) -> int:
+    ctx.db.refresh(ctx.world.organisation)
+    return ctx.world.organisation.version
+
+
+def _get_org_branding(ctx: Ctx) -> None:
+    assert ctx.ok("GET", f"{API}/organisation/branding").json()["display_name"] is None
+
+
+def _save_org_branding(ctx: Ctx) -> None:
+    _unchanged(
+        ctx,
+        ctx.foreign.organisation,
+        lambda: ctx.ok(
+            "PUT",
+            f"{API}/organisation/branding",
+            {"version": _org_version(ctx), "display_name": "Own Studio"},
+        ),
+    )
+    ctx.db.refresh(ctx.world.organisation)
+    assert ctx.world.organisation.display_name == "Own Studio"
+
+
+def _get_branch_branding(ctx: Ctx) -> None:
+    ctx.not_found("GET", f"{API}/branches/{ctx.foreign.branch.id}/branding")
+
+
+def _save_branch_branding(ctx: Ctx) -> None:
+    _unchanged(
+        ctx,
+        ctx.foreign.branch,
+        lambda: ctx.not_found(
+            "PUT",
+            f"{API}/branches/{ctx.foreign.branch.id}/branding",
+            {"version": 1, "display_name": "Taken Over"},
+        ),
+    )
+
+
+# Users, roles and the permission matrix (access/routes.py).
+
+
+def _list_users(ctx: Ctx) -> None:
+    ids = {u["id"] for u in ctx.ok("GET", f"{API}/users").json()}
+    assert ids >= {u.id for u in ctx.world.users.values()}
+    assert not ids & ctx.foreign.ids("user")
+    for q in (ctx.foreign.user.username, ctx.foreign.user.full_name):
+        assert ctx.ok("GET", f"{API}/users?q={quote(q)}").json() == []
+    assert not {u["id"] for u in ctx.ok("GET", f"{API}/users?blocked=true").json()} & ctx.foreign.ids("user")
+    assert ctx.ok("GET", f"{API}/users?role_id={ctx.foreign.role.id}").json() == []
+
+
+def _create_user(ctx: Ctx) -> None:
+    world, foreign = ctx.world, ctx.foreign
+    base = {
+        "username": "orga.isolated",
+        "full_name": "Isolated Invented",
+        "mobile": "9000099001",
+        "role_ids": [world.roles["reception"].id],
+        "branch_ids": [world.branches[0].id],
+        "department_ids": [],
+    }
+    for change in (
+        {"role_ids": [foreign.role.id]},
+        {"branch_ids": [foreign.branch.id], "default_branch_id": foreign.branch.id},
+        {"department_ids": [foreign.department.id]},
+    ):
+        ctx.not_found("POST", f"{API}/users", {**base, **change})
+    assert ctx.db.scalar(select(AppUser).where(AppUser.username == "orga.isolated")) is None
+
+
+def _get_user(ctx: Ctx) -> None:
+    for user in ctx.foreign.world.users.values():
+        ctx.not_found("GET", f"{API}/users/{user.id}")
+
+
+def _update_user(ctx: Ctx) -> None:
+    _unchanged(
+        ctx,
+        ctx.foreign.user,
+        lambda: ctx.not_found(
+            "PATCH", f"{API}/users/{ctx.foreign.user.id}", {"version": 1, "full_name": "Taken Over"}
+        ),
+    )
+    # An own user cannot be linked to the other organisation's roles, branches or departments.
+    desk = ctx.world.users[f"desk_{ctx.world.branches[0].code}"]
+    for change in (
+        {"role_ids": [ctx.foreign.role.id]},
+        {"branch_ids": [ctx.foreign.branch.id]},
+        {"department_ids": [ctx.foreign.department.id]},
+    ):
+        ctx.not_found("PATCH", f"{API}/users/{desk.id}", {"version": desk.version, **change})
+    links = ctx.db.scalars(select(UserBranch.branch_id).where(UserBranch.user_id == desk.id)).all()
+    assert ctx.foreign.branch.id not in links
+
+
+def _block_user(ctx: Ctx) -> None:
+    _unchanged(
+        ctx, ctx.foreign.user, lambda: ctx.not_found("POST", f"{API}/users/{ctx.foreign.user.id}/block")
+    )
+
+
+def _unblock_user(ctx: Ctx) -> None:
+    blocked = ctx.foreign.blocked_user
+    _unchanged(ctx, blocked, lambda: ctx.not_found("POST", f"{API}/users/{blocked.id}/unblock"))
+    assert blocked.is_blocked is True
+
+
+def _reset_password(ctx: Ctx) -> None:
+    _unchanged(
+        ctx,
+        ctx.foreign.user,
+        lambda: ctx.not_found(
+            "POST", f"{API}/users/{ctx.foreign.user.id}/reset-password", {"temporary_password": TEMP_PASSWORD}
+        ),
+    )
+
+
+def _list_roles(ctx: Ctx) -> None:
+    ids = {r["id"] for r in ctx.ok("GET", f"{API}/roles").json()}
+    assert ids == {r.id for r in ctx.world.roles.values()}
+    assert not ids & ctx.foreign.ids("role")
+
+
+def _list_permissions(ctx: Ctx) -> None:
+    ctx.ok("GET", f"{API}/permissions")  # the code catalogue only: nothing organisation-owned
+
+
+def _create_role(ctx: Ctx) -> None:
+    # The other organisation's role code is free in this one: the new role is ours alone.
+    _unchanged(
+        ctx,
+        ctx.foreign.role,
+        lambda: ctx.ok("POST", f"{API}/roles", {"code": ctx.foreign.role.code, "name": "Own Role"}, 201),
+    )
+    made = ctx.db.scalars(select(Role).where(Role.code == ctx.foreign.role.code)).all()
+    assert {r.organisation_id for r in made} == {ctx.world.organisation.id, ctx.foreign.organisation.id}
+
+
+def _save_matrix(ctx: Ctx) -> None:
+    foreign_role = ctx.foreign.role
+    entry = {"role_id": foreign_role.id, "version": foreign_role.version, "permission_codes": []}
+    _unchanged(ctx, foreign_role, lambda: ctx.not_found("PUT", f"{API}/roles/matrix", [entry]))
+    seeded = ctx.foreign.world.roles["admin"]
+    entry = {"role_id": seeded.id, "version": seeded.version, "permission_codes": []}
+    _unchanged(ctx, seeded, lambda: ctx.not_found("PUT", f"{API}/roles/matrix", [entry]))
+
+
+def _update_role(ctx: Ctx) -> None:
+    for role in (ctx.foreign.role, ctx.foreign.world.roles["admin"]):
+        _unchanged(
+            ctx,
+            role,
+            lambda role=role: ctx.not_found(
+                "PATCH", f"{API}/roles/{role.id}", {"version": 1, "name": "Taken Over", "is_active": False}
+            ),
+        )
+
+
+CASES: dict[tuple[str, str], Callable[[Ctx], None]] = {
+    ("GET", "/api/v1/admin/branches"): _list_branches,
+    ("GET", "/api/v1/admin/branches/options"): _branch_options,
+    ("POST", "/api/v1/admin/branches"): _create_branch,
+    ("GET", "/api/v1/admin/branches/{branch_id}"): _get_branch,
+    ("PATCH", "/api/v1/admin/branches/{branch_id}"): _update_branch,
+    ("GET", "/api/v1/admin/branches/{branch_id}/departments"): _list_departments,
+    ("POST", "/api/v1/admin/branches/{branch_id}/departments"): _create_department,
+    ("PATCH", "/api/v1/admin/departments/{department_id}"): _update_department,
+    ("GET", "/api/v1/admin/licence-status"): _licence_status,
+    ("GET", "/api/v1/admin/organisation/licence"): _get_licence,
+    ("PUT", "/api/v1/admin/organisation/licence"): _save_licence,
+    ("GET", "/api/v1/admin/organisation/branding"): _get_org_branding,
+    ("PUT", "/api/v1/admin/organisation/branding"): _save_org_branding,
+    ("GET", "/api/v1/admin/branches/{branch_id}/branding"): _get_branch_branding,
+    ("PUT", "/api/v1/admin/branches/{branch_id}/branding"): _save_branch_branding,
+    ("GET", "/api/v1/admin/users"): _list_users,
+    ("POST", "/api/v1/admin/users"): _create_user,
+    ("GET", "/api/v1/admin/users/{user_id}"): _get_user,
+    ("PATCH", "/api/v1/admin/users/{user_id}"): _update_user,
+    ("POST", "/api/v1/admin/users/{user_id}/block"): _block_user,
+    ("POST", "/api/v1/admin/users/{user_id}/unblock"): _unblock_user,
+    ("POST", "/api/v1/admin/users/{user_id}/reset-password"): _reset_password,
+    ("GET", "/api/v1/admin/roles"): _list_roles,
+    ("GET", "/api/v1/admin/permissions"): _list_permissions,
+    ("POST", "/api/v1/admin/roles"): _create_role,
+    ("PUT", "/api/v1/admin/roles/matrix"): _save_matrix,
+    ("PATCH", "/api/v1/admin/roles/{role_id}"): _update_role,
+}
+
+
+def _admin_routes() -> set[tuple[str, str]]:
+    """(method, full path) of every F-02 admin route, read from the application's route table."""
+    found: set[tuple[str, str]] = set()
+    for ctx in iter_route_contexts(create_app().routes):
+        route = ctx.original_route
+        if isinstance(route, APIRoute) and ctx.path.startswith(ADMIN_PREFIX):
+            found.update((method, ctx.path) for method in route.methods)
+    return found
+
+
+def test_every_admin_route_has_an_isolation_case():
+    routes = _admin_routes()
+    assert len(routes) > 20, "route discovery found too few admin routes"
+    missing = sorted(routes - set(CASES))
+    stale = sorted(set(CASES) - routes)
+    assert not missing, f"Admin routes without an isolation case in CASES: {missing}"
+    assert not stale, f"Isolation cases for routes that no longer exist: {stale}"
+
+
+@pytest.mark.parametrize("route", sorted(CASES), ids=lambda r: f"{r[0]} {r[1]}")
+def test_ac_acc_04_admin_route_keeps_to_the_organisation(route, client, world, foreign, db):
+    """AC-ACC-04: nothing of another organisation is returned; its ids answer 404 and stay unchanged."""
+    headers = sign_in(client, world.users["admin"].username)  # every permission, every branch
+    CASES[route](Ctx(client, headers, db, world, foreign))
+
+
+def test_ac_acc_04_me_and_sign_in_carry_only_the_own_organisation(client, world, foreign):
+    r = client.post(f"{AUTH}/login", json={"login": world.users["admin"].username, "password": PASSWORD})
+    assert r.status_code == 200
+    _assert_no_foreign_text(r, foreign)
+    headers = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    me = client.get(f"{AUTH}/me", headers=headers)
+    assert me.status_code == 200
+    _assert_no_foreign_text(me, foreign)
+    # The other organisation's branch cannot be chosen as the active branch.
+    r = client.get(f"{AUTH}/me", headers={**headers, "X-Branch-Id": str(foreign.branch.id)})
+    assert r.status_code == 403 and r.json()["error"]["code"] == "branch_forbidden"
+
+
+# --- AC1 (AC-ACC-01): a receptionist of one branch ----------------------------------------------
+
+
+@pytest.fixture
+def receptionist(db: Session, world: SyntheticWorld) -> AppUser:
+    """A receptionist of the first branch only. Besides the seeded Receptionist role they hold an
+    extra role with the admin view and manage codes: the strongest case, where only the branch
+    assignment keeps the other branch's records out of reach."""
+    held = world.branches[0]
+    gen = Synthetic(db, seed=43)
+    extra = gen.role(
+        world.organisation,
+        "desk_admin_rights",
+        ["admin.branches.view", "admin.branches.manage", "admin.users.view", "admin.users.manage"],
+    )
+    return gen.user(
+        world.organisation,
+        "orga.reception",
+        PASSWORD,
+        roles=[world.roles["reception"], extra],
+        branches=[held],
+    )
+
+
+def test_ac_acc_01_receptionist_gets_404_for_another_branchs_records(client, world, db, receptionist):
+    held, other = world.branches
+    own_dept = _department(db, held, "OWN", "Own Suite")
+    other_dept = _department(db, other, "OTH", "Other Suite")
+    other_desk = world.users[f"desk_{other.code}"]
+    own_desk = world.users[f"desk_{held.code}"]
+    headers = sign_in(client, receptionist.username)
+
+    # Their own branch answers.
+    assert client.get(f"{API}/branches/{held.id}", headers=headers).status_code == 200
+    depts = client.get(f"{API}/branches/{held.id}/departments", headers=headers).json()
+    assert {d["id"] for d in depts} == {own_dept.id}
+    assert client.get(f"{API}/users/{own_desk.id}", headers=headers).status_code == 200
+
+    # Another branch's department and user-branch records, typed by id: 404, never 403.
+    for method, url, body in (
+        ("get", f"{API}/branches/{other.id}", None),
+        ("get", f"{API}/branches/{other.id}/departments", None),
+        ("patch", f"{API}/departments/{other_dept.id}", {"version": 1, "name": "Changed"}),
+        ("patch", f"{API}/branches/{other.id}", {"version": 1, "name": "Changed"}),
+        ("post", f"{API}/branches/{other.id}/departments", {"code": "X3", "name": "Intruder"}),
+        ("get", f"{API}/users/{other_desk.id}", None),
+        ("patch", f"{API}/users/{other_desk.id}", {"version": 1, "full_name": "Changed"}),
+        ("post", f"{API}/users/{other_desk.id}/block", None),
+        ("post", f"{API}/users/{other_desk.id}/reset-password", {"temporary_password": TEMP_PASSWORD}),
+        ("patch", f"{API}/users/{own_desk.id}", {"version": own_desk.version, "branch_ids": [other.id]}),
+        (
+            "patch",
+            f"{API}/users/{own_desk.id}",
+            {"version": own_desk.version, "department_ids": [other_dept.id]},
+        ),
+    ):
+        r = client.request(method, url, headers={**headers, **_key()}, json=body)
+        assert r.status_code == 404, (method, url, r.status_code, r.text)
+        assert "Other Suite" not in r.text and other_desk.full_name not in r.text
+
+    # Lists hold only their branch.
+    assert {b["id"] for b in client.get(f"{API}/branches", headers=headers).json()} == {held.id}
+    listed = {u["id"] for u in client.get(f"{API}/users", headers=headers).json()}
+    assert own_desk.id in listed and other_desk.id not in listed
+    assert world.users["admin"].id not in listed  # holds every branch, so more than theirs
+
+    # The branch header of an unassigned branch is refused, whatever the route.
+    for url in (f"{AUTH}/me", f"{API}/branches", f"{API}/users"):
+        r = client.get(url, headers={**headers, "X-Branch-Id": str(other.id)})
+        assert r.status_code == 403 and r.json()["error"]["code"] == "branch_forbidden", url
+    assert client.get(f"{AUTH}/me", headers={**headers, "X-Branch-Id": str(held.id)}).status_code == 200
+
+    db.refresh(other_dept)
+    db.refresh(other_desk)
+    assert other_dept.name == "Other Suite" and other_desk.full_name != "Changed"
+
+
+# --- Branch-limited visibility of users without an active branch (T2 review, finding F2) --------
+
+
+@pytest.fixture
+def branch_admin(db: Session, world: SyntheticWorld) -> AppUser:
+    gen = Synthetic(db, seed=44)
+    role = gen.role(world.organisation, "branch_user_admin", ["admin.users.view", "admin.users.manage"])
+    return gen.user(
+        world.organisation, "orga.branchadmin", PASSWORD, roles=[role], branches=[world.branches[0]]
+    )
+
+
+def _stranded_users(db: Session, world: SyntheticWorld) -> list[AppUser]:
+    """Two users outside every branch-limited administrator's reach: one whose only branch was
+    deactivated, one with no branch link at all."""
+    held, other = world.branches
+    gen = Synthetic(db, seed=45)
+    role = world.roles["reception"]
+    in_closed = gen.user(world.organisation, "orga.closedbranch", PASSWORD, roles=[role], branches=[other])
+    unlinked = gen.user(world.organisation, "orga.nobranch", PASSWORD, roles=[role], branches=[])
+    other.is_active = False
+    db.flush()
+    return [in_closed, unlinked]
+
+
+def test_branch_limited_admin_does_not_see_users_without_one_of_their_branches(
+    client, world, db, branch_admin
+):
+    """PRD req. 10 / inv#2: a branch-limited administrator sees only users of their own branches.
+    A user with no active link to an active branch belongs to none of them, so only an
+    all-branches administrator sees and manages them."""
+    stranded = _stranded_users(db, world)
+    headers = sign_in(client, branch_admin.username)
+
+    listed = {u["id"] for u in client.get(f"{API}/users", headers=headers).json()}
+    own_desk = world.users[f"desk_{world.branches[0].code}"]
+    assert own_desk.id in listed
+    for user in stranded:
+        assert user.id not in listed, user.username
+        for method, url, body in (
+            ("get", f"{API}/users/{user.id}", None),
+            ("patch", f"{API}/users/{user.id}", {"version": 1, "full_name": "Changed"}),
+            ("post", f"{API}/users/{user.id}/block", None),
+            ("post", f"{API}/users/{user.id}/reset-password", {"temporary_password": TEMP_PASSWORD}),
+        ):
+            r = client.request(method, url, headers=headers, json=body)
+            assert r.status_code == 404, (user.username, method, url, r.status_code)
+
+    admin = sign_in(client, world.users["admin"].username)
+    listed = {u["id"] for u in client.get(f"{API}/users", headers=admin).json()}
+    assert {u.id for u in stranded} <= listed
+    for user in stranded:
+        assert client.get(f"{API}/users/{user.id}", headers=admin).status_code == 200
+
+
+# --- AC2 (AC-ACC-02): a blocked user ------------------------------------------------------------
+
+
+def test_ac_acc_02_blocked_user_cannot_sign_in_and_their_records_keep_their_name(
+    client, world, db, receptionist
+):
+    admin = sign_in(client, world.users["admin"].username)
+    headers = sign_in(client, receptionist.username)
+    made = client.post(
+        f"{API}/branches/{world.branches[0].id}/departments",
+        headers={**headers, **_key()},
+        json={"code": "BLK", "name": "Made Before Block"},
+    )
+    assert made.status_code == 201, made.text
+    name = receptionist.full_name
+
+    r = client.post(f"{API}/users/{receptionist.id}/block", headers=admin)
+    assert r.status_code == 200 and r.json()["is_blocked"] is True
+
+    refused = client.post(f"{AUTH}/login", json={"login": receptionist.username, "password": PASSWORD})
+    assert refused.status_code == 401 and refused.json()["error"]["code"] == "account_disabled"
+    assert client.get(f"{AUTH}/me", headers=headers).status_code == 401  # the held session stops too
+
+    # The user is kept and shown with their name, blocked.
+    shown = client.get(f"{API}/users/{receptionist.id}", headers=admin).json()
+    assert shown["full_name"] == name and shown["is_blocked"] is True
+    blocked = {u["id"]: u for u in client.get(f"{API}/users?blocked=true", headers=admin).json()}
+    assert blocked[receptionist.id]["full_name"] == name
+
+    # The record and the audit row they created still point at them, so they show their name.
+    dept = db.get(Department, made.json()["id"])
+    assert db.get(AppUser, dept.created_by).full_name == name
+    audit = db.scalar(
+        select(AuditLog).where(
+            AuditLog.table_name == "department",
+            AuditLog.record_id == str(dept.id),
+            AuditLog.action == "insert",
+        )
+    )
+    assert audit is not None and db.get(AppUser, audit.user_id).full_name == name
+    listed = client.get(f"{API}/branches/{world.branches[0].id}/departments", headers=admin).json()
+    assert "Made Before Block" in {d["name"] for d in listed}
+
+
+# --- AC3 (AC-ACC-03): a permission change applies at the next request ---------------------------
+
+
+def _role(client: TestClient, headers: dict[str, str], role_id: int) -> dict[str, Any]:
+    return next(r for r in client.get(f"{API}/roles", headers=headers).json() if r["id"] == role_id)
+
+
+def test_ac_acc_03_role_permission_change_applies_at_the_next_request(client, world, db):
+    gen = Synthetic(db, seed=46)
+    reception = world.roles["reception"]
+    user = gen.user(
+        world.organisation, "orga.frontdesk", PASSWORD, roles=[reception], branches=world.branches
+    )
+    admin = sign_in(client, world.users["admin"].username)
+    headers = sign_in(client, user.username)  # one sign-in for the whole test
+    assert client.get(f"{API}/branches", headers=headers).status_code == 403
+
+    def save(codes: list[str]) -> None:
+        role = _role(client, admin, reception.id)
+        entry = {"role_id": role["id"], "version": role["version"], "permission_codes": sorted(codes)}
+        r = client.put(f"{API}/roles/matrix", headers=admin, json=[entry])
+        assert r.status_code == 200, r.text
+
+    start = _role(client, admin, reception.id)["permission_codes"]
+    save([*start, "admin.branches.view"])
+    assert client.get(f"{API}/branches", headers=headers).status_code == 200  # same token
+    save(start)
+    r = client.get(f"{API}/branches", headers=headers)
+    assert r.status_code == 403 and r.json()["error"]["code"] == "forbidden"
+
+    # A change of the user's roles applies the same way.
+    viewer = gen.role(world.organisation, "branch_viewer", ["admin.branches.view"])
+    shown = client.get(f"{API}/users/{user.id}", headers=admin).json()
+    r = client.patch(
+        f"{API}/users/{user.id}",
+        headers=admin,
+        json={"version": shown["version"], "role_ids": [reception.id, viewer.id]},
+    )
+    assert r.status_code == 200, r.text
+    assert client.get(f"{API}/branches", headers=headers).status_code == 200
+    me = client.get(f"{AUTH}/me", headers=headers).json()
+    assert "admin.branches.view" in json.dumps(me)

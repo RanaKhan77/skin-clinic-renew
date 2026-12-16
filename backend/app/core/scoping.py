@@ -12,9 +12,7 @@ from app.core.errors import NotFound
 from app.core.request_context import Actor
 
 
-def scoped[T: tuple[Any, ...]](
-    query: Select[T], model: Any, actor: Actor, *, branch_id: int | None = None
-) -> Select[T]:
+def scoped[*Ts](query: Select[*Ts], model: Any, actor: Actor, *, branch_id: int | None = None) -> Select[*Ts]:
     """Limit a query to the actor's organisation and, for branch-owned tables, to their branches.
 
     ``branch_id`` narrows to one branch (normally the active branch); it must be one the actor holds.

@@ -13,7 +13,16 @@ the same thing. One entry per line, `**Term**: definition.`
 - **Active branch**: the branch a signed-in user is working in now, chosen at sign-in or from the top bar.
 - **Actor**: the signed-in user (or the system) on whose behalf a request runs; carries organisation, branches and permissions.
 - **Permission**: a code such as `files.view` that allows one kind of action; declared in `core/permissions.py`.
-- **Role**: a named set of permissions given to users, for example Administrator or Front desk.
+- **Role**: a named set of permissions given to users. Six are seeded per organisation: Organisation admin, Manager / Owner, Receptionist, Doctor, Junior doctor / procedure staff, Pharmacist. A user holds the union of their roles' permissions.
+- **Permission matrix**: the Users & roles editor with one column per role and the permissions grouped by module; saved together, with versions.
+- **Last-administrator guard**: the server rule that refuses any change leaving an organisation without an active, unblocked user who can manage users and roles.
+- **Department**: a part of a branch (code unique in the branch); users can be given departments of their branches.
+- **Outside location**: a branch of kind `outside_location`, where a doctor consults away from the clinic; allowed only while the setting `locations.outside_enabled` is on.
+- **All branches**: a user flag giving every branch of the organisation, present and future, instead of a list.
+- **Blocked user**: a user who cannot sign in and whose sessions stop; their past records keep their name. Users are never deleted.
+- **Temporary password**: a password an administrator sets for a user, who must change it at the next sign-in before doing anything else.
+- **Licence warning**: the note on the admin screens when active users or branches exceed the licence; nothing is blocked.
+- **Branding**: an organisation's display name, logo, accent colour and bill header lines; a branch may override each.
 - **Scoped query**: a database query limited to the actor's organisation and branches by `core/scoping.py`.
 - **Deactivate**: clear `is_active` instead of deleting a record; the record stays for history and audit.
 - **Audit log**: the record of every create, change, cancel and sign-in, with user, time, branch, record and before and after values.
@@ -25,7 +34,7 @@ the same thing. One entry per line, `**Term**: definition.`
 - **Synthetic data**: invented organisations, users, patients and bills used for development and tests; never real data.
 - **App shell**: the signed-in frame of the screens: side menu filtered by permission, top bar with branch and sign-out.
 - **Prototype**: the approved screen design `Renew-Prototype.html` (approved 10 Dec 2026) that screens follow.
-- **Desktop, tablet, mobile**: screen widths of 1280 px and wider, 768 to 1279 px, and below 768 px.
+- **Desktop, tablet, mobile**: screen widths of 1280 px and wider, 768 to 1279 px, and below 768 px. Browser tests run at desktop during development; tablet in one later pass; mobile web testing is paused (a separate mobile app is planned).
 - **Backup set**: one dated folder made by the `backup` command: the database dump, a copy of the stored files and a manifest; 14 sets are kept by default.
 - **Manifest**: the `manifest.json` of a backup set, stating what it holds (row count per table, Alembic revision, every file's size and checksum), all taken from the same moment as the dump.
 - **Restore check**: restoring the latest backup set into a scratch database and folder and comparing them with its manifest; pass or fail, recorded in the set.
