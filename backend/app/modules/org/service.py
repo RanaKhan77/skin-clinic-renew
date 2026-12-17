@@ -6,6 +6,7 @@
 - Edits carry the ``version`` the screen loaded (inv#11); audit rows are written by the session
   hook (inv#6).
 - ``outside_location`` is accepted only while the setting ``locations.outside_enabled`` is on.
+- A branch's state is a state master of the organisation (F-04-T2).
 - Licence details and the over-limit status, organisation branding and branch overrides
   (F-02-T04): only the actor's own organisation is read or changed.
 """
@@ -23,6 +24,8 @@ from app.core.scoping import ensure_visible, scoped
 from app.core.versioning import check_version
 from app.modules.access.models import AppUser
 from app.modules.files.models import StoredFile
+from app.modules.masters.billing import ensure_bill_series_for_branch
+from app.modules.masters.models.pharmacy import State
 from app.modules.org.models import BRANCH_KINDS, Branch, Department, Organisation
 from app.modules.org.schemas import (
     BranchCreate,
@@ -55,6 +58,26 @@ def _check_kind(db: Session, actor: Actor, kind: str, current: str | None = None
             code="outside_locations_disabled",
             status_code=422,
             field="kind",
+        )
+
+
+def _check_state(db: Session, actor: Actor, state_id: int | None, current: int | None = None) -> None:
+    """The branch's state must be a state of the organisation (another organisation's is answered
+    like a missing one, inv#2); a new choice must be active, while a branch keeps the state it has
+    (F-04-T2)."""
+    if state_id is None:
+        return
+    state = db.get(State, state_id)
+    if state is None or state.organisation_id != actor.organisation_id:
+        raise AppError(
+            "This state was not found.", code="unknown_reference", status_code=422, field="state_id"
+        )
+    if state_id != current and not state.is_active:
+        raise AppError(
+            "This state is no longer offered. Choose another one.",
+            code="inactive_reference",
+            status_code=422,
+            field="state_id",
         )
 
 
@@ -100,11 +123,14 @@ def _branch_code_taken(db: Session, actor: Actor, code: str, exclude_id: int | N
 
 def create_branch(db: Session, actor: Actor, data: BranchCreate) -> Branch:
     _check_kind(db, actor, data.kind)
+    _check_state(db, actor, data.state_id)
     if _branch_code_taken(db, actor, data.code):
         raise _duplicate_code()
     branch = Branch(organisation_id=actor.organisation_id, is_active=True, **data.model_dump())
     db.add(branch)
     db.flush()
+    # Every active bill category's series on the new branch (F-04, tech spec #25 decision 5).
+    ensure_bill_series_for_branch(db, branch.organisation_id, branch.id)
     db.refresh(branch)
     return branch
 
@@ -115,10 +141,16 @@ def update_branch(db: Session, actor: Actor, branch_id: int, data: BranchUpdate)
     changes = data.model_dump(exclude_unset=True, exclude={"version"})
     if "kind" in changes:
         _check_kind(db, actor, changes["kind"], current=branch.kind)
+    if "state_id" in changes:
+        _check_state(db, actor, changes["state_id"], current=branch.state_id)
     if "code" in changes and _branch_code_taken(db, actor, changes["code"], exclude_id=branch.id):
         raise _duplicate_code()
+    reactivated = changes.get("is_active") is True and not branch.is_active
     _apply(branch, changes)
     db.flush()
+    if reactivated:
+        # Bill categories added while it was inactive get their series too (F-04, decision 5).
+        ensure_bill_series_for_branch(db, branch.organisation_id, branch.id)
     return branch
 
 

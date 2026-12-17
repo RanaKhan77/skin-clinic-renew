@@ -48,8 +48,10 @@ class AppUser(CoreColumns, OrgScoped, LegacyTrace, Base):
         Boolean, server_default="false", nullable=False, info={"source": "tbl_Login.employeestatus"}
     )
     employee_code: Mapped[str | None] = mapped_column(String(CODE_LEN), info={"source": "tbl_Login.empid"})
-    # STUB(F-04): foreign key to the doctor master when it is built.
-    doctor_id: Mapped[int | None] = mapped_column(BigInteger, info={"source": "tbl_Login.docid"})
+    # The doctor this user is (F-04-T3): one user per doctor, set from the doctor form.
+    doctor_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("doctor.id", ondelete="RESTRICT"), info={"source": "tbl_Login.docid"}
+    )
     photo_file_id: Mapped[int | None] = mapped_column(
         BigInteger, ForeignKey("stored_file.id", ondelete="RESTRICT"), info={"source": "tbl_Login.photopath"}
     )
@@ -63,6 +65,7 @@ class AppUser(CoreColumns, OrgScoped, LegacyTrace, Base):
     __table_args__ = (
         Index("uq_app_user_username", func.lower(username), unique=True),
         Index("uq_app_user_mobile", "mobile", unique=True, postgresql_where=mobile.isnot(None)),
+        Index("uq_app_user_doctor_id", "doctor_id", unique=True, postgresql_where=doctor_id.isnot(None)),
         legacy_index("app_user"),
     )
 

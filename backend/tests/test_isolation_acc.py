@@ -596,6 +596,410 @@ def _print_header(ctx: Ctx) -> None:
     assert body["branch_id"] == own.id
 
 
+# Masters (masters/routes.py, F-04-T1). Each case runs against a simple list, a rich master and a
+# pharmacy master, and (F-04-T2) every clinical and pharmacy master, supplier and geography list;
+# the other organisation's rows are made through its own administrator.
+
+MASTERS = f"{API}/masters"
+MASTER_SAMPLES = {
+    "payment-modes": {"name": "Zeta Pay Mode", "code": "ZPM"},
+    "tax-rates": {"name": "Zeta Tax Rate", "cgst_pct": "9", "sgst_pct": "9"},
+    "purchase-types": {"name": "Zeta Purchase Type"},
+    # F-04-T2: the clinical and pharmacy masters, suppliers and geography.
+    "diagnosis-keywords": {"name": "Zeta Keyword"},
+    "document-types": {"name": "Zeta Document Type", "applies_to": "Zeta Applies"},
+    "investigation-categories": {"name": "Zeta Lab Group"},
+    "investigations": {"name": "Zeta Investigation", "rate": "10.00"},
+    "clinical-fields": {"label": "Zeta Vital", "field_type": "number"},
+    "item-categories": {"name": "Zeta Item Category", "code": "ZIC"},
+    "item-brands": {"name": "Zeta Brand"},
+    "units": {"name": "Zeta Unit"},
+    "shelves": {"name": "Zeta Shelf"},
+    "generic-names": {"name": "Zeta Generic"},
+    "countries": {"name": "Zeta Country"},
+    "states": {"name": "Zeta State", "gst_state_code": "93"},
+    "places": {"name": "Zeta Place"},
+    "cities": {"name": "Zeta City"},
+    "medicines": {"name": "Zeta Medicine", "item_code": "ZMED-1"},
+    "suppliers": {"name": "Zeta Supplier", "code": "ZSUP"},
+    # F-04-T3: doctors, treatment categories and treatments.
+    "doctors": {"name": "Zeta Doctor", "consultation_fee": "500.00"},
+    "treatment-categories": {"name": "Zeta Treatment Category", "default_sessions": 3},
+    "treatments": {"name": "Zeta Treatment", "clinical_type": "cosmetic", "code": "ZTRT"},
+}
+
+
+def _marker(body: dict[str, Any]) -> str:
+    """The display text of a sample (a clinical field has a label instead of a name)."""
+    return str(body.get("name") or body["label"])
+
+
+def _foreign_masters(ctx: Ctx) -> dict[str, Any]:
+    """One row of each sample master in ORGB, made by ORGB's administrator; their names become
+    markers that may never appear in an ORGA response."""
+    headers = sign_in(ctx.client, ctx.foreign.user.username)
+    made = {}
+    for master, body in MASTER_SAMPLES.items():
+        r = ctx.client.post(f"{MASTERS}/{master}", headers={**headers, **_key()}, json=body)
+        assert r.status_code == 201, r.text
+        made[master] = r.json()
+        ctx.foreign.markers.append(_marker(body))
+    return made
+
+
+def _foreign_row(ctx: Ctx, master: str, row_id: int) -> Any:
+    from app.modules.masters.catalogue import MASTERS as CATALOGUE
+
+    return ctx.db.get(CATALOGUE[master].model, row_id)
+
+
+def _masters_catalogue(ctx: Ctx) -> None:
+    _foreign_masters(ctx)
+    entries = {m["key"]: m for m in ctx.ok("GET", MASTERS).json()}
+    # Counts are the own organisation's: one locked Cash, nothing of ORGB.
+    assert entries["payment-modes"]["counts"] == {"active": 1, "inactive": 0}
+    assert entries["tax-rates"]["counts"] == {"active": 0, "inactive": 0}
+
+
+def _list_master(ctx: Ctx) -> None:
+    foreign = _foreign_masters(ctx)
+    for master, row in foreign.items():
+        listed = ctx.ok("GET", f"{MASTERS}/{master}?status=all").json()
+        assert row["id"] not in {r["id"] for r in listed["items"]}
+        found = ctx.ok("GET", f"{MASTERS}/{master}?q={quote(_marker(MASTER_SAMPLES[master]))}").json()
+        assert found == {"items": [], "total": 0}
+
+
+def _create_master(ctx: Ctx) -> None:
+    # The other organisation's names are free in this one: the new rows are ours alone. Our own
+    # row echoes the shared name, so the names stop being markers; ORGB's other text still is.
+    foreign = _foreign_masters(ctx)
+    names = {_marker(body) for body in MASTER_SAMPLES.values()}
+    ctx.foreign.markers[:] = [m for m in ctx.foreign.markers if m not in names]
+    for master, body in MASTER_SAMPLES.items():
+        record = _foreign_row(ctx, master, foreign[master]["id"])
+        made = _unchanged_result(ctx, record, lambda master=master, body=body: ctx.ok(
+            "POST", f"{MASTERS}/{master}", body, 201
+        ))  # fmt: skip
+        assert _foreign_row(ctx, master, made.json()["id"]).organisation_id == ctx.world.organisation.id
+
+
+def _unchanged_result(ctx: Ctx, record: Any, action: Callable[[], Any]) -> Any:
+    before = _snapshot(ctx.db, record)
+    result = action()
+    assert _snapshot(ctx.db, record) == before
+    return result
+
+
+def _get_master(ctx: Ctx) -> None:
+    for master, row in _foreign_masters(ctx).items():
+        ctx.not_found("GET", f"{MASTERS}/{master}/{row['id']}")
+
+
+def _update_master(ctx: Ctx) -> None:
+    for master, row in _foreign_masters(ctx).items():
+        _unchanged(
+            ctx, _foreign_row(ctx, master, row["id"]),
+            lambda master=master, row=row: ctx.not_found(
+                "PATCH", f"{MASTERS}/{master}/{row['id']}", {"version": row["version"], "name": "Taken Over"}
+            ),
+        )  # fmt: skip
+
+
+def _status_master(action: str) -> Callable[[Ctx], None]:
+    def run(ctx: Ctx) -> None:
+        for master, row in _foreign_masters(ctx).items():
+            record = _foreign_row(ctx, master, row["id"])
+            if action == "reactivate":
+                record.is_active = False
+                ctx.db.flush()
+            _unchanged(
+                ctx, record,
+                lambda master=master, row=row, record=record: ctx.not_found(
+                    "POST", f"{MASTERS}/{master}/{row['id']}/{action}", {"version": record.version}
+                ),
+            )  # fmt: skip
+
+    return run
+
+
+# Doctor and treatment child rows (masters/routes.py, F-04-T3): ORGB's doctor with a branch link,
+# timings and a linked user, and ORGB's treatment with a rate and a required detail, all made by
+# ORGB's administrator. ORGA's own doctor and treatment are used to send ORGB's ids in the body.
+
+DOCTORS = f"{MASTERS}/doctors"
+TREATMENTS = f"{MASTERS}/treatments"
+FOREIGN_REQUIREMENT = "Zeta Required Detail"
+
+
+@dataclass
+class ForeignChildren:
+    doctor: dict[str, Any]
+    treatment: dict[str, Any]
+    rate: dict[str, Any]
+    requirement: dict[str, Any]
+
+
+def _foreign_children(ctx: Ctx) -> ForeignChildren:
+    headers = sign_in(ctx.client, ctx.foreign.user.username)
+    branch_id = ctx.foreign.branch.id
+
+    def ok(method: str, url: str, body: Any, status: int = 200) -> Any:
+        r = ctx.client.request(method, url, headers={**headers, **_key()}, json=body)
+        assert r.status_code == status, r.text
+        return r.json()
+
+    doctor = ok("POST", DOCTORS, {"name": "Zeta Child Doctor"}, 201)
+    ok("PUT", f"{DOCTORS}/{doctor['id']}/branches", {"version": doctor["version"], "branch_ids": [branch_id]})
+    version = ok("GET", f"{DOCTORS}/{doctor['id']}/branches", None)["version"]
+    version = ok(
+        "PUT", f"{DOCTORS}/{doctor['id']}/schedule?branch_id={branch_id}",
+        {"version": version, "rows": [{"weekday": 1, "start_time": "09:00", "end_time": "12:00"}]},
+    )["version"]  # fmt: skip
+    ok("PUT", f"{DOCTORS}/{doctor['id']}/user", {"version": version, "user_id": ctx.foreign.user.id})
+    doctor = ok("GET", f"{DOCTORS}/{doctor['id']}", None)
+    treatment = ok("POST", TREATMENTS, {"name": "Zeta Child Treatment", "clinical_type": "cosmetic"}, 201)
+    rate = ok(
+        "POST",
+        f"{TREATMENTS}/{treatment['id']}/rates",
+        {"amount": "777.00", "effective_from": "2098-01-01"},
+        201,
+    )
+    saved = ok(
+        "PUT", f"{TREATMENTS}/{treatment['id']}/requirements",
+        {"version": treatment["version"], "items": [{"label": FOREIGN_REQUIREMENT, "detail_type": "text"}]},
+    )  # fmt: skip
+    treatment = ok("GET", f"{TREATMENTS}/{treatment['id']}", None)
+    ctx.foreign.markers.extend(["Zeta Child Doctor", "Zeta Child Treatment", FOREIGN_REQUIREMENT])
+    return ForeignChildren(doctor, treatment, rate, saved["items"][0])
+
+
+def _own_doctor(ctx: Ctx) -> dict[str, Any]:
+    doctor = ctx.ok("POST", DOCTORS, {"name": "Invented Own Doctor"}, 201).json()
+    branch_id = ctx.world.branches[0].id
+    ctx.ok(
+        "PUT", f"{DOCTORS}/{doctor['id']}/branches", {"version": doctor["version"], "branch_ids": [branch_id]}
+    )
+    return ctx.ok("GET", f"{DOCTORS}/{doctor['id']}").json()
+
+
+def _own_treatment(ctx: Ctx) -> dict[str, Any]:
+    return ctx.ok(
+        "POST", TREATMENTS, {"name": "Invented Own Treatment", "clinical_type": "cosmetic"}, 201
+    ).json()
+
+
+def _doctor_record(ctx: Ctx, doctor_id: int) -> Any:
+    from app.modules.masters.models.doctors import Doctor
+
+    return ctx.db.get(Doctor, doctor_id)
+
+
+def _treatment_record(ctx: Ctx, treatment_id: int) -> Any:
+    from app.modules.masters.models.treatments import ProcedureMaster
+
+    return ctx.db.get(ProcedureMaster, treatment_id)
+
+
+def _get_doctor_branches(ctx: Ctx) -> None:
+    theirs = _foreign_children(ctx)
+    ctx.not_found("GET", f"{DOCTORS}/{theirs.doctor['id']}/branches")
+
+
+def _put_doctor_branches(ctx: Ctx) -> None:
+    theirs = _foreign_children(ctx)
+    d = theirs.doctor
+    _unchanged(ctx, _doctor_record(ctx, d["id"]), lambda: ctx.not_found(
+        "PUT", f"{DOCTORS}/{d['id']}/branches", {"version": d["version"], "branch_ids": []}
+    ))  # fmt: skip
+    own = _own_doctor(ctx)
+    r = ctx.not_found(
+        "PUT", f"{DOCTORS}/{own['id']}/branches",
+        {"version": own["version"], "branch_ids": [ctx.foreign.branch.id]},
+    )  # fmt: skip
+    assert r.json()["error"]["field"] == "branch_ids"
+
+
+def _get_doctor_schedule(ctx: Ctx) -> None:
+    theirs = _foreign_children(ctx)
+    ctx.not_found("GET", f"{DOCTORS}/{theirs.doctor['id']}/schedule?branch_id={ctx.foreign.branch.id}")
+    own = _own_doctor(ctx)
+    ctx.not_found("GET", f"{DOCTORS}/{own['id']}/schedule?branch_id={ctx.foreign.branch.id}")
+
+
+def _put_doctor_schedule(ctx: Ctx) -> None:
+    theirs = _foreign_children(ctx)
+    d = theirs.doctor
+    for branch_id in (ctx.foreign.branch.id, ctx.world.branches[0].id):
+        url = f"{DOCTORS}/{d['id']}/schedule?branch_id={branch_id}"
+        _unchanged(ctx, _doctor_record(ctx, d["id"]), lambda url=url: ctx.not_found(
+            "PUT", url, {"version": d["version"], "rows": []}
+        ))  # fmt: skip
+    own = _own_doctor(ctx)
+    ctx.not_found(
+        "PUT", f"{DOCTORS}/{own['id']}/schedule?branch_id={ctx.foreign.branch.id}",
+        {"version": own["version"], "rows": []},
+    )  # fmt: skip
+
+
+def _get_doctor_user(ctx: Ctx) -> None:
+    theirs = _foreign_children(ctx)
+    ctx.not_found("GET", f"{DOCTORS}/{theirs.doctor['id']}/user")
+
+
+def _put_doctor_user(ctx: Ctx) -> None:
+    theirs = _foreign_children(ctx)
+    d = theirs.doctor
+    _unchanged(ctx, ctx.foreign.user, lambda: ctx.not_found(
+        "PUT", f"{DOCTORS}/{d['id']}/user", {"version": d["version"], "user_id": None}
+    ))  # fmt: skip
+    own = _own_doctor(ctx)
+    _unchanged(ctx, ctx.foreign.user, lambda: ctx.not_found(
+        "PUT", f"{DOCTORS}/{own['id']}/user", {"version": own["version"], "user_id": ctx.foreign.user.id}
+    ))  # fmt: skip
+
+
+def _get_treatment_rates(ctx: Ctx) -> None:
+    theirs = _foreign_children(ctx)
+    ctx.not_found("GET", f"{TREATMENTS}/{theirs.treatment['id']}/rates")
+
+
+def _add_treatment_rate(ctx: Ctx) -> None:
+    theirs = _foreign_children(ctx)
+    t = theirs.treatment
+    _unchanged(ctx, _treatment_record(ctx, t["id"]), lambda: ctx.not_found(
+        "POST", f"{TREATMENTS}/{t['id']}/rates", {"amount": "1.00", "effective_from": "2099-01-01"}
+    ))  # fmt: skip
+    from app.modules.masters.models.treatments import ProcedureRate
+
+    assert ctx.db.query(ProcedureRate).filter(ProcedureRate.procedure_master_id == t["id"]).count() == 1
+
+
+def _withdraw_treatment_rate(ctx: Ctx) -> None:
+    from app.modules.masters.models.treatments import ProcedureRate
+
+    theirs = _foreign_children(ctx)
+    t, rate = theirs.treatment, theirs.rate
+    record = ctx.db.get(ProcedureRate, rate["id"])
+    _unchanged(ctx, record, lambda: ctx.not_found(
+        "POST", f"{TREATMENTS}/{t['id']}/rates/{rate['id']}/deactivate", {"version": rate["version"]}
+    ))  # fmt: skip
+    own = _own_treatment(ctx)
+    _unchanged(ctx, record, lambda: ctx.not_found(
+        "POST", f"{TREATMENTS}/{own['id']}/rates/{rate['id']}/deactivate", {"version": rate["version"]}
+    ))  # fmt: skip
+
+
+def _get_treatment_requirements(ctx: Ctx) -> None:
+    theirs = _foreign_children(ctx)
+    ctx.not_found("GET", f"{TREATMENTS}/{theirs.treatment['id']}/requirements")
+
+
+def _put_treatment_requirements(ctx: Ctx) -> None:
+    from app.modules.masters.models.treatments import ProcedureRequirement
+
+    theirs = _foreign_children(ctx)
+    t, req = theirs.treatment, theirs.requirement
+    record = ctx.db.get(ProcedureRequirement, req["id"])
+    _unchanged(ctx, _treatment_record(ctx, t["id"]), lambda: ctx.not_found(
+        "PUT", f"{TREATMENTS}/{t['id']}/requirements", {"version": t["version"], "items": []}
+    ))  # fmt: skip
+    own = _own_treatment(ctx)
+    taken = {"id": req["id"], "label": "Taken Over", "detail_type": "text"}
+    _unchanged(ctx, record, lambda: ctx.not_found(
+        "PUT", f"{TREATMENTS}/{own['id']}/requirements", {"version": own["version"], "items": [taken]}
+    ))  # fmt: skip
+
+
+# Excel import (masters/routes.py, F-04-T4): ORGB's sample rows and doctor with timings exist; ORGA's
+# template lists none of them, and ORGA's file naming them matches nothing of ORGB, refers to nothing
+# of ORGB and changes nothing of ORGB.
+
+IMPORT_MASTERS = ("medicines", "suppliers", "investigations", "states", "doctors", "treatments")
+
+
+def _workbook(headers: list[str], rows: list[list[Any]]) -> bytes:
+    import io
+
+    from openpyxl import Workbook
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Data"
+    ws.append(headers)
+    for row in rows:
+        ws.append(row)
+    out = io.BytesIO()
+    wb.save(out)
+    return out.getvalue()
+
+
+def _cells(content: bytes) -> list[str]:
+    import io
+
+    from openpyxl import load_workbook
+
+    wb = load_workbook(io.BytesIO(content))
+    return [str(c) for ws in wb.worksheets for row in ws.iter_rows(values_only=True) for c in row if c]
+
+
+def _sample_file(master: str) -> bytes:
+    """ORGA's file with ORGB's sample row of ``master`` (the same names and codes)."""
+    from app.modules.masters.catalogue import MASTERS as CATALOGUE
+
+    fields = CATALOGUE[master].field_map
+    body = MASTER_SAMPLES[master]
+    return _workbook([fields[name].label for name in body], [list(body.values())])
+
+
+def _reference_file() -> bytes:
+    """ORGA's medicine that names ORGB's item category and brand."""
+    return _workbook(["Item code", "Name", "Category", "Brand"],
+                     [["OWN-IMP-1", "Invented Own Import", "Zeta Item Category", "Zeta Brand"]])  # fmt: skip
+
+
+def _import(ctx: Ctx, master: str, step: str, data: bytes) -> Any:
+    headers = {**ctx.headers, **_key()}
+    files = {"file": ("invented.xlsx", data, "application/octet-stream")}
+    r = ctx.client.post(f"{MASTERS}/{master}/import/{step}", headers=headers, files=files)
+    _assert_no_foreign_text(r, ctx.foreign)
+    assert r.status_code == 200, (master, step, r.status_code, r.text)
+    return r.json()
+
+
+def _import_template(ctx: Ctx) -> None:
+    _foreign_masters(ctx)
+    _foreign_children(ctx)
+    for master in (*IMPORT_MASTERS, "doctor-timings"):
+        r = ctx.client.get(f"{MASTERS}/{master}/import/template", headers=ctx.headers)
+        assert r.status_code == 200, r.text
+        cells = " | ".join(_cells(r.content))
+        leaked = [m for m in ctx.foreign.markers if m and m in cells]
+        assert not leaked, f"{master} template lists the other organisation's values: {leaked}"
+        assert ctx.foreign.branch.code not in cells.split(" | ")
+
+
+def _import_step(step: str) -> Callable[[Ctx], None]:
+    def run(ctx: Ctx) -> None:
+        foreign = _foreign_masters(ctx)
+        # ORGA's own file echoes the shared names: they stop being markers; ORGB's other text stays.
+        names = {_marker(body) for body in MASTER_SAMPLES.values()}
+        ctx.foreign.markers[:] = [m for m in ctx.foreign.markers if m not in names]
+        # ORGB's category and brand cannot be referred to (before ORGA has rows of the same names).
+        report = _import(ctx, "medicines", step, _reference_file())
+        codes = {e["field"]: e["code"] for e in report["rows"][0]["errors"]}
+        assert codes == {"item_category_id": "unknown_reference", "item_brand_id": "unknown_reference"}
+        for master in MASTER_SAMPLES:
+            record = _foreign_row(ctx, master, foreign[master]["id"])
+            report = _unchanged_result(ctx, record, lambda master=master: _import(
+                ctx, master, step, _sample_file(master)
+            ))  # fmt: skip
+            assert [r["action"] for r in report["rows"]] == ["add"], (master, report)
+            assert report["rows"][0]["errors"] == [], (master, report)
+
+    return run
+
+
 CASES: dict[tuple[str, str], Callable[[Ctx], None]] = {
     ("GET", "/api/v1/admin/branches"): _list_branches,
     ("GET", "/api/v1/admin/branches/options"): _branch_options,
@@ -633,6 +1037,30 @@ CASES: dict[tuple[str, str], Callable[[Ctx], None]] = {
     ("GET", "/api/v1/admin/number-series"): _list_series,
     ("PUT", "/api/v1/admin/number-series"): _put_series,
     ("GET", "/api/v1/admin/print/header"): _print_header,
+    ("GET", "/api/v1/admin/masters"): _masters_catalogue,
+    ("GET", "/api/v1/admin/masters/{master}"): _list_master,
+    ("POST", "/api/v1/admin/masters/{master}"): _create_master,
+    ("GET", "/api/v1/admin/masters/{master}/{record_id}"): _get_master,
+    ("PATCH", "/api/v1/admin/masters/{master}/{record_id}"): _update_master,
+    ("POST", "/api/v1/admin/masters/{master}/{record_id}/deactivate"): _status_master("deactivate"),
+    ("POST", "/api/v1/admin/masters/{master}/{record_id}/reactivate"): _status_master("reactivate"),
+    ("GET", "/api/v1/admin/masters/doctors/{doctor_id}/branches"): _get_doctor_branches,
+    ("PUT", "/api/v1/admin/masters/doctors/{doctor_id}/branches"): _put_doctor_branches,
+    ("GET", "/api/v1/admin/masters/doctors/{doctor_id}/schedule"): _get_doctor_schedule,
+    ("PUT", "/api/v1/admin/masters/doctors/{doctor_id}/schedule"): _put_doctor_schedule,
+    ("GET", "/api/v1/admin/masters/doctors/{doctor_id}/user"): _get_doctor_user,
+    ("PUT", "/api/v1/admin/masters/doctors/{doctor_id}/user"): _put_doctor_user,
+    ("GET", "/api/v1/admin/masters/treatments/{treatment_id}/rates"): _get_treatment_rates,
+    ("POST", "/api/v1/admin/masters/treatments/{treatment_id}/rates"): _add_treatment_rate,
+    (
+        "POST",
+        "/api/v1/admin/masters/treatments/{treatment_id}/rates/{rate_id}/deactivate",
+    ): _withdraw_treatment_rate,
+    ("GET", "/api/v1/admin/masters/treatments/{treatment_id}/requirements"): _get_treatment_requirements,
+    ("PUT", "/api/v1/admin/masters/treatments/{treatment_id}/requirements"): _put_treatment_requirements,
+    ("GET", "/api/v1/admin/masters/{master}/import/template"): _import_template,
+    ("POST", "/api/v1/admin/masters/{master}/import/preview"): _import_step("preview"),
+    ("POST", "/api/v1/admin/masters/{master}/import/save"): _import_step("save"),
 }
 
 

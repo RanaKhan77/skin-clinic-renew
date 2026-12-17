@@ -11,3 +11,7 @@ PyJWT==2.15.1
 # F-01-T06: file uploads (multipart forms) and the image viewing copy without location data.
 python-multipart==0.0.34
 pillow==13.0.0
+# F-04-T4: Excel import of the masters (.xlsx template and upload); defusedxml guards the XML parser
+# against entity expansion (tech spec #25 §Reuse, Build / Reuse / Buy).
+openpyxl==3.1.5
+defusedxml==0.7.1

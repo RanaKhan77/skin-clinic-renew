@@ -8,7 +8,18 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, CoreColumns, LegacyTrace, OrgScoped, legacy_index
 
-FILE_CATEGORIES = ("clinical_photo", "consent", "report", "document", "audio", "logo", "user_photo")
+FILE_CATEGORIES = (
+    "clinical_photo",
+    "consent",
+    "report",
+    "document",
+    "audio",
+    "logo",
+    "user_photo",
+    # F-04-T3: a doctor's photo and signature (printed on prescriptions); images, private.
+    "doctor_photo",
+    "doctor_signature",
+)
 
 
 class StoredFile(CoreColumns, OrgScoped, LegacyTrace, Base):

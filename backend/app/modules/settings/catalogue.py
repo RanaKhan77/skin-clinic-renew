@@ -258,6 +258,12 @@ _ENTRIES: list[SettingDef] = [
     _org("activity.page_size", "reports", "Activity history rows per page",
          "Rows shown at a time on Admin › Activity history (F-21).", "int", 50, minimum=10,
          maximum=200, permission=REPORTS),
+    # Excel import of the masters (F-04; PRD #25 req. 9, REQ-MST-007, D-26). The current application
+    # has no Excel import, so it has a switch; §11 has no Masters area, so it sits with data handling.
+    _org("masters.excel_import", "reports", "Excel import of masters",
+         "Masters can be imported from an Excel workbook on Admin › Masters. When off, the template, "
+         "preview and save of an import are refused and Import is hidden.", "bool", True,
+         permission=REPORTS),
     # --- Migration --------------------------------------------------------------------------------
     _org("migration.journey_gap_days", "migration", "Journey gap (days)",
          "Gap between sessions after which migrated history starts a new journey (D-35).", "int", 90,

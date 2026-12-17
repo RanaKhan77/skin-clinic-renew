@@ -181,3 +181,23 @@ describe('gallery: components added in F-03', () => {
     expect(screen.getByText('Set by the server installation')).toBeInTheDocument()
   })
 })
+
+describe('gallery: components added in F-04', () => {
+  it('shows the side list with groups, counts and the current entry', async () => {
+    renderGallery()
+    expect(screen.getByRole('heading', { name: 'Side list' })).toBeInTheDocument()
+    const nav = screen.getByRole('navigation', { name: 'Sample side list' })
+    expect(within(nav).getByText('First group')).toBeInTheDocument()
+    expect(within(nav).getByRole('link', { name: /Sample list one\s*4/ })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('link', { name: /Sample list two\s*0/ })).not.toHaveAttribute('aria-current')
+  })
+})
+
+describe('gallery: SubText narrow variant (F-04)', () => {
+  it('shows a narrow sub-line cell without the minimum width', () => {
+    renderGallery()
+    const cell = screen.getByText('Narrow sub-line').parentElement as HTMLElement
+    expect(cell).toHaveClass('whitespace-nowrap')
+    expect(cell).not.toHaveClass('min-w-[180px]')
+  })
+})

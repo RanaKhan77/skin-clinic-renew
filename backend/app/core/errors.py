@@ -11,6 +11,7 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm.exc import StaleDataError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -89,6 +90,17 @@ def install_error_handlers(app: FastAPI) -> None:
             error_body("stale_record", "This record was changed by someone else. Reload it and try again."),
             status_code=409,
         )
+
+    @app.exception_handler(DBAPIError)
+    async def _database(request: Request, exc: DBAPIError) -> JSONResponse:
+        # A number past its column's range (SQLSTATE 22003, for example an id in a body beyond the
+        # bigint range) is the caller's value, not a server fault (Verify R5). The database's text,
+        # which carries the value, is never shown.
+        if getattr(exc.orig, "sqlstate", None) == "22003":
+            return JSONResponse(
+                error_body("out_of_range", "A number in the request is out of range."), status_code=422
+            )
+        return await _unexpected(request, exc)
 
     @app.exception_handler(StarletteHTTPException)
     async def _http(_: Request, exc: StarletteHTTPException) -> JSONResponse:

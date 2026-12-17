@@ -15,8 +15,8 @@ export type MenuItem = {
   to: string
   label: string
   icon: IconName
-  /** Permission code from the server; omitted = every signed-in user. */
-  permission?: string
+  /** Permission code from the server, or a list meaning any of them; omitted = every signed-in user. */
+  permission?: string | string[]
   /** Shown only in the development build. */
   devOnly?: boolean
 }
@@ -27,6 +27,8 @@ export const MENU: MenuGroup[] = [
   {
     title: 'Setup',
     items: [
+      // F-04: any masters permission opens the screen; the server checks each master's own rule.
+      { to: '/admin/masters', label: 'Masters & pricing', icon: 'tag', permission: ['masters.view', 'masters.pharmacy.manage'] },
       { to: '/admin/users', label: 'Users & roles', icon: 'users', permission: 'admin.users.view' },
       { to: '/admin/locations', label: 'Branches & locations', icon: 'pin', permission: 'admin.branches.view' },
       { to: '/admin/activity', label: 'Activity history', icon: 'shield', permission: 'audit.view' },
@@ -39,6 +41,12 @@ export const MENU: MenuGroup[] = [
 export function visibleMenu(can: (permission: string) => boolean, isDev: boolean): MenuGroup[] {
   return MENU.map((g) => ({
     ...g,
-    items: g.items.filter((i) => (!i.devOnly || isDev) && (!i.permission || can(i.permission))),
+    items: g.items.filter((i) => (!i.devOnly || isDev) && allowed(can, i.permission)),
   })).filter((g) => g.items.length > 0)
+}
+
+/** Whether a user may see an entry: no permission, the permission, or any permission of a list. */
+export function allowed(can: (permission: string) => boolean, permission: string | string[] | undefined): boolean {
+  if (permission === undefined) return true
+  return (Array.isArray(permission) ? permission : [permission]).some((p) => can(p))
 }

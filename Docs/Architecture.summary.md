@@ -10,7 +10,7 @@ are in `Docs/MASTER-PRD.md`; tables and columns in `Docs/DATA_DICTIONARY.md`.
 |---|---|---|
 | API | `backend/app` | FastAPI application (`app.main:create_app`), served under `/api/v1`. Python 3.12, SQLAlchemy 2, Pydantic 2. |
 | Core | `backend/app/core` | Settings (`config.py`), database session (`db.py`), organisation and branch scoping (`scoping.py`), permission declarations (`permissions.py`), password hashing and tokens (`security.py`), concurrent-edit check (`versioning.py`), repeated-submission guard (`idempotency.py`), sign-in rate limit, request context and logging, error shapes. |
-| Modules | `backend/app/modules/<name>` | One folder per business area with `models`, `service` and `routes`: `org` (organisation, branches, departments, licence, branding), `access` (users, roles, the permission matrix, user branches and departments, the lock-out guard), `auth` (sign-in, refresh, sign-out, sessions), `audit` (audit log and the read-only activity history search), `notifications` (in-app bell: kinds, `notify`, the user's list), `files` (private file storage), `settings` (the settings registry and catalogue, setting values per scope, number series, print header and print settings), `health`. Later features add their own module. |
+| Modules | `backend/app/modules/<name>` | One folder per business area with `models`, `service` and `routes`: `org` (organisation, branches, departments, licence, branding), `access` (users, roles, the permission matrix, user branches and departments, the lock-out guard), `auth` (sign-in, refresh, sign-out, sessions), `audit` (audit log and the read-only activity history search), `notifications` (in-app bell: kinds, `notify`, the user's list), `files` (private file storage), `settings` (the settings registry and catalogue, setting values per scope, number series, print header and print settings), `masters` (all master data: the master catalogue and its generic service, doctors, treatments and their rates, the Excel import), `health`. Later features add their own module. |
 | Models | `backend/app/models` | `base.py`: the shared columns and column types every table uses; `registry.py`: imports every model for Alembic, the data dictionary and tests. |
 | Migrations | `backend/alembic` | The only way the schema changes. Run explicitly: `alembic upgrade head`. |
 | Command line | `backend/app/cli.py` | `bootstrap` (first organisation, branch and administrator), `sync-permissions`, `seed-synthetic` (invented data, development and test only), `backup`, `restore`, `restore-check`. |
@@ -54,6 +54,23 @@ PostgreSQL. Writes run in one transaction with their audit rows (session hook in
   organisation; address and registration numbers from the branch), paper size
   (`printing.paper_size`, setting `print.paper.<print>`) and footer texts (`printing.footer_texts`)
   from the settings module; nothing is written into a template.
+- **Master data** is owned by `modules/masters`. Each master is declared once in `catalogue.py` as
+  a `MasterDef` (fields, kind, match key, permissions, locked values) and has its own table with
+  real foreign keys. The one declaration drives everything generic: `validate_row` checks every
+  create, edit and import row; the generic routes (`/admin/masters/{master}`) list, read, create,
+  edit, deactivate and reactivate; the Excel template is built from it; and the screen renders its
+  list and form from the field list the API returns. Only doctors (branches, weekly timings, user
+  link; `doctors.py`) and treatments (effective-dated rates, required details; `treatments.py`)
+  have dedicated code and routes. No master row is ever deleted. "Used in" counts come from the
+  foreign keys in the model metadata (`usage.py`). Later features take picker rows from
+  `service.active_options` and a treatment's rate on a date from `treatments.rate_on`; a new or
+  reactivated branch gets every bill category's series through `billing.ensure_bill_series_for_branch`.
+- **Master import** (`masters/excel.py`, openpyxl with defusedxml): template → preview → save.
+  Preview and save each receive the file (no state kept between them), check it (`.xlsx` only, no
+  macros, size and fixed technical caps), parse it in memory and run the same per-row code in the
+  request's transaction, each row in a savepoint; preview rolls everything back, save keeps the
+  valid rows. The file is never stored; the audit event holds its name, SHA-256 and counts. Behind
+  the setting `masters.excel_import`.
 - **Backups** in `BACKUP_DIR` (default `backend/var/backups`, git-ignored); client tools found through `PG_BIN_DIR` (empty means `PATH`).
 - No external services yet. WhatsApp (F-24) and hosting (F-23) come later.
 
@@ -70,6 +87,7 @@ PostgreSQL. Writes run in one transaction with their audit rows (session hook in
 | Branding shown in the shell | `modules/org` (`resolve_branding`: branch value, else organisation), applied through `theme.css` variables |
 | File access | `modules/files` (permission check, signed expiring links) |
 | Settings: declaration, values per scope, change rules | `modules/settings` (`catalogue.py`, `registry.py`, `service.py`); permissions `admin.settings.view`, `admin.settings.manage`, and a setting's own permission (`admin.settings.billing`, `admin.settings.reports`) |
+| Master data: declaration, validation, locked values, import | `modules/masters` (`catalogue.py`, `framework.py`, `service.py`, `excel.py`); permissions `masters.view`, `masters.manage`, `masters.pharmacy.manage`, checked per master in the service |
 | Number series (formats, counters, next number) | `modules/settings/numbering.py` |
 | Print header, paper size, footer texts | `modules/settings/printing.py` |
 | Schema | Alembic migrations |

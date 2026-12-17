@@ -13,6 +13,7 @@ import argparse
 import getpass
 import sys
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -41,11 +42,14 @@ def _ask_password() -> str:
 
 def cmd_sync_permissions(_: argparse.Namespace) -> int:
     from app.modules.access.defaults import sync_permissions
+    from app.modules.masters.system_values import ensure_system_values
 
     with get_sessionmaker()() as db:
         n = sync_permissions(db)
+        for organisation_id in db.scalars(select(Organisation.id).order_by(Organisation.id)).all():
+            ensure_system_values(db, organisation_id)
         db.commit()
-    print(f"{n} permissions in the registry; seeded roles and new default grants added")
+    print(f"{n} permissions in the registry; seeded roles, new default grants and locked values added")
     return 0
 
 
@@ -61,8 +65,10 @@ def bootstrap(
     password: str,
 ) -> AppUser:
     """Create an organisation with its first branch, the six seeded roles with their defaults
-    (F-02-T03) and its first user, who holds the ``admin`` role. Does not commit."""
+    (F-02-T03), the locked master values (F-04) and its first user, who holds the ``admin`` role.
+    Does not commit."""
     from app.modules.access.defaults import seed_roles, sync_permissions
+    from app.modules.masters.system_values import ensure_system_values
 
     sync_permissions(db)
     org = Organisation(code=org_code, name=org_name)
@@ -72,6 +78,7 @@ def bootstrap(
     db.add(branch)
     db.flush()
     admin_role = seed_roles(db, org.id)["admin"]
+    ensure_system_values(db, org.id)
     user = AppUser(
         organisation_id=org.id,
         username=username,
@@ -121,6 +128,7 @@ def cmd_seed_synthetic(args: argparse.Namespace) -> int:
     with get_sessionmaker()() as db:
         gen = Synthetic(db)
         world = gen.world(args.org_code, password=password, branch_count=args.branches)
+        gen.masters(world)
         gen.notifications(world, world.users["admin"])
         db.commit()
         print("Users:", ", ".join(u.username for u in world.users.values()))

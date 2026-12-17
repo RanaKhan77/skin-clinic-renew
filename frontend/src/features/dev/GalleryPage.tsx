@@ -13,6 +13,7 @@ import { Icon } from '../../components/ui/Icon'
 import { Badge, BrandLockup, Emphasis, Footnote, FormTitle, Hint, Lead, Note, PageHeader } from '../../components/ui/Misc'
 import { Select } from '../../components/ui/Select'
 import { SettingRow, SettingText } from '../../components/ui/SettingRow'
+import { SideList } from '../../components/ui/SideList'
 import { Switch } from '../../components/ui/Switch'
 import { Tabs } from '../../components/ui/Tabs'
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States'
@@ -38,6 +39,7 @@ export function GalleryPage() {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('all')
   const [dialog, setDialog] = useState(false)
+  const [fullDialog, setFullDialog] = useState(false)
   const [cover, setCover] = useState(false)
   const [notes, setNotes] = useState(SAMPLE_NOTES)
   const [samplePage, setSamplePage] = useState(1)
@@ -191,7 +193,10 @@ export function GalleryPage() {
         <Card>
           <CardHead title="Dialog" />
           <CardBody>
-            <Button onClick={() => setDialog(true)}>Open a dialog</Button>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => setDialog(true)}>Open a dialog</Button>
+              <Button onClick={() => setFullDialog(true)}>Open the full-width dialog</Button>
+            </div>
           </CardBody>
         </Card>
       </div>
@@ -212,6 +217,11 @@ export function GalleryPage() {
                 <td className={tdClass}><SubText text="Sample item" sub="sample.code" /></td>
                 <td className={`${tdClass} text-center`}><GrantMark on /></td>
                 <td className={`${tdClass} text-center`}><GrantMark on={false} /></td>
+              </HoverRow>
+              <HoverRow>
+                <td className={tdClass}><SubText narrow text="₹ 1,000.00" sub="Narrow sub-line" /></td>
+                <td className={`${tdClass} text-center`}><GrantMark on={false} /></td>
+                <td className={`${tdClass} text-center`}><GrantMark on /></td>
               </HoverRow>
             </tbody>
           </table>
@@ -303,6 +313,19 @@ export function GalleryPage() {
         </Card>
       </div>
       <Card>
+        <CardHead title="Side list" />
+        <CardBody className="max-w-[320px]">
+          <SideList
+            label="Sample side list"
+            current="one"
+            groups={[
+              { title: 'First group', items: [{ key: 'one', label: 'Sample list one', count: 4, to: '/dev/ui' }, { key: 'two', label: 'Sample list two', count: 0, to: '/dev/ui' }] },
+              { title: 'Second group', items: [{ key: 'three', label: 'Sample list three', count: 12, to: '/dev/ui' }] },
+            ]}
+          />
+        </CardBody>
+      </Card>
+      <Card>
         <CardHead title="Panel, banner and form text" />
         <CardBody className="flex flex-col gap-4">
           <Banner title="Welcome, Sample" description="Sample Branch · SB1" />
@@ -351,6 +374,11 @@ export function GalleryPage() {
           }
         >
           <TextField label="Sample field" />
+        </Dialog>
+      ) : null}
+      {fullDialog ? (
+        <Dialog full title="Sample full-width dialog" onClose={() => setFullDialog(false)} footer={<Button onClick={() => setFullDialog(false)}>Close</Button>}>
+          <TextField label="Sample wide field" />
         </Dialog>
       ) : null}
     </>

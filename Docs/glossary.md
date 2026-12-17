@@ -32,6 +32,13 @@ the same thing. One entry per line, `**Term**: definition.`
 - **Reset rule**: when a number series restarts at 1: `never` (for example patient numbers) or `financial_year` (for example bills), in which case the pattern must show the financial-year label.
 - **Financial-year label**: the year shown in a number, such as `2026-27`; it moves on the first day of the financial year's start month (1 April by default) in the branch's time zone.
 - **Print header**: the clinic name, logo and header lines (from branding, the branch's value else the organisation's) and the branch's address, phone, email, GSTIN and drug licence numbers, at the top of every print.
+- **Master**: a list, rate or profile the clinic maintains without a release (payment modes, doctors, treatments, medicines, suppliers, ...), declared once in the masters catalogue and maintained on Admin › Masters; added, edited, deactivated and reactivated, never deleted.
+- **Simple list**: a master that is only a name (and sometimes a code), such as genders or payment modes; added and renamed inline on its list.
+- **Locked value**: a master value the system needs (for example the payment mode Cash and the appointment type Consultation), marked by a system code; it cannot be deactivated or renamed.
+- **Used in**: the count, per table, of the records that use a master value, shown beside it on its list.
+- **Effective-dated rate**: a treatment's rate with the date it applies from; a new rate is added, never edited, applies from its date to new bills only, and the rate already in force cannot be withdrawn.
+- **Required details**: the details a treatment needs recorded when it is done (each a text, number, choice or photo, required or not).
+- **Master import**: loading a master from an Excel workbook on Admin › Masters: download the template, fill it, preview every row's errors, then save the valid rows; rows matching an existing code (or name) update it. Behind the setting `masters.excel_import`.
 - **Scoped query**: a database query limited to the actor's organisation and branches by `core/scoping.py`.
 - **Deactivate**: clear `is_active` instead of deleting a record; the record stays for history and audit.
 - **Audit log**: the record of every create, change, cancel and sign-in, with user, time, branch, record and before and after values.

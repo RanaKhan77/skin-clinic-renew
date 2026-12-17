@@ -1,7 +1,7 @@
 # Codebase state
 
 What is built and wired today, as opposed to what is planned. `verify` updates it when a Feature
-changes it. Last updated at Feature #19 (F-03) Verify, on the F-03 branch.
+changes it. Last updated at Feature #25 (F-04) Verify, on the F-04 branch.
 
 ## Built and live
 
@@ -117,11 +117,11 @@ Nothing is in production yet. Everything below runs in development only (API 803
 - **Migration:** `471d29e1a728` (`setting_value`, `number_series`, `number_series_counter`; no data)
   follows `b3f1c2a9d0e4`; F-21's `c7e5a1f0b921` follows it.
 
-## Built, on the F-21 branch (not yet merged into `develop`; Product Owner–directed path, issue #29)
+## Built in F-21 (merged into `develop`; Product Owner–directed path, issue #29)
 
 - **Notifications (F-21-T01):** table `notification` (organisation- and branch-scoped, one row per
-  recipient, not audited); migration `c7e5a1f0b921` (the Alembic head, after F-03's
-  `471d29e1a728`). The ten kinds of REQ-NTF-001 and §9 with their target roles and the features
+  recipient, not audited); migration `c7e5a1f0b921` (after F-03's `471d29e1a728`; F-04's
+  migrations follow it). The ten kinds of REQ-NTF-001 and §9 with their target roles and the features
   that raise them (`notifications/kinds.py`); `notify(...)` to users or to a role within a branch
   (only active, unblocked users who can see the branch). Bell API `/api/v1/notifications`: my list
   (unread first, paged), unread count with the refresh interval, mark read, mark all read; both
@@ -143,6 +143,97 @@ Nothing is in production yet. Everything below runs in development only (API 803
 - **Development data:** `Synthetic.notifications` adds invented notifications; `seed-synthetic`
   gives them to the administrator.
 
+## Built, on the F-04 branch (not yet merged into `develop`; Feature #25)
+
+- **Masters framework (F-04-T08 rules; PRD #25 req. 1):** module `modules/masters`. Every master
+  is declared once in `catalogue.py` as a `MasterDef` (`framework.py`): key, title, group, model,
+  kind (`simple` list with inline add, or `rich` with an edit form), its `FieldDef` fields (type,
+  required, length, range, choices, referenced master, unique, immutable, importable), match key,
+  search fields, read and write permissions and locked values. `validate_row` applies the same
+  rules to the screen, the API and the import; `check_catalogue` (tested) keeps the catalogue in
+  step with the models and permissions. The catalogue holds 29 masters in six groups (Billing,
+  Front desk, Clinical, Pharmacy, Places, Doctors and treatments); with doctor branches, weekly
+  timings, treatment rates and required details they make 33 tables, one table per master, each
+  with the shared columns and legacy trace.
+- **Shared rules:** add, edit, deactivate and reactivate; **no delete** (no `DELETE` route under
+  `/admin/masters`, tested; a delete request answers 405). A reference accepts only an active row
+  of the organisation, except that an edit keeps the value the record already holds, so a
+  deactivated value stays on its records and is not offered for new ones. **Locked values**
+  (`system_code`): `payment_mode` Cash and `appointment_type` Consultation, created per
+  organisation by `system_values.ensure_system_values` (called by `bootstrap`, `seed-synthetic`
+  and `sync-permissions`); they cannot be deactivated or renamed (409 `locked_value`). **Used in**
+  (`usage.py`): per row, the count of referencing rows per table, found from the foreign keys in
+  the model metadata, so later features' tables are counted when they exist. Names (and codes)
+  unique per organisation, case-insensitive. Creates take an `Idempotency-Key`, edits and status
+  changes a `version`; every change is audited by the session hook.
+- **Billing-side lists (T03, T04):** payment modes, bill categories, GST rates, tax rates (CGST,
+  SGST, IGST, cess flag, valid from / to; a cess rate is offered for new records only while
+  `billing.cess_on_new_bills` is on), referral agents (commission by percent or amount), corporate
+  discounts, enquiry sources; appointment types, genders and purchase types as simple lists.
+- **Bill series per branch (T03; tech spec decision 5):** creating or reactivating a bill category
+  calls F-03's `ensure_series` for `bill.<code>` on every active branch (`billing.py`); the bill
+  category code is immutable. F-02's branch service (`org/service.py`) gives a new branch, and a
+  reactivated branch, every active category's series (`ensure_bill_series_for_branch`).
+- **Clinical and pharmacy masters (T05, T06):** clinical fields, diagnosis keywords, document
+  types, investigation categories and investigations; medicines and items (an empty item code takes
+  F-03's `item_code` series), item categories, brands, units, shelves, generic names; suppliers;
+  countries, states (GST state code), places and cities. `branch.state_id` is now a foreign key to
+  `state`; the branch service refuses another organisation's state and a newly chosen inactive one.
+- **Doctors (T01):** profile (department, fees, free revisit days, registration fee and validity,
+  commissions, registration number, qualification, photo and signature as private files of the new
+  categories `doctor_photo` and `doctor_signature`); the branches where they work (replaced only
+  within the actor's branches); weekly timings per branch (day, start, end, slot length, break,
+  valid from / to; overlapping rows refused, 422 `schedule_overlap`); the linked user:
+  `app_user.doctor_id` is now a foreign key to `doctor` with a partial unique index (one user per
+  doctor), set from the doctor form.
+- **Treatments (T02):** treatment categories (defaults copied to a new treatment) and the procedure
+  master with every §9.13.6 field. **Effective-dated rates:** a rate is added, never edited, and
+  may not be dated in the past; `treatments.rate_on(db, procedure_id, on_date)` returns the rate in
+  force on a date; a rate not yet in force may be withdrawn, one in force may not (409
+  `rate_in_use`); adding a later rate changes no saved row. **Required details** per treatment
+  (label, type text / number / choice / photo, required, order) in `procedure_requirement`.
+- **Excel import (REQ-MST-007, D-26; `excel.py`):** for every master and for doctor timings:
+  template (sheet "Data" plus "Allowed values"; text that could run as a formula is escaped),
+  preview (per-row action `add` / `update` / `unchanged` and errors, nothing saved) and save (the
+  same file again with an `Idempotency-Key`; valid rows saved, rows with errors skipped). Preview
+  and save run the same code, each row in a savepoint, with the same rules as the screen. Rows match
+  on code before name (medicines without an item code by name; several matches refused). Behind the
+  setting `masters.excel_import` (organisation, default on, area Reports and data, permission
+  `admin.settings.reports`); off answers 409 `import_disabled` and hides Import. **File guards:**
+  `.xlsx` only (a zip with a workbook part; macro parts and `.xlsm` refused), at most
+  `files.max_upload_mb`, fixed technical caps on unpacked size, parts, rows and columns, openpyxl in
+  read-only mode with defusedxml (no entity declarations), formula cells refused as row errors; the
+  file is never stored, only its name, SHA-256 and counts reach the audit event `masters.import`.
+  Whole numbers are read by one bounded parse (`framework.bounded_whole`: ASCII digits, within the
+  column's integer or id range) shared by the screen and the import.
+- **Admin › Masters screens (T07):** `features/masters/` at `/admin/masters?m=<key>`, menu Setup ›
+  Masters & pricing (shown with `masters.view` or `masters.pharmacy.manage`), loaded on first open.
+  Master picker and side list with counts; simple-list table with search, status filter, Used in,
+  rename, deactivate / activate, locked values marked, inline add; generic form for the rich
+  masters; doctor form (branches, weekly timings, photo, signature, linked user); treatment form
+  (rate history, add a rate from a date, required details); import dialog. No Delete button.
+  Desktop browser test `e2e/masters.spec.ts` with sign-off screenshots; tablet in the later pass.
+- **Shared parts:** `SideList` (in the gallery), `SubText` `narrow` variant, a `tag` icon; the
+  menu's `permission` accepts a list meaning any of them, through the helper `allowed()` in
+  `layout/menu.ts`, also used by `RequirePermission`.
+- **Routes (under `/api/v1/admin/masters`, rule `require_any("masters.view",
+  "masters.pharmacy.manage")` on each, the master's own read or write rule checked in the
+  service):** `GET ""` (catalogue the actor may see), `GET /{master}`, `GET /{master}/{id}`,
+  `POST /{master}`, `PATCH /{master}/{id}`, `POST /{master}/{id}/deactivate` and `/reactivate`;
+  `GET /{master}/import/template`, `POST /{master}/import/preview`, `POST /{master}/import/save`;
+  `GET`, `PUT /doctors/{id}/branches`, `/doctors/{id}/schedule?branch_id=`, `/doctors/{id}/user`;
+  `GET`, `POST /treatments/{id}/rates`, `POST /treatments/{id}/rates/{rate_id}/deactivate`;
+  `GET`, `PUT /treatments/{id}/requirements`. Each has an organisation isolation case in
+  `tests/test_isolation_acc.py`.
+- **Permissions (module `masters`):** `masters.view` (Organisation admin, Manager / Owner),
+  `masters.manage` (Organisation admin), `masters.pharmacy.manage` (Organisation admin,
+  Pharmacist: pharmacy masters and purchase types; reads the GST rates and places they use).
+- **Migrations:** `a4c7e2f91b35` (billing-side and simple lists; follows F-21's `c7e5a1f0b921`),
+  `750b07c3d450` (clinical, pharmacy, places; `branch.state_id` foreign key), `fd9f6ab5856b`
+  (doctors and treatments; `app_user.doctor_id` foreign key). Alembic head: **`fd9f6ab5856b`**. No
+  data beyond the two locked values per organisation.
+- **New dependencies (backend):** `openpyxl==3.1.5`, `defusedxml==0.7.1`.
+
 ## Built, not wired
 
 - Number series are not yet used by any record: patients (F-06), bills and receipts (F-11) and the
@@ -151,10 +242,18 @@ Nothing is in production yet. Everything below runs in development only (API 803
   print features; each provides an A5 layout for the prints it owns.
 - Installation-only settings stay at their catalogue default until server configuration (F-23).
 - `secret` settings (for example the WhatsApp API key) cannot be stored until encryption (F-24).
-- Doctor and state links on users and branches wait for their masters (F-04).
+- Masters have no record using them yet: `service.active_options(db, actor, key)` gives the
+  active rows a later feature's picker offers (tax validity and cess rules applied);
+  `treatments.rate_on` is the rate billing (F-11) uses and stores on the bill; doctor timings
+  wait for slots and booking (F-08); Used in counts grow as later tables reference the masters.
+- `consent_form_id` on treatment categories and treatments is a plain id, `STUB(F-13)`, until the
+  consent form exists.
+- Masters moved to the features that use them: checklists and concerns (F-07), slots, holidays
+  and leave (F-08), expense heads (F-11), notification templates (F-24).
 - `notify` has no caller yet; the §10.2.4 types for bills, stock, items and purchase returns name
   the table and action their features will write (`audit/activity.py`) and show no rows until then.
-- The branch screen has no State field until the states list of F-04 (Product Owner waiver).
+- The branch screen has no State field yet (Product Owner waiver at F-02); the states list (F-04)
+  and the API check exist, the field is not on the screen.
 - Open rules from F-02 Verify (issue #26): links to deactivated branches, lock-out after a reset,
   case-insensitive code uniqueness in the database, branches created by a branch-limited
   administrator, editing users with inactive items, PNG logo transparency.

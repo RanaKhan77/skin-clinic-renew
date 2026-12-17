@@ -25,6 +25,11 @@ plugins = ["pydantic.mypy"]
 exclude = ["alembic/", ".venv/"]
 
 [[tool.mypy.overrides]]
+# F-04-T4: openpyxl ships no type information.
+module = ["openpyxl", "openpyxl.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
 module = ["tests.*"]
 disallow_untyped_defs = false
 disallow_incomplete_defs = false

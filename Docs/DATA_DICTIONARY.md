@@ -21,9 +21,31 @@ application that fills the column during migration.
 | last_sign_in_at | TIMESTAMP WITH TIME ZONE | yes |  |  | tbl_Login.lastlog |
 | is_employee | BOOLEAN | no |  |  | tbl_Login.employeestatus |
 | employee_code | VARCHAR(30) | yes |  |  | tbl_Login.empid |
-| doctor_id | BIGINT | yes |  |  | tbl_Login.docid |
+| doctor_id | BIGINT | yes | doctor.id |  | tbl_Login.docid |
 | photo_file_id | BIGINT | yes | stored_file.id |  | tbl_Login.photopath |
 | is_system | BOOLEAN | no |  | System account (for example the migration user); cannot sign in |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## appointment_type
+
+A kind of appointment. Locked value: consultation.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| code | VARCHAR(30) | yes |  | Optional short code |  |
+| name | VARCHAR(150) | no |  |  |  |
+| sort_order | INTEGER | yes |  | Order in pickers; empty sorts last |  |
+| system_code | VARCHAR(30) | yes |  | Set on a value the system needs: locked |  |
 | id | BIGINT | no |  |  |  |
 | created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
 | updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
@@ -79,6 +101,28 @@ One row per signed-in device. Revoking it (sign-out, block) ends access at once.
 | ip_address | VARCHAR(45) | yes |  |  |  |
 | user_agent | VARCHAR(300) | yes |  |  |  |
 
+## bill_category
+
+A bill category; each has the number series ``bill.<code>`` on every active branch.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| code | VARCHAR(30) | no |  | Bill series key bill.<code>; cannot change |  |
+| name | VARCHAR(150) | no |  |  |  |
+| sort_order | INTEGER | yes |  | Order in pickers; empty sorts last |  |
+| system_code | VARCHAR(30) | yes |  | Set on a value the system needs: locked |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
 ## branch
 
 | Column | Type | Null | Links to | Meaning | Source |
@@ -88,7 +132,7 @@ One row per signed-in device. Revoking it (sign-out, block) ends access at once.
 | kind | VARCHAR(20) | no |  | clinic or outside_location (D-32) |  |
 | address | TEXT | yes |  |  | tbl_Hospital.address |
 | gstin | VARCHAR(15) | yes |  |  |  |
-| state_id | BIGINT | yes |  |  |  |
+| state_id | BIGINT | yes | state.id |  |  |
 | phone | VARCHAR(30) | yes |  |  |  |
 | email | VARCHAR(150) | yes |  |  |  |
 | drug_licence_numbers | TEXT | yes |  | Printed on pharmacy bills |  |
@@ -97,6 +141,94 @@ One row per signed-in device. Revoking it (sign-out, block) ends access at once.
 | logo_file_id | BIGINT | yes | stored_file.id | Overrides the organisation's |  |
 | accent_colour | VARCHAR(7) | yes |  | #RRGGBB; overrides |  |
 | bill_header_lines | TEXT | yes |  | Overrides the organisation's |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## city
+
+A city (the current application's lookup city).
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| code | VARCHAR(30) | yes |  | Optional short code | Tbl_City.code |
+| name | VARCHAR(150) | no |  |  | Tbl_City.name |
+| sort_order | INTEGER | yes |  | Order in pickers; empty sorts last |  |
+| system_code | VARCHAR(30) | yes |  | Set on a value the system needs: locked |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## clinical_field
+
+A clinical field recorded on the consultation (a vital such as weight or pulse).
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| label | VARCHAR(150) | no |  |  | Tbl_VitalMaster.vital |
+| unit | VARCHAR(30) | yes |  |  | Tbl_VitalMaster.uom |
+| field_type | VARCHAR(10) | no |  | number or text (added) |  |
+| normal_range | VARCHAR(60) | yes |  | Shown beside the value (added) |  |
+| sort_order | INTEGER | yes |  | Order on the form (added) |  |
+| required | BOOLEAN | no |  | Must be filled in (added) |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## corporate_discount
+
+A corporate discount scheme chosen on procedure lines.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| name | VARCHAR(150) | no |  |  | tbl_CorporateDiscount.corporatename |
+| percent | NUMERIC(7, 3) | no |  |  | tbl_CorporateDiscount.discountpercent |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## country
+
+A country.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| code | VARCHAR(30) | yes |  | Optional short code | Tbl_Country.code |
+| name | VARCHAR(150) | no |  |  | Tbl_Country.name |
+| sort_order | INTEGER | yes |  | Order in pickers; empty sorts last |  |
+| system_code | VARCHAR(30) | yes |  | Set on a value the system needs: locked |  |
 | id | BIGINT | no |  |  |  |
 | created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
 | updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
@@ -130,6 +262,220 @@ A department or section of a branch (REQ-ACC-001). Source: Tbl_Department (9.13.
 | legacy_table | VARCHAR(60) | yes |  |  |  |
 | legacy_id | VARCHAR(64) | yes |  |  |  |
 
+## diagnosis_keyword
+
+A diagnosis keyword offered on the consultation.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| code | VARCHAR(30) | yes |  | Optional short code |  |
+| name | VARCHAR(150) | no |  |  | Tbl_Diagnosis.dname |
+| sort_order | INTEGER | yes |  | Order in pickers; empty sorts last |  |
+| system_code | VARCHAR(30) | yes |  | Set on a value the system needs: locked |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## doctor
+
+A doctor's profile: fees, free revisit days, commissions, registration, photo and signature.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| name | VARCHAR(150) | no |  |  | Tbl_Doctor.docname |
+| designation | VARCHAR(150) | yes |  |  | Tbl_Doctor.designation |
+| department_id | BIGINT | yes | department.id |  | Tbl_Doctor.department |
+| consultation_fee | NUMERIC(12, 2) | yes |  |  | Tbl_Doctor.consultationcharge |
+| free_consultation_days | INTEGER | yes |  | Free revisit period | Tbl_Doctor.freeconsdays |
+| registration_fee | NUMERIC(12, 2) | yes |  |  | Tbl_Doctor.regfees |
+| registration_validity_days | INTEGER | yes |  |  | Tbl_Doctor.regduration |
+| consultation_commission_pct | NUMERIC(7, 3) | yes |  |  | Tbl_Doctor.conscomsn |
+| procedure_commission_pct | NUMERIC(7, 3) | yes |  |  | Tbl_Doctor.procecomsn |
+| registration_number | VARCHAR(60) | yes |  | Printed on prescriptions (added) |  |
+| qualification | VARCHAR(150) | yes |  | Printed on prescriptions (added) |  |
+| photo_file_id | BIGINT | yes | stored_file.id |  | Tbl_Doctor.photopath |
+| signature_file_id | BIGINT | yes | stored_file.id | Printed on prescriptions (added) |  |
+| slot_minutes | INTEGER | yes |  | Empty: the setting appointments.slot_minutes (added) |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## doctor_branch
+
+A branch the doctor works at. A removed link is deactivated, never deleted.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| doctor_id | BIGINT | no | doctor.id |  | Tbl_Doctor.id |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | Tbl_Doctor.branchid |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## doctor_schedule
+
+A weekly timing of a doctor at a branch (an outside location is a branch of that kind).
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| doctor_id | BIGINT | no | doctor.id |  | Tbl_AppointmentSettings.docid |
+| weekday | SMALLINT | no |  | 0 Monday to 6 Sunday | Tbl_AppointmentSettings.day |
+| start_time | TIME WITHOUT TIME ZONE | no |  |  | Tbl_AppointmentSettings.starttime (time part) |
+| end_time | TIME WITHOUT TIME ZONE | no |  |  | Tbl_AppointmentSettings.endtime (time part) |
+| slot_minutes | INTEGER | yes |  | Empty: the doctor's slot length | Tbl_AppointmentSettings.duration |
+| break_start | TIME WITHOUT TIME ZONE | yes |  | (added) |  |
+| break_end | TIME WITHOUT TIME ZONE | yes |  | (added) |  |
+| valid_from | DATE | yes |  | (added) |  |
+| valid_to | DATE | yes |  | (added) |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | Tbl_AppointmentSettings.branchid |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## document_type
+
+A kind of document attached to a record.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| applies_to | VARCHAR(60) | yes |  | What the document belongs to | Tbl_DocumentType.typefor |
+| code | VARCHAR(30) | yes |  | Optional short code |  |
+| name | VARCHAR(150) | no |  |  | Tbl_DocumentType.doctype |
+| sort_order | INTEGER | yes |  | Order in pickers; empty sorts last |  |
+| system_code | VARCHAR(30) | yes |  | Set on a value the system needs: locked |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## enquiry_source
+
+How a patient heard of the clinic.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| code | VARCHAR(30) | yes |  | Optional short code |  |
+| name | VARCHAR(150) | no |  |  | tbl_Enqsource.enqsourcename |
+| sort_order | INTEGER | yes |  | Order in pickers; empty sorts last |  |
+| system_code | VARCHAR(30) | yes |  | Set on a value the system needs: locked |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## gender
+
+A gender offered at registration.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| code | VARCHAR(30) | yes |  | Optional short code |  |
+| name | VARCHAR(150) | no |  |  |  |
+| sort_order | INTEGER | yes |  | Order in pickers; empty sorts last |  |
+| system_code | VARCHAR(30) | yes |  | Set on a value the system needs: locked |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## generic_name
+
+A generic (drug) name.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| code | VARCHAR(30) | yes |  | Optional short code |  |
+| name | VARCHAR(150) | no |  |  | Tbl_Drug.dname |
+| sort_order | INTEGER | yes |  | Order in pickers; empty sorts last |  |
+| system_code | VARCHAR(30) | yes |  | Set on a value the system needs: locked |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## gst_rate
+
+A GST rate offered on items; ``name`` is its display text (for example 18%).
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| percent | NUMERIC(7, 3) | no |  |  | Tbl_GSTper.gstpercent |
+| code | VARCHAR(30) | yes |  | Optional short code |  |
+| name | VARCHAR(150) | no |  |  |  |
+| sort_order | INTEGER | yes |  | Order in pickers; empty sorts last |  |
+| system_code | VARCHAR(30) | yes |  | Set on a value the system needs: locked |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
 ## idempotency_request
 
 First result of a create or payment request, replayed for a repeat (REQ-NFR-006, TR-BE-12).
@@ -146,6 +492,138 @@ First result of a create or payment request, replayed for a repeat (REQ-NFR-006,
 | response_body | JSONB | no |  |  |  |
 | created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
 | expires_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+
+## investigation
+
+An investigation (laboratory test) with its cost, billing rate and reference range.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| name | VARCHAR(150) | no |  |  | tbl_Labtest.testname |
+| description | TEXT | yes |  |  | tbl_Labtest.description |
+| investigation_category_id | BIGINT | yes | investigation_category.id |  | tbl_Labtest.category |
+| cost | NUMERIC(12, 2) | yes |  | What the clinic pays the laboratory | tbl_Labtest.labamount |
+| rate | NUMERIC(12, 2) | yes |  | What the patient is billed | tbl_Labtest.billingamount |
+| reference_range | TEXT | yes |  |  | tbl_Labtest.normalvalue |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## investigation_category
+
+A group of investigations (laboratory tests).
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| code | VARCHAR(30) | yes |  | Optional short code |  |
+| name | VARCHAR(150) | no |  |  | tbl_LabCategory.category |
+| sort_order | INTEGER | yes |  | Order in pickers; empty sorts last |  |
+| system_code | VARCHAR(30) | yes |  | Set on a value the system needs: locked |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## item_brand
+
+A brand (manufacturer) of pharmacy items.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| code | VARCHAR(30) | yes |  | Optional short code | Tbl_Brand.code |
+| name | VARCHAR(150) | no |  |  | Tbl_Brand.name |
+| sort_order | INTEGER | yes |  | Order in pickers; empty sorts last |  |
+| system_code | VARCHAR(30) | yes |  | Set on a value the system needs: locked |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## item_category
+
+A category of pharmacy items.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| code | VARCHAR(30) | yes |  | Optional short code | Tbl_TradingCategory.code |
+| name | VARCHAR(150) | no |  |  | Tbl_TradingCategory.name |
+| sort_order | INTEGER | yes |  | Order in pickers; empty sorts last |  |
+| system_code | VARCHAR(30) | yes |  | Set on a value the system needs: locked |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## medicine
+
+A medicine or other pharmacy item with its units, rates, tax and prescription defaults.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| item_code | VARCHAR(30) | no |  | Empty on create: the next item_code number | Tbl_Item.Ruby_ItemCode |
+| name | VARCHAR(150) | no |  |  | Tbl_Item.Ruby_ItemName |
+| kind | VARCHAR(20) | no |  | medicine, consumable or retail (added) |  |
+| item_category_id | BIGINT | yes | item_category.id |  | Tbl_Item.Ruby_CategoryCode |
+| item_brand_id | BIGINT | yes | item_brand.id |  | Tbl_Item.Ruby_BrandCode |
+| sale_unit_id | BIGINT | yes | unit.id |  | Tbl_Item.Ruby_UomCode |
+| purchase_unit_id | BIGINT | yes | unit.id |  | Tbl_Item.purchaseuom |
+| units_per_pack | NUMERIC(12, 3) | yes |  | For example 10 tablets a strip | Tbl_Item.noinstrips |
+| reorder_level | NUMERIC(12, 3) | yes |  | Low-stock alert | Tbl_Item.Ruby_ReorderQuantity |
+| sales_margin_pct | NUMERIC(7, 3) | yes |  | Default selling price from cost | Tbl_Item.Ruby_SalesMargin |
+| last_purchase_rate | NUMERIC(12, 2) | yes |  |  | Tbl_Item.Ruby_PurchaseRate (checked against Tbl_ItemRate.Ruby_Rate) |
+| hsn_code | VARCHAR(20) | yes |  |  | Tbl_Item.Ruby_Hsncode |
+| gst_rate_id | BIGINT | yes | gst_rate.id |  | Tbl_Item.Ruby_Gstper |
+| barcode | VARCHAR(60) | yes |  |  | Tbl_Item.Ruby_BarCode |
+| generic_name_id | BIGINT | yes | generic_name.id |  | Tbl_Item.drugname (matched to the generic name master) |
+| generic_name_text | VARCHAR(150) | yes |  | Generic name text not matched to the master | Tbl_Item.drugname (when not matched) |
+| default_dosage | VARCHAR(100) | yes |  | Prescription default | Tbl_Item.pattern |
+| default_days | INTEGER | yes |  | Prescription default | Tbl_Item.noofdays |
+| notes | TEXT | yes |  |  | Tbl_Item.notes |
+| shelf_id | BIGINT | yes | shelf.id |  | Tbl_Item.shelfno |
+| schedule | VARCHAR(4) | no |  | none, H, H1 or X (added) |  |
+| prescription_required | BOOLEAN | no |  | Sold on prescription only (added) |  |
+| min_stock | NUMERIC(12, 3) | yes |  | (added) |  |
+| max_discount_pct | NUMERIC(7, 3) | yes |  | (added) |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
 
 ## notification
 
@@ -235,6 +713,28 @@ The last number issued in a series for one period (one financial year, or for ev
 | legacy_table | VARCHAR(60) | yes |  |  |  |
 | legacy_id | VARCHAR(64) | yes |  |  |  |
 
+## payment_mode
+
+A way of paying (cash, card, UPI, ...). Locked value: cash.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| code | VARCHAR(30) | yes |  | Optional short code |  |
+| name | VARCHAR(150) | no |  |  | Tbl_PaymentDetails.mode (distinct values) |
+| sort_order | INTEGER | yes |  | Order in pickers; empty sorts last |  |
+| system_code | VARCHAR(30) | yes |  | Set on a value the system needs: locked |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
 ## permission
 
 The list of actions comes from code (app.core.permissions); synced into this table.
@@ -246,6 +746,157 @@ The list of actions comes from code (app.core.permissions); synced into this tab
 | module | VARCHAR(40) | no |  |  |  |
 | description | VARCHAR(300) | no |  |  |  |
 | is_active | BOOLEAN | no |  |  |  |
+
+## place
+
+A place (town or locality) of an address.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| code | VARCHAR(30) | yes |  | Optional short code | Tbl_Place.code |
+| name | VARCHAR(150) | no |  |  | Tbl_Place.name |
+| sort_order | INTEGER | yes |  | Order in pickers; empty sorts last |  |
+| system_code | VARCHAR(30) | yes |  | Set on a value the system needs: locked |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## procedure_master
+
+A treatment (procedure) with its type, tax, duration, consent and procedure-flow options.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| code | VARCHAR(30) | yes |  |  | tbl_Treatment.tid |
+| name | VARCHAR(150) | no |  |  | tbl_Treatment.tname |
+| description | TEXT | yes |  |  | tbl_Treatment.tdescription |
+| treatment_category_id | BIGINT | yes | treatment_category.id | (added; DM-Q-04) |  |
+| clinical_type | VARCHAR(10) | no |  | medical or cosmetic; not the treatment category | tbl_Treatment.type |
+| tax_rate_id | BIGINT | yes | tax_rate.id |  | tbl_Treatment.type (the tax rate of that type) |
+| is_clinical | BOOLEAN | no |  | Off for entries that record money, not treatment: no journeys (added) |  |
+| hsn_sac | VARCHAR(20) | yes |  |  | tbl_Treatment.hsncode |
+| duration_minutes | INTEGER | yes |  |  | tbl_Treatment.duration |
+| default_sessions | INTEGER | yes |  | (added) |  |
+| consent_required | BOOLEAN | no |  | (added) |  |
+| consent_form_id | BIGINT | yes |  | Reserved for the consent form (F-13) |  |
+| photos_required | BOOLEAN | no |  | (added) |  |
+| payment_before_queue | BOOLEAN | yes |  | Empty: the setting (REQ-PRC-007) (added) |  |
+| package_validity_months | INTEGER | yes |  | REQ-PRC-008 (added) |  |
+| room | VARCHAR(60) | yes |  | (added) |  |
+| machine | VARCHAR(60) | yes |  | (added) |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## procedure_rate
+
+A treatment's rate from a date. Added, never edited; one not yet in force may be withdrawn.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| procedure_master_id | BIGINT | no | procedure_master.id |  |  |
+| amount | NUMERIC(12, 2) | no |  |  | tbl_Treatment.tcost |
+| effective_from | DATE | no |  |  |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## procedure_requirement
+
+A detail recorded when the treatment is done (area, energy, an after photo).
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| procedure_master_id | BIGINT | no | procedure_master.id |  |  |
+| label | VARCHAR(150) | no |  |  |  |
+| detail_type | VARCHAR(10) | no |  | text, number, choice or photo |  |
+| required | BOOLEAN | no |  |  |  |
+| sort_order | INTEGER | yes |  |  |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## purchase_type
+
+A kind of pharmacy purchase.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| code | VARCHAR(30) | yes |  | Optional short code |  |
+| name | VARCHAR(150) | no |  |  |  |
+| sort_order | INTEGER | yes |  | Order in pickers; empty sorts last |  |
+| system_code | VARCHAR(30) | yes |  | Set on a value the system needs: locked |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## referral_agent
+
+A referral agent and their commission (a percentage or a fixed amount).
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| name | VARCHAR(150) | no |  |  | tbl_Agent.name |
+| agent_type | VARCHAR(60) | yes |  |  | tbl_Agent.agenttype |
+| address | TEXT | yes |  |  | tbl_Agent.address |
+| phone | VARCHAR(30) | yes |  |  | tbl_Agent.contactno |
+| contact_person | VARCHAR(150) | yes |  |  | tbl_Agent.contactperson |
+| email | VARCHAR(150) | yes |  |  | tbl_Agent.email |
+| website | VARCHAR(150) | yes |  |  | tbl_Agent.website |
+| commission_type | VARCHAR(10) | yes |  | percent or amount; empty: no commission | tbl_Agent.amtper |
+| commission_pct | NUMERIC(7, 3) | yes |  |  | tbl_Agent.compercent (when a percentage) |
+| commission_amount | NUMERIC(12, 2) | yes |  |  | tbl_Agent.compercent (when an amount) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
 
 ## role
 
@@ -306,6 +957,52 @@ A setting value set by the clinic (the default comes from the settings registry)
 | legacy_table | VARCHAR(60) | yes |  |  |  |
 | legacy_id | VARCHAR(64) | yes |  |  |  |
 
+## shelf
+
+A shelf where items are kept.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| code | VARCHAR(30) | yes |  | Optional short code |  |
+| name | VARCHAR(150) | no |  |  | Tbl_Shelf.shelfno |
+| sort_order | INTEGER | yes |  | Order in pickers; empty sorts last |  |
+| system_code | VARCHAR(30) | yes |  | Set on a value the system needs: locked |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## state
+
+A state with its GST state code; it decides CGST + SGST or IGST on purchases.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| gst_state_code | VARCHAR(2) | yes |  | Two digits, for GST (added) |  |
+| country_id | BIGINT | yes | country.id |  |  |
+| code | VARCHAR(30) | yes |  | Optional short code | Tbl_State.code |
+| name | VARCHAR(150) | no |  |  | Tbl_State.name |
+| sort_order | INTEGER | yes |  | Order in pickers; empty sorts last |  |
+| system_code | VARCHAR(30) | yes |  | Set on a value the system needs: locked |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
 ## stored_file
 
 | Column | Type | Null | Links to | Meaning | Source |
@@ -322,6 +1019,117 @@ A setting value set by the clinic (the default comes from the settings registry)
 | linked_table | VARCHAR(60) | yes |  |  |  |
 | linked_id | BIGINT | yes |  |  |  |
 | original_path | TEXT | yes |  | Path in the current application, kept for tracing migrated files | Tbl_PatientDocument.filepath / imagepath |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## supplier
+
+A supplier of pharmacy items with tax, contact, credit and bank details.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| code | VARCHAR(30) | yes |  |  | Tbl_TradingSupplier.Ruby_TradingSupplierCode |
+| name | VARCHAR(150) | no |  |  | Tbl_TradingSupplier.Ruby_SupplierName |
+| supplier_type | VARCHAR(60) | yes |  |  | Tbl_TradingSupplier.Ruby_Type |
+| ledger_name | VARCHAR(150) | yes |  | Used in the accounts export | Tbl_TradingSupplier.Ruby_LedgerName |
+| address | TEXT | yes |  |  | Tbl_TradingSupplier.Ruby_Address |
+| place_id | BIGINT | yes | place.id |  | Tbl_TradingSupplier.Ruby_PlaceCode |
+| state_id | BIGINT | yes | state.id | Decides CGST + SGST or IGST on purchases | Tbl_TradingSupplier.Ruby_StateCode |
+| country_id | BIGINT | yes | country.id |  | Tbl_TradingSupplier.Ruby_CountryCode |
+| phone | VARCHAR(30) | yes |  |  | Tbl_TradingSupplier.Ruby_Phone |
+| email | VARCHAR(150) | yes |  |  | Tbl_TradingSupplier.Ruby_EmailId |
+| contact_person | VARCHAR(150) | yes |  |  | Tbl_TradingSupplier.Ruby_ContactPerson |
+| contact_mobile | VARCHAR(30) | yes |  |  | Tbl_TradingSupplier.Ruby_ContactPersonMobNo |
+| credit_days | INTEGER | yes |  |  | Tbl_TradingSupplier.Ruby_CreditPeriod |
+| gstin | VARCHAR(15) | yes |  |  | Tbl_TradingSupplier.Ruby_Gstinno |
+| pan | VARCHAR(10) | yes |  |  | Tbl_TradingSupplier.Ruby_Panno |
+| old_tax_numbers | TEXT | yes |  | Pre-GST numbers, kept for reference | Tbl_TradingSupplier.Ruby_Cstno, Ruby_Tinno |
+| is_also_customer | BOOLEAN | no |  |  | Tbl_TradingSupplier.Ruby_CustomerStatus |
+| customer_code | VARCHAR(30) | yes |  |  | Tbl_TradingSupplier.Ruby_CustomerCode |
+| drug_licence_number | VARCHAR(100) | yes |  | (added) |  |
+| bank_details | TEXT | yes |  | (added) |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## tax_rate
+
+A tax type (Medical, Cosmetic, cess) with its GST split and validity.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| name | VARCHAR(150) | no |  |  | Tbl_Tax.taxtype |
+| cgst_pct | NUMERIC(7, 3) | no |  |  | Tbl_Tax.cgstper |
+| sgst_pct | NUMERIC(7, 3) | no |  |  | Tbl_Tax.sgstper |
+| igst_pct | NUMERIC(7, 3) | no |  | Purchases from other states (added) |  |
+| is_cess | BOOLEAN | no |  | Cess type: kept on old records, offered only while billing.cess_on_new_bills is on |  |
+| valid_from | DATE | yes |  | Empty: from the start (added) |  |
+| valid_to | DATE | yes |  | Empty: no end (added) |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## treatment_category
+
+A group of treatments chosen, consented, reported and followed up in the same way.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| default_sessions | INTEGER | yes |  | Copied to new treatments (added) |  |
+| consent_required | BOOLEAN | no |  | Copied to new treatments (added) |  |
+| photos_required | BOOLEAN | no |  | Copied to new treatments (added) |  |
+| consent_form_id | BIGINT | yes |  | Reserved for the consent form (F-13) |  |
+| code | VARCHAR(30) | yes |  | Optional short code |  |
+| name | VARCHAR(150) | no |  |  |  |
+| sort_order | INTEGER | yes |  | Order in pickers; empty sorts last |  |
+| system_code | VARCHAR(30) | yes |  | Set on a value the system needs: locked |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## unit
+
+A unit items are sold or bought in (tube, strip, bottle).
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| code | VARCHAR(30) | yes |  | Optional short code | Tbl_Uom.code |
+| name | VARCHAR(150) | no |  |  | Tbl_Uom.name |
+| sort_order | INTEGER | yes |  | Order in pickers; empty sorts last |  |
+| system_code | VARCHAR(30) | yes |  | Set on a value the system needs: locked |  |
 | id | BIGINT | no |  |  |  |
 | created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
 | updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |

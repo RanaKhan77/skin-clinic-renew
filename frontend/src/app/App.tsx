@@ -2,6 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { AppShell } from '../components/layout/AppShell'
+import { allowed } from '../components/layout/menu'
 import { LoadingState } from '../components/ui/States'
 import { ChangePasswordPage } from '../features/account/ChangePasswordPage'
 import { ActivityPage } from '../features/admin/ActivityPage'
@@ -22,12 +23,16 @@ const GalleryPage = import.meta.env.DEV
   ? lazy(() => import('../features/dev/GalleryPage').then((m) => ({ default: m.GalleryPage })))
   : () => null
 
+// Admin › Masters is a large screen used by few people: loaded when first opened.
+const MastersPage = lazy(() => import('../features/masters/MastersPage').then((m) => ({ default: m.MastersPage })))
+
 const PASSWORD_PATH = '/account/password'
 
-/** A screen only for users with its permission; others see "not found" (the server checks too). */
-function RequirePermission({ permission, children }: { permission: string; children: ReactNode }) {
+/** A screen only for users with its permission (or any of a list); others see "not found" (the
+ *  server checks too). */
+function RequirePermission({ permission, children }: { permission: string | string[]; children: ReactNode }) {
   const { can } = useAuth()
-  return can(permission) ? children : <NotFoundPage />
+  return allowed(can, permission) ? children : <NotFoundPage />
 }
 
 function RequireSignIn({ children }: { children: ReactNode }) {
@@ -60,6 +65,16 @@ export function AppRoutes() {
       >
         <Route index element={<HomePage />} />
         <Route path="account/password" element={<ChangePasswordPage />} />
+        <Route
+          path="admin/masters"
+          element={
+            <RequirePermission permission={['masters.view', 'masters.pharmacy.manage']}>
+              <Suspense fallback={<LoadingState label="Loading masters…" />}>
+                <MastersPage />
+              </Suspense>
+            </RequirePermission>
+          }
+        />
         <Route
           path="admin/users"
           element={

@@ -38,6 +38,8 @@ ALLOWED: dict[str, set[str]] = {
     "audio": AUDIO,
     "logo": {"image/png", "image/jpeg"},
     "user_photo": IMAGE_TYPES,
+    "doctor_photo": IMAGE_TYPES,
+    "doctor_signature": IMAGE_TYPES,
 }
 CLINICAL = {"clinical_photo", "consent", "report", "audio"}
 SUFFIX = {

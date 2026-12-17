@@ -111,6 +111,12 @@ const PATHS = {
     </>
   ),
   x: <path d="M6 6l12 12M18 6L6 18" />,
+  tag: (
+    <>
+      <path d="M3 12V3h9l9 9-9 9z" />
+      <circle cx="7.5" cy="7.5" r="1.5" />
+    </>
+  ),
   gear: (
     <>
       <circle cx="12" cy="12" r="3" />

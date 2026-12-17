@@ -240,6 +240,8 @@ EARLIER_KEYS: dict[str, Any] = {
     "notifications.page_size": 20,
     "notifications.poll_seconds": 60,
     "activity.page_size": 50,
+    # F-04 (PRD #25 req. 9): the Excel import of the masters, new to the clinic, so it has a switch.
+    "masters.excel_import": True,
 }
 
 
@@ -806,7 +808,8 @@ def test_f03_migration_round_trips(engine):
     cfg.attributes["database_uri"] = _normalise(TEST_URI)
     f03 = {"setting_value", "number_series", "number_series_counter"}
     try:
-        command.downgrade(cfg, "b3f1c2a9d0e4")  # F-03's parent; F-21 follows F-03
+        # F-03's parent: F-21 and F-04 migrations sit on top of F-03's.
+        command.downgrade(cfg, "b3f1c2a9d0e4")
         down = set(inspect(engine).get_table_names())
     finally:
         command.upgrade(cfg, "head")

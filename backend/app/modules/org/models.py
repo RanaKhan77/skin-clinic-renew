@@ -65,8 +65,8 @@ class Branch(CoreColumns, OrgScoped, LegacyTrace, Base):
     )
     address: Mapped[str | None] = mapped_column(Text, info={"source": "tbl_Hospital.address"})
     gstin: Mapped[str | None] = mapped_column(String(15))
-    # STUB(F-04): foreign key to the state master when it is built; place of supply for GST.
-    state_id: Mapped[int | None] = mapped_column(BigInteger)
+    # Place of supply for GST: the organisation's state master (F-04-T2, A.1 9.13.11).
+    state_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("state.id", ondelete="RESTRICT"))
     phone: Mapped[str | None] = mapped_column(String(30))
     email: Mapped[str | None] = mapped_column(String(150))
     drug_licence_numbers: Mapped[str | None] = mapped_column(Text, comment="Printed on pharmacy bills")

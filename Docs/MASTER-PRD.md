@@ -3,11 +3,11 @@
 | Field | Value |
 |---|---|
 | Document ID | `MPRD-REN` |
-| Status | DRAFT — version 0.1.5, for review by the Product Owner. No item is CONFIRMED yet |
-| Version | 0.1.5 |
+| Status | DRAFT — version 0.1.6, for review by the Product Owner. No item is CONFIRMED yet |
+| Version | 0.1.6 |
 | Authority domain | Product requirements: functional requirements, business rules, roles, prints, reports, settings, data and migration, non-functional requirements; requirement IDs and status; the Release-1 features and tasks; the single open-question and decision register |
 | Owner | Product Owner: Renew Aesthetics (clinic owner). Technical Lead: the development team lead |
-| Last updated | 2026-12-16 |
+| Last updated | 2026-12-17 |
 | Source basis | `REF-FSD` Functional Specification, Renew Aesthetics V1.0 · `REF-BRD` REN-BRD draft 0.2 (2026-12-07) · `REF-SRS` REN-SRS-NB v1.2 (2026-12-10) · `REF-OLD` Medica360, the system being replaced (screens, print layouts and a database backup of 2026-11-04; structure and counts only, no patient data) |
 | Related | REN-SRS-NB v1.2 §9 (technical requirements, to become the Release-1 Tech Spec) · REN-WF v1.0 (development workflow) |
 
@@ -1206,6 +1206,8 @@ Every rate, limit, interval, switch and text the system uses is a setting. The s
 
 **Settings set by the server installation:** the password length (`security.password_min_length`), the sign-in attempts per minute from one address (`security.sign_in_attempts_per_minute`) and the number of backup sets kept (`backup.keep_sets`) are read outside any organisation. They are set by the server installation, shown read-only on Admin › Settings with the note "Set by the server installation", and cannot be changed per organisation; until server configuration is built (F-23) they keep their registry defaults (8 characters; 10 attempts; 14 sets). Product Owner decision on issue #19 (comment 7760574233).
 
+**Excel import of masters:** the Excel import of every master (REQ-MST-007, D-26) is new to the clinic, so it has the switch `masters.excel_import` (organisation, default on), kept on the Reports and data tab of Admin › Settings because §11 has no Masters area. When it is off, Import is hidden and the import is refused. Feature #25 (F-04).
+
 ---
 
 ## 12. Data and Integration Requirements
@@ -1434,6 +1436,7 @@ The single register for questions and decisions. IDs are never reused; resolved 
 | 0.1.3 | 2026-12-16 | Claude Code | F-02 task statuses at Feature #11 Verify: T01–T06 built. Product Owner decisions during F-02: browser tests and sign-off screenshots run at desktop width during development, tablet is tested in one later pass, and mobile web testing is paused because a separate mobile app is planned (screens stay responsive, REQ-NFR-001 unchanged); the State field of the branch screen waits for the states list of F-04. No requirement status changed | Product Owner decisions on issue #11 (comment 7744215012, and the State-field waiver at Verify) |
 | 0.1.4 | 2026-12-16 | Claude Code | Release 1 split into two delivery phases (D-41): phase 1 builds F-01 to F-21; phase 2 holds F-22 History migration and reconciliation, F-23 User acceptance testing and go-live, F-24 WhatsApp and F-25 Speech-to-text, so go-live moves to phase 2. Status note, §15 register (D-41), §17.1 and the F-22 to F-25 headers updated. No requirement or task changed scope or status | Product Owner decision in the Claude Code session of 2026-12-16, recorded on the pull request |
 | 0.1.5 | 2026-12-16 | Claude Code | F-03 task statuses at Feature #19 Verify: T01–T05 built (settings registry with every §11 setting, values per scope with change history, registry check, number series engine and administration, print header, paper size per print and footer texts, Admin › Settings). §11: paper size may be A4 or A5 for every print of §10.1, default A4 (was: pharmacy bill only); the three settings read outside an organisation (password length, sign-in attempts per minute, backup sets kept) are set by the server installation and shown read-only. REQ-PRT-003 text aligned with the A4/A5 decision. No requirement status changed | Product Owner decisions on issue #19: comment 7760574233 (installation-only settings), comment 7761814044 (A4 or A5 for every print), and the planning decision (comment 7759398003, accepting planning review 7759273838); Feature #19 Verify |
+| 0.1.6 | 2026-12-17 | Claude Code | F-04 task statuses at Feature #25 Verify: T01–T08 built (masters framework and catalogue with one table per master, add, edit, deactivate and reactivate with no delete, locked values, Used in counts, bill series per branch; doctors with branches, weekly timings and user link; treatments with effective-dated rates and required details; tax, payment modes, bill categories, referral agents, corporate discounts, enquiry sources; clinical and pharmacy masters, suppliers and places; Admin › Masters screens). Excel import of every master (REQ-MST-007, D-26) built behind the new setting `masters.excel_import` (default on; §11 note). Masters moved to the features that use them: checklists and concerns to F-07; slots, holidays and leave to F-08; expense heads to F-11; notification templates to F-24; appointment types, genders and purchase types kept in F-04. No requirement status changed | Product Owner decisions on issue #25: definition decisions folded into the Feature PRD (2026-12-15), planning decisions (comment 7765994005, accepting planning review 7765500382; comment 7768103681, accepting planning review 7768008564) and the forecast decision (comment 7793096249); Feature #25 Verify |
 
 ---
 
@@ -1539,14 +1542,16 @@ Total: 25 features, 145 tasks.
 
 | Task | Type | Work | Status |
 |---|---|---|---|
-| F-04-T01 | BE | Doctors, timings by day, leave, fees, free revisit days, commissions; departments | To do |
-| F-04-T02 | BE | Treatment categories; treatments (procedure master) with clinical type, category, is_clinical, default sessions, consent form, photos required; rates with effective dates | To do |
-| F-04-T03 | BE | Tax: GST rates, HSN/SAC, cess (inactive for new bills); payment modes; bill categories | To do |
-| F-04-T04 | BE | Referral agents, corporate discounts, enquiry sources | To do |
-| F-04-T05 | BE | Clinical masters: vital fields, diagnosis keywords, document types, investigation masters and categories | To do |
-| F-04-T06 | BE | Pharmacy masters: items, item categories, brands, units, shelves, generic names; suppliers, places, states (GST state code), countries | To do |
-| F-04-T07 | FE | Admin › Masters screens with search, inline add and deactivate | To do |
-| F-04-T08 | TEST | Deactivated values stay on old records; a used value cannot be deleted | To do |
+| F-04-T01 | BE | Doctors, timings by day, leave, fees, free revisit days, commissions; departments | Built (F-04, Feature #25) |
+| F-04-T02 | BE | Treatment categories; treatments (procedure master) with clinical type, category, is_clinical, default sessions, consent form, photos required; rates with effective dates | Built (F-04, Feature #25) |
+| F-04-T03 | BE | Tax: GST rates, HSN/SAC, cess (inactive for new bills); payment modes; bill categories | Built (F-04, Feature #25) |
+| F-04-T04 | BE | Referral agents, corporate discounts, enquiry sources | Built (F-04, Feature #25) |
+| F-04-T05 | BE | Clinical masters: vital fields, diagnosis keywords, document types, investigation masters and categories | Built (F-04, Feature #25) |
+| F-04-T06 | BE | Pharmacy masters: items, item categories, brands, units, shelves, generic names; suppliers, places, states (GST state code), countries | Built (F-04, Feature #25) |
+| F-04-T07 | FE | Admin › Masters screens with search, inline add and deactivate | Built (F-04, Feature #25; desktop sign-off, tablet pass later) |
+| F-04-T08 | TEST | Deactivated values stay on old records; a used value cannot be deleted | Built (F-04, Feature #25) |
+
+Scope notes at F-04 (Feature #25, Product Owner decisions of 2026-12-15): leave in T01 is built with slots, holidays and booking in F-08 (F-04 builds the doctor and weekly timings); departments stay F-02's. Checklists and concerns are built in F-07, expense heads in F-11 and notification templates in F-24; appointment types, genders and purchase types are maintained in F-04. No master value is deleted, even one never used: it is edited or deactivated. Every master can also be imported from Excel (REQ-MST-007, D-26), behind the setting `masters.excel_import` (§11 note).
 
 ### F-05 Migration framework and master load
 

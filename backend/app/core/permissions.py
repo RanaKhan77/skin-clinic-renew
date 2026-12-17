@@ -42,6 +42,14 @@ PERMISSIONS: dict[str, tuple[str, str]] = {
         "Add, edit and deactivate branches, outside locations and departments",
     ),
     "admin.roles.manage": ("admin", "Add, rename and deactivate roles and change their permissions"),
+    # F-04: Admin › Masters (Master PRD §3.2 "Masters": Admin full, Manager view, Pharmacist
+    # medicines and suppliers).
+    "masters.view": ("masters", "View every master"),
+    "masters.manage": ("masters", "Add, edit, deactivate and import every master"),
+    "masters.pharmacy.manage": (
+        "masters",
+        "View and maintain the pharmacy masters; view the GST rates and places they use",
+    ),
 }
 
 # module -> title shown above its permissions in the matrix editor.
@@ -49,6 +57,7 @@ MODULE_TITLES: dict[str, str] = {
     "admin": "Branches, users, roles, settings",
     "audit": "Activity history",
     "files": "Files",
+    "masters": "Masters",
 }
 
 # code -> the seeded roles (app.modules.access.defaults.SEEDED_ROLES) that get it by default
@@ -70,6 +79,9 @@ DEFAULT_ROLES: dict[str, tuple[str, ...]] = {
     "admin.branches.view": ("admin", "manager"),
     "admin.branches.manage": ("admin",),
     "admin.roles.manage": ("admin",),
+    "masters.view": ("admin", "manager"),
+    "masters.manage": ("admin",),
+    "masters.pharmacy.manage": ("admin", "pharmacist"),
 }
 
 ACCESS_ATTR = "__access_rule__"

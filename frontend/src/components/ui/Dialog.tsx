@@ -15,6 +15,7 @@ export function Dialog({
   children,
   footer,
   wide = false,
+  full = false,
 }: {
   title: string
   onClose: () => void
@@ -22,6 +23,8 @@ export function Dialog({
   footer?: ReactNode
   /** Wider panel for forms with many choices (prototype: modal.wide). */
   wide?: boolean
+  /** The widest panel, for a form that holds a table of editable rows (doctor timings). */
+  full?: boolean
 }) {
   const titleId = useId()
   const panel = useRef<HTMLDialogElement>(null)
@@ -74,7 +77,7 @@ export function Dialog({
         open
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`static m-0 flex max-h-[90vh] w-full flex-col overflow-hidden rounded-card border-0 bg-card p-0 text-text shadow-dialog ${wide ? 'max-w-[860px]' : 'max-w-[520px]'}`}
+        className={`static m-0 flex max-h-[90vh] w-full flex-col overflow-hidden rounded-card border-0 bg-card p-0 text-text shadow-dialog ${full ? 'max-w-[1200px]' : wide ? 'max-w-[860px]' : 'max-w-[520px]'}`}
       >
         <div className="flex items-center justify-between gap-2.5 border-b border-line-soft px-[18px] py-3.5">
           <h2 id={titleId}>{title}</h2>

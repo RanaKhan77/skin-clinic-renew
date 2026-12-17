@@ -107,10 +107,11 @@ export function NameCell({ name, sub, lead }: { name: ReactNode; sub?: ReactNode
   )
 }
 
-/** A plain cell text with a faint line under it (a code, a note). */
-export function SubText({ text, sub }: { text: ReactNode; sub?: ReactNode }) {
+/** A plain cell text with a faint line under it (a code, a note). ``narrow`` drops the minimum
+ *  width, for short values in a table with many columns (a rate with its tax, a duration). */
+export function SubText({ text, sub, narrow = false }: { text: ReactNode; sub?: ReactNode; narrow?: boolean }) {
   return (
-    <div className="min-w-[180px]">
+    <div className={narrow ? 'whitespace-nowrap' : 'min-w-[180px]'}>
       {text}
       {sub ? <div className="text-[12px] text-faint">{sub}</div> : null}
     </div>

@@ -6,6 +6,7 @@ Later features add their own generators here (patients F-06, bills F-11, stock F
 """
 
 from dataclasses import dataclass, field
+from typing import Any
 
 from faker import Faker
 from sqlalchemy import select
@@ -15,6 +16,7 @@ from app.core.permissions import PERMISSIONS
 from app.core.security import hash_password
 from app.modules.access.defaults import seed_roles, sync_permissions
 from app.modules.access.models import AppUser, Permission, Role, RolePermission, UserBranch, UserRole
+from app.modules.masters.system_values import ensure_system_values
 from app.modules.org.models import Branch, Organisation
 
 __all__ = ["Synthetic", "SyntheticWorld", "sync_permissions"]
@@ -120,13 +122,14 @@ class Synthetic:
         return user
 
     def world(self, org_code: str, *, password: str, branch_count: int = 2) -> SyntheticWorld:
-        """An organisation with branches, the six seeded roles, an admin (every permission, all
-        branches) and a front-desk user per branch."""
+        """An organisation with branches, the six seeded roles, the locked master values, an admin
+        (every permission, all branches) and a front-desk user per branch."""
         sync_permissions(self.db)
         org = self.organisation(org_code)
         branches = [self.branch(org, f"{org_code}{i + 1}") for i in range(branch_count)]
         # The six seeded roles with their defaults, as a new organisation gets them (F-02-T03).
         roles: dict[str, Role] = dict(seed_roles(self.db, org.id))
+        ensure_system_values(self.db, org.id)  # the locked master values (F-04)
         admin_role = roles["admin"]
         # Tests of any feature act as an administrator who holds every permission.
         self.grant(admin_role, list(PERMISSIONS))
@@ -145,6 +148,96 @@ class Synthetic:
                 org, f"{b.code.lower()}.desk", password, roles=[roles["front_desk"]], branches=[b]
             )
         return world
+
+    def masters(self, world: SyntheticWorld) -> dict[str, list[dict[str, Any]]]:
+        """Invented masters for development and tests (F-04; tech spec #25 material scope): a few
+        rows of the main lists, a medicine, a supplier, a doctor working at the first branch with a
+        weekly timing, and a treatment with a rate from today. Created through the masters services
+        as the organisation's administrator, so every rule and the audit apply. Returns the rows
+        made, by master key."""
+        from datetime import time
+
+        from app.core.request_context import Actor
+        from app.modules.masters import doctors, service, treatments
+        from app.modules.masters.billing import local_today
+
+        org = world.organisation
+        actor = Actor(
+            user_id=world.users["admin"].id,
+            organisation_id=org.id,
+            branch_ids=frozenset(b.id for b in world.branches),
+            all_branches=True,
+            permissions=frozenset(PERMISSIONS),
+        )
+        made: dict[str, list[dict[str, Any]]] = {}
+
+        def add(key: str, values: dict[str, Any]) -> dict[str, Any]:
+            row = service.create(self.db, actor, key, values)
+            made.setdefault(key, []).append(row)
+            return row
+
+        for key, names in (
+            ("genders", ("Invented Gender A", "Invented Gender B")),
+            ("payment-modes", ("Invented Card",)),
+            ("appointment-types", ("Invented Review",)),
+            ("enquiry-sources", ("Invented Flyer",)),
+            ("item-categories", ("Invented Creams",)),
+        ):
+            for name in names:
+                add(key, {"name": name})
+        gst = add("gst-rates", {"name": "12%", "percent": "12"})
+        tax = add(
+            "tax-rates", {"name": "Invented Medical", "cgst_pct": "6", "sgst_pct": "6", "igst_pct": "12"}
+        )
+        unit = add("units", {"name": "Invented Tube"})
+        country = add("countries", {"name": "Invented Country"})
+        state = add("states", {"name": "Invented State"})
+        add(
+            "medicines",
+            {
+                "name": "Invented Calm Cream",
+                "kind": "medicine",
+                "schedule": "none",
+                "item_category_id": made["item-categories"][0]["id"],
+                "sale_unit_id": unit["id"],
+                "gst_rate_id": gst["id"],
+            },
+        )
+        add(
+            "suppliers",
+            {
+                "name": "Invented Supplies",
+                "code": "ISUP1",
+                "state_id": state["id"],
+                "country_id": country["id"],
+            },
+        )
+        branch = world.branches[0]
+        doctor = add("doctors", {"name": "Dr Invented Demo"})
+        linked = doctors.replace_branches(
+            self.db, actor, doctor["id"], [branch.id], version=doctor["version"]
+        )
+        doctors.replace_schedule(
+            self.db,
+            actor,
+            doctor["id"],
+            branch.id,
+            [doctors.TimingRow(weekday=0, start_time=time(9), end_time=time(13), slot_minutes=15)],
+            version=linked["version"],
+        )
+        category = add("treatment-categories", {"name": "Invented Facials"})
+        treatment = add(
+            "treatments",
+            {
+                "name": "Invented Glow Facial",
+                "treatment_category_id": category["id"],
+                "clinical_type": "cosmetic",
+                "tax_rate_id": tax["id"],
+            },
+        )
+        treatments.add_rate(self.db, actor, treatment["id"], "1500.00", local_today(self.db, org.id))
+        self.db.flush()
+        return made
 
     def notifications(self, world: SyntheticWorld, user: AppUser) -> int:
         """Invented bell notifications for ``user`` (F-21), one of them already read, so the bell

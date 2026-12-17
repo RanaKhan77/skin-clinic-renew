@@ -40,6 +40,8 @@ export type RequestOptions = {
   /** Request id for create and payment actions, so a repeated click returns the first result (TR-BE-12). */
   idempotencyKey?: string
   signal?: AbortSignal
+  /** "blob" for a file answer (an Excel template); default JSON. */
+  responseType?: 'json' | 'blob'
   /** Internal: whether a 401 may trigger a refresh and retry. */
   allowRefresh?: boolean
 }
@@ -59,7 +61,7 @@ async function toError(res: Response): Promise<ApiError> {
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = options.json || options.form ? 'POST' : 'GET', json, form, idempotencyKey, signal } = options
   const allowRefresh = options.allowRefresh ?? !NO_REFRESH.has(path)
-  const headers: Record<string, string> = { Accept: 'application/json' }
+  const headers: Record<string, string> = { Accept: options.responseType === 'blob' ? '*/*' : 'application/json' }
   const token = session?.getToken()
   if (token) headers.Authorization = `Bearer ${token}`
   const branchId = session?.getBranchId()
@@ -87,7 +89,21 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   }
   if (!res.ok) throw await toError(res)
   if (res.status === 204) return undefined as T
+  if (options.responseType === 'blob') return (await res.blob()) as T
   return (await res.json()) as T
+}
+
+/** Fetches a file from the API and hands it to the browser as a download named ``fileName``. */
+export async function downloadFile(path: string, fileName: string): Promise<void> {
+  const blob = await api<Blob>(path, { responseType: 'blob' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileName
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
 }
 
 /** A new request id for one user action (create, payment). */
