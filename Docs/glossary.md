@@ -55,6 +55,13 @@ the same thing. One entry per line, `**Term**: definition.`
 - **Sign-off**: the clinic's confirmation of the master review, naming a run and a review version; one is active per organisation and a later run that changes a master clears it.
 - **Legacy record**: a source row kept as it was read, without its secret columns, linked to the source table and key; read-only.
 - **Disposition**: what a source column becomes: mapped, derived, archived or protected as a secret; a column without one stops a migration run.
+- **Slot**: one bookable period of a doctor's day, cut from the doctor's timing by the slot length (default 15 minutes; the timing's own length, then the doctor's, then the setting). A day with a clinic holiday or the doctor's leave has no bookable slot.
+- **Cut-off**: the moment after which an appointment the patient has not arrived for counts as Missed: the end of the clinic day (default), a number of minutes after the slot ends, or a time the next morning (D-31, set in Settings).
+- **Missed**: an appointment still Scheduled past its cut-off. It is shown as Missed as soon as the cut-off passes and stored as Missed by the `mark-missed` job; the missed list lets reception Close it or Rebook it, never Cancel it.
+- **Clash**: an existing appointment that a holiday or a doctor's leave falls over. Holidays and leave can be saved over bookings; the clashes are listed and the appointments stay until reception moves them.
+- **Overbooking**: adding a patient to a slot that is already taken. It needs the setting `appointments.overbooking` on and the permission `appointments.overbook`, allows up to `appointments.overbook_max_per_slot` extra patients, shows a warning and is audited.
+- **Arrived today**: the Reception › Appointments list of today's appointments the patient has arrived for; arrival opens the visit (F-06) and notifies the doctor. The full Doctor queue is F-09.
+- **Needs attention**: the Reception › Appointments list of clashes with holidays or leave and of missed appointments still open.
 - **Scoped query**: a database query limited to the actor's organisation and branches by `core/scoping.py`.
 - **Deactivate**: clear `is_active` instead of deleting a record; the record stays for history and audit.
 - **Audit log**: the record of every create, change, cancel and sign-in, with user, time, branch, record and before and after values.

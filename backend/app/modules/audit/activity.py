@@ -68,6 +68,8 @@ _ACTION_TYPES = (
         "patient_closed_as_duplicate", "Patient closed as a duplicate", ("patient_closed_as_duplicate",)
     ),
     ActivityType("patient_reopened", "Patient reopened", ("patient_reopened",)),
+    # F-08: an extra patient added to a taken slot (PRD #55 req. 11, 22).
+    ActivityType("appointment_overbooked", "Appointment overbooked", ("appointment_overbooked",)),
 )
 
 # Master PRD §10.2.4 "User activity" types.
@@ -100,6 +102,11 @@ TABLE_LABELS: dict[str, str] = {
     "visit": "Visit",
     "patient_ledger": "Patient opening balance",
     "patient_document": "Patient document",
+    # F-08: appointments.
+    "appointment": "Appointment",
+    "appointment_status_event": "Appointment history",
+    "holiday": "Clinic holiday",
+    "doctor_leave": "Doctor leave",
 }
 
 

@@ -195,7 +195,7 @@ SECTION_11_DEFAULTS: dict[str, Any] = {
     "registration.intake_checklist_version": 1,
     "appointments.slot_minutes": 15,
     "appointments.overbooking": False,
-    "appointments.missed_cutoff": None,
+    "appointments.missed_cutoff": "end_of_day",  # re-declared as a choice (F-08-T3, D-31)
     "consultation.speech_service": "none",
     "consultation.keep_recordings": False,
     "procedures.pay_before_queue": True,
@@ -309,7 +309,6 @@ def test_later_stage_entries_name_their_owning_feature():
         "billing.cancel_window": "F-11",
         "registration.mobile_duplicate_check": "F-06",
         "registration.intake_checklist_version": "F-07",
-        "appointments.slot_minutes": "F-08",
         "consultation.speech_service": "F-25",
         "procedures.discount_limit_percent": "F-12",
         "procedures.consent_methods": "F-13",
@@ -526,7 +525,7 @@ def test_valid_values_of_each_type_are_stored(client, admin, db, world, test_ent
 
 def test_later_stage_and_secret_settings_answer_409(client, admin):
     for key, value in (
-        ("appointments.slot_minutes", 20),
+        ("registration.intake_checklist_version", 2),  # slot_minutes is built (F-08-T3)
         ("billing.payment_head_required", True),
         ("messages.whatsapp_api_key", "invented-key"),
     ):

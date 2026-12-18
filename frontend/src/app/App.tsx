@@ -12,6 +12,7 @@ import { LockScreen } from '../features/auth/LockScreen'
 import { SignInPage } from '../features/auth/SignInPage'
 import { HomePage } from '../features/home/HomePage'
 import { NotFoundPage } from '../features/home/NotFoundPage'
+import { AppointmentsPage } from '../features/appointments/AppointmentsPage'
 import { MasterReviewPage } from '../features/migration/MasterReviewPage'
 import { PatientsPage } from '../features/reception/PatientsPage'
 import { RegisterPage } from '../features/reception/RegisterPage'
@@ -81,6 +82,14 @@ export function AppRoutes() {
           element={
             <RequirePermission permission="patients.view">
               <PatientsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="reception/appointments"
+          element={
+            <RequirePermission permission="appointments.view">
+              <AppointmentsPage />
             </RequirePermission>
           }
         />

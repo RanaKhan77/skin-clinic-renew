@@ -252,11 +252,9 @@ def find_possible_duplicates(
     return rows
 
 
-def branch_today(
-    db: Session, organisation_id: int, branch_id: int | None, *, now: datetime | None = None
-) -> date:
-    """Today in the branch's time zone, or the organisation's (setting ``org.time_zone``) when no
-    branch is given (review #45 F3: ages and dates of birth count on the branch's local date)."""
+def branch_zone(db: Session, organisation_id: int, branch_id: int | None) -> str:
+    """The branch's time zone, or the organisation's (setting ``org.time_zone``) when no branch is
+    given or it has none (Dates are the branch's; also used by appointments, F-08)."""
     zone = None
     if branch_id is not None:
         zone = db.scalar(
@@ -264,6 +262,15 @@ def branch_today(
         )
     if not zone:
         zone = str(get_setting("org.time_zone", organisation_id=organisation_id, db=db))
+    return zone
+
+
+def branch_today(
+    db: Session, organisation_id: int, branch_id: int | None, *, now: datetime | None = None
+) -> date:
+    """Today in the branch's time zone, or the organisation's (setting ``org.time_zone``) when no
+    branch is given (review #45 F3: ages and dates of birth count on the branch's local date)."""
+    zone = branch_zone(db, organisation_id, branch_id)
     return (now or datetime.now(UTC)).astimezone(ZoneInfo(zone)).date()
 
 
@@ -763,7 +770,7 @@ def _write_visit(db: Session, actor: Actor, branch: Branch, patient: Patient, pl
     return visit
 
 
-def _visit_out(visit: Visit) -> dict[str, Any]:
+def visit_out(visit: Visit) -> dict[str, Any]:
     return {
         "id": visit.id,
         "visit_number": visit.visit_number,
@@ -781,7 +788,8 @@ def _visit_out(visit: Visit) -> dict[str, Any]:
     }
 
 
-def _check_open(patient: Patient) -> None:
+def check_open(patient: Patient) -> None:
+    """A patient closed as a duplicate or inactive cannot be given a visit or an appointment."""
     if patient.closed_into_id is not None:
         raise Conflict("This patient was closed as a duplicate.", code="patient_closed")
     if not patient.is_active:
@@ -796,11 +804,11 @@ def open_visit(db: Session, actor: Actor, patient_id: int, body: VisitIn) -> dic
     patient = _locked(db, actor, {patient_id}).get(patient_id)
     if patient is None:
         raise NotFound("Record not found.")
-    _check_open(patient)
+    check_open(patient)
     plan = plan_visit(db, actor, branch, body)
     with db.begin_nested():
         visit = _write_visit(db, actor, branch, patient, plan)
-    return {"visit": _visit_out(visit), "slip": _slip(db, actor, visit, patient)}
+    return {"visit": visit_out(visit), "slip": _slip(db, actor, visit, patient)}
 
 
 def charges_preview(db: Session, actor: Actor, body: ChargesIn) -> dict[str, Any]:
@@ -824,59 +832,75 @@ def charges_preview(db: Session, actor: Actor, body: ChargesIn) -> dict[str, Any
 # --- Registration (PRD req. 2, 4, 5, 7; AC-REG-01 to AC-REG-03) -----------------------------------
 
 
-def register(db: Session, actor: Actor, body: RegisterIn) -> dict[str, Any]:
-    """Register a patient and open the visit in one step; 201 ``{patient, visit, slip}``. Every
-    check runs before a number is taken; a refused save takes no number (inv#17)."""
-    branch = active_clinic_branch(db, actor)
+def prepare_patient(
+    db: Session, actor: Actor, branch: Branch, given: dict[str, Any]
+) -> tuple[dict[str, Any], date]:
+    """The column values of a new patient's fields (cleaned, required fields named) and the branch's
+    date. Nothing is locked or written yet (also used by appointments, F-08)."""
     today = branch_today(db, actor.organisation_id, branch.id)
-    values = _clean(db, actor, body.model_dump(exclude={"visit", "confirm_new"}), today)
+    values = _clean(db, actor, given, today)
     _check_required(values)
-    plan = plan_visit(db, actor, branch, body.visit, prefix="visit.")
+    return values, today
+
+
+def insert_patient(
+    db: Session, actor: Actor, branch: Branch, values: dict[str, Any], today: date, *, confirm_new: bool
+) -> Patient:
+    """Save a prepared patient: the mobile lock, the duplicate check (409 ``possible_duplicates``
+    until ``confirm_new``), the patient number and the despite-duplicate event. Runs inside the
+    caller's savepoint, so a refusal of the caller's later steps gives the number back (inv#17)."""
     lock_mobile(db, actor.organisation_id, values["mobile"])
     candidates = find_possible_duplicates(
         db, actor, mobile=values["mobile"], full_name=values["full_name"],
         date_of_birth=values["date_of_birth"], dob_is_estimated=values["dob_is_estimated"],
     )  # fmt: skip
-    if candidates and not body.confirm_new:
+    if candidates and not confirm_new:
         raise _possible_duplicates(candidates)
-
-    with db.begin_nested():
-        number = next_number(
-            db, organisation_id=actor.organisation_id, branch_id=branch.id, key=PATIENT_SERIES
+    number = next_number(db, organisation_id=actor.organisation_id, branch_id=branch.id, key=PATIENT_SERIES)
+    conflict = _number_in_use(numbering.SERIES[PATIENT_SERIES].label, "patient_number_in_use")
+    taken = db.scalar(
+        select(Patient.id).where(
+            Patient.organisation_id == actor.organisation_id, Patient.patient_number == number
         )
-        conflict = _number_in_use(numbering.SERIES[PATIENT_SERIES].label, "patient_number_in_use")
-        taken = db.scalar(
-            select(Patient.id).where(
-                Patient.organisation_id == actor.organisation_id, Patient.patient_number == number
-            )
-        )
-        if taken is not None:
-            raise conflict
-        patient = Patient(
+    )
+    if taken is not None:
+        raise conflict
+    patient = Patient(
+        organisation_id=actor.organisation_id,
+        branch_id=branch.id,
+        patient_number=number,
+        first_visit_date=today,
+        **values,
+    )
+    db.add(patient)
+    _flush(db, conflict)
+    if candidates:
+        record_event(
+            db,
+            DUPLICATE_SAVED,
             organisation_id=actor.organisation_id,
+            user_id=actor.user_id,
             branch_id=branch.id,
-            patient_number=number,
-            first_visit_date=today,
-            **values,
+            table_name="patient",
+            record_id=patient.id,
+            ip_address=actor.ip_address,
+            after={"candidate_patient_ids": [c["id"] for c in candidates]},
         )
-        db.add(patient)
-        _flush(db, conflict)
-        if candidates:
-            record_event(
-                db,
-                DUPLICATE_SAVED,
-                organisation_id=actor.organisation_id,
-                user_id=actor.user_id,
-                branch_id=branch.id,
-                table_name="patient",
-                record_id=patient.id,
-                ip_address=actor.ip_address,
-                after={"candidate_patient_ids": [c["id"] for c in candidates]},
-            )
+    return patient
+
+
+def register(db: Session, actor: Actor, body: RegisterIn) -> dict[str, Any]:
+    """Register a patient and open the visit in one step; 201 ``{patient, visit, slip}``. Every
+    check runs before a number is taken; a refused save takes no number (inv#17)."""
+    branch = active_clinic_branch(db, actor)
+    values, today = prepare_patient(db, actor, branch, body.model_dump(exclude={"visit", "confirm_new"}))
+    plan = plan_visit(db, actor, branch, body.visit, prefix="visit.")
+    with db.begin_nested():
+        patient = insert_patient(db, actor, branch, values, today, confirm_new=body.confirm_new)
         visit = _write_visit(db, actor, branch, patient, plan)
     return {
         "patient": details(db, actor, patient.id),
-        "visit": _visit_out(visit),
+        "visit": visit_out(visit),
         "slip": _slip(db, actor, visit, patient),
     }
 

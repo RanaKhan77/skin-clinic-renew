@@ -6,6 +6,7 @@ import { GalleryPage } from '../features/dev/GalleryPage'
 import { initials } from '../lib/format'
 import { visibleMenu } from './layout/menu'
 import { Button } from './ui/Button'
+import { DayGrid, type DayGridCell } from './ui/DayGrid'
 import { FilterBar } from './ui/FilterBar'
 import { Note } from './ui/Misc'
 import { PrintSheet } from './ui/PrintSheet'
@@ -272,5 +273,115 @@ describe('gallery: labelled values, amounts and the summary box (F-06)', () => {
     )
     expect(screen.getByRole('group', { name: 'Named note' })).toHaveTextContent('With a name')
     expect(screen.getAllByRole('group')).toHaveLength(1)
+  })
+})
+
+// F-08-T4: the day grid (one column per doctor, time rows, keyboard movement).
+describe('DayGrid (F-08-T4)', () => {
+  const ROWS = [
+    { key: '09:00', label: '09:00' },
+    { key: '09:15', label: '09:15' },
+    { key: '09:30', label: '09:30' },
+  ]
+  const COLUMNS = [
+    { key: 1, title: 'Dr. First' },
+    { key: 2, title: 'Dr. Second' },
+  ]
+  // Dr. Second does not work at 09:15 (no cell there); 09:30 of Dr. First has passed.
+  const cellsOf = (select: (what: string) => void) => (row: { key: string }, column: { key: string | number }): DayGridCell[] => {
+    const id = `${column.key}@${row.key}`
+    switch (id) {
+      case '1@09:00':
+        return [{ key: 'a', kind: 'booked', tone: 'teal', label: 'Appointment 09:00, Scheduled', children: 'Sample Person', onSelect: () => select(id) }]
+      case '1@09:15':
+        return [{ key: 'f', kind: 'free', label: 'Book Dr. First at 09:15', children: '+ Book', onSelect: () => select(id) }]
+      case '1@09:30':
+        return [{ key: 'p', kind: 'past', label: '09:30 has passed' }]
+      case '2@09:00':
+        return [{ key: 'b', kind: 'blocked', label: '09:00 blocked: Leave', children: 'Leave' }]
+      case '2@09:30':
+        return [
+          { key: 'x', kind: 'booked', tone: 'amber', label: 'Appointment 09:30, Arrived', children: 'First stacked', onSelect: () => select(`${id}-x`) },
+          { key: 'y', kind: 'booked', tone: 'rose', label: 'Appointment 09:30, Missed', children: 'Second stacked', onSelect: () => select(`${id}-y`) },
+        ]
+      default:
+        return []
+    }
+  }
+  const renderGrid = (select = vi.fn()) => {
+    render(<DayGrid label="Sample day" columns={COLUMNS} rows={ROWS} cells={cellsOf(select)} />)
+    return select
+  }
+
+  it('is a named grid with a header per doctor and a header per time', () => {
+    renderGrid()
+    const grid = screen.getByRole('grid', { name: 'Sample day' })
+    expect(within(grid).getByRole('columnheader', { name: 'Dr. First' })).toBeInTheDocument()
+    expect(within(grid).getByRole('columnheader', { name: 'Dr. Second' })).toBeInTheDocument()
+    expect(within(grid).getByRole('rowheader', { name: '09:15' })).toBeInTheDocument()
+  })
+
+  it('shows free, booked, blocked and past cells; only free and booked cells are buttons', () => {
+    renderGrid()
+    expect(screen.getByRole('button', { name: 'Book Dr. First at 09:15' })).toHaveTextContent('+ Book')
+    expect(screen.getByRole('button', { name: 'Appointment 09:00, Scheduled' })).toHaveTextContent('Sample Person')
+    expect(screen.getByRole('button', { name: 'Appointment 09:30, Arrived' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Appointment 09:30, Missed' })).toBeInTheDocument()
+    expect(screen.getByLabelText('09:00 blocked: Leave')).toHaveTextContent('Leave')
+    expect(screen.getByLabelText('09:30 has passed')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '09:30 has passed' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /blocked/ })).not.toBeInTheDocument()
+  })
+
+  it('opens a cell with a click and with Enter', async () => {
+    const select = renderGrid()
+    await userEvent.click(screen.getByRole('button', { name: 'Book Dr. First at 09:15' }))
+    expect(select).toHaveBeenLastCalledWith('1@09:15')
+    screen.getByRole('button', { name: 'Appointment 09:00, Scheduled' }).focus()
+    await userEvent.keyboard('{Enter}')
+    expect(select).toHaveBeenLastCalledWith('1@09:00')
+  })
+
+  it('keeps one tab stop and moves between cells with the arrow keys, skipping blank and past cells', async () => {
+    renderGrid()
+    const first = screen.getByRole('button', { name: 'Appointment 09:00, Scheduled' })
+    expect(screen.getAllByRole('button').filter((b) => b.getAttribute('tabindex') === '0')).toEqual([first])
+    first.focus()
+    await userEvent.keyboard('{ArrowDown}')
+    expect(screen.getByRole('button', { name: 'Book Dr. First at 09:15' })).toHaveFocus()
+    // Below 09:15 of Dr. First is a past cell: nothing to move to, focus stays.
+    await userEvent.keyboard('{ArrowDown}')
+    expect(screen.getByRole('button', { name: 'Book Dr. First at 09:15' })).toHaveFocus()
+    // Dr. Second has no cell at 09:15: the nearest cell of the next column is 09:30.
+    await userEvent.keyboard('{ArrowRight}')
+    expect(screen.getByRole('button', { name: 'Appointment 09:30, Arrived' })).toHaveFocus()
+    await userEvent.keyboard('{ArrowUp}')
+    expect(screen.getByRole('button', { name: 'Appointment 09:30, Arrived' })).toHaveFocus()
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(screen.getByRole('button', { name: 'Book Dr. First at 09:15' })).toHaveFocus()
+    // The tab stop follows the focus.
+    expect(screen.getAllByRole('button').filter((b) => b.getAttribute('tabindex') === '0')).toEqual([
+      screen.getByRole('button', { name: 'Book Dr. First at 09:15' }),
+    ])
+  })
+
+  it('moves to the other cells of a stacked slot with Tab, and Left leaves it', async () => {
+    renderGrid()
+    screen.getByRole('button', { name: 'Appointment 09:30, Arrived' }).focus()
+    await userEvent.tab()
+    expect(screen.getByRole('button', { name: 'Appointment 09:30, Missed' })).toHaveFocus()
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(screen.getByRole('button', { name: 'Book Dr. First at 09:15' })).toHaveFocus()
+  })
+})
+
+describe('gallery: the day grid (F-08-T4)', () => {
+  it('shows the day grid with its free, booked, blocked and past cells', () => {
+    renderGallery()
+    expect(screen.getByRole('heading', { name: 'Day grid' })).toBeInTheDocument()
+    const grid = screen.getByRole('grid', { name: 'Sample day' })
+    expect(within(grid).getByRole('button', { name: 'Book Dr. Sample at 09:15' })).toBeInTheDocument()
+    expect(within(grid).getByRole('button', { name: /^Appointment 09:00, Scheduled/ })).toBeInTheDocument()
+    expect(within(grid).getByLabelText(/blocked/)).toBeInTheDocument()
   })
 })

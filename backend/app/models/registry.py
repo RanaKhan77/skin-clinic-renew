@@ -10,6 +10,7 @@ from app.modules.access.models import (
     UserDepartment,
     UserRole,
 )
+from app.modules.appointments.models import Appointment, AppointmentStatusEvent, DoctorLeave, Holiday
 from app.modules.audit.models import AuditLog
 from app.modules.auth.models import AuthSession, IdempotencyRequest
 from app.modules.files.models import StoredFile
@@ -62,6 +63,8 @@ from app.modules.settings.models import NumberSeries, NumberSeriesCounter, Setti
 
 __all__ = [
     "AppUser",
+    "Appointment",
+    "AppointmentStatusEvent",
     "AppointmentType",
     "AuditLog",
     "AuthSession",
@@ -73,6 +76,7 @@ __all__ = [
     "EnquirySource",
     "Gender",
     "GstRate",
+    "Holiday",
     "IdempotencyRequest",
     "PaymentMode",
     "PurchaseType",
@@ -96,6 +100,7 @@ __all__ = [
     "Unit",
     "Doctor",
     "DoctorBranch",
+    "DoctorLeave",
     "DoctorSchedule",
     "ProcedureMaster",
     "ProcedureRate",

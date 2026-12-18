@@ -2,7 +2,8 @@
 application. Names come from Faker; mobile numbers use the 90000 prefix so they are recognisable as
 test numbers.
 
-Later features add their own generators here (bills F-11, stock F-14); F-06 adds patients.
+Later features add their own generators here (bills F-11, stock F-14); F-06 adds patients, F-08
+appointments, holidays and leave.
 """
 
 from dataclasses import dataclass, field
@@ -308,6 +309,123 @@ class Synthetic:
                         appointment_type_id=consultation,
                     )
                 )
+        self.db.flush()
+        return made
+
+    def appointments(self, world: SyntheticWorld) -> dict[str, list[Any]]:
+        """Invented appointments of the first doctor at the first branch on the next two days that
+        doctor works there (F-08-T1; run after ``masters`` and ``patients``): booked slots, one
+        cancelled, a part-day leave over a booked slot and a clinic holiday over the second day, so
+        the day view and Needs attention have something to show. Booking is F-08-T2's: the rows are
+        written directly, each with its ``booked`` event. Returns the rows made, by kind."""
+        from datetime import UTC, datetime, timedelta
+        from zoneinfo import ZoneInfo
+
+        from app.modules.appointments import rules
+        from app.modules.appointments.models import (
+            Appointment,
+            AppointmentStatusEvent,
+            DoctorLeave,
+            Holiday,
+        )
+        from app.modules.masters.models.doctors import Doctor, DoctorBranch, DoctorSchedule
+        from app.modules.masters.models.lists import AppointmentType
+        from app.modules.patients.models import Patient
+        from app.modules.settings.service import get_setting
+
+        org = world.organisation
+        branch = world.branches[0]
+        made: dict[str, list[Any]] = {"appointments": [], "holidays": [], "leave": []}
+        doctor = self.db.scalars(
+            select(Doctor)
+            .join(DoctorBranch, DoctorBranch.doctor_id == Doctor.id)
+            .where(DoctorBranch.branch_id == branch.id, DoctorBranch.is_active.is_(True))
+            .order_by(Doctor.id)
+        ).first()
+        patients = self.db.scalars(
+            select(Patient)
+            .where(Patient.branch_id == branch.id, Patient.closed_into_id.is_(None))
+            .order_by(Patient.id)
+        ).all()
+        type_id = self.db.scalar(
+            select(AppointmentType.id).where(
+                AppointmentType.organisation_id == org.id, AppointmentType.system_code == "consultation"
+            )
+        )
+        if doctor is None or not patients or type_id is None:
+            return made
+        timings = self.db.scalars(
+            select(DoctorSchedule).where(
+                DoctorSchedule.doctor_id == doctor.id,
+                DoctorSchedule.branch_id == branch.id,
+                DoctorSchedule.is_active.is_(True),
+            )
+        ).all()
+        minutes = int(get_setting("appointments.slot_minutes", organisation_id=org.id, db=self.db))
+        zone = branch.time_zone
+        today = datetime.now(UTC).astimezone(ZoneInfo(zone)).date()
+        days = []
+        for ahead in range(1, 29):
+            day = today + timedelta(days=ahead)
+            slots = rules.slots_for(timings, day, minutes, doctor_minutes=doctor.slot_minutes)
+            if len(slots) >= 4:
+                days.append((day, slots))
+            if len(days) == 2:
+                break
+        admin = world.users["admin"].id
+        plan = [(0, 0, "scheduled"), (0, 1, "scheduled"), (0, 2, "scheduled"), (0, 3, "cancelled"),
+                (1, 0, "scheduled"), (1, 1, "scheduled")]  # fmt: skip
+        for n, (which, index, status) in enumerate(plan):
+            if which >= len(days):
+                continue
+            day, slots = days[which]
+            slot = slots[index]
+            starts = rules.moment(day, slot.start, zone)
+            row = Appointment(
+                organisation_id=org.id,
+                branch_id=branch.id,
+                patient_id=patients[n % len(patients)].id,
+                doctor_id=doctor.id,
+                appointment_type_id=type_id,
+                local_date=day,
+                starts_at=starts,
+                ends_at=starts + timedelta(minutes=slot.minutes),
+                status=status,
+                source=("phone", "walk_in", "website", "whatsapp", "other")[n % 5],
+                note="Invented note" if n == 0 else None,
+            )
+            self.db.add(row)
+            self.db.flush()
+            now = datetime.now(UTC)
+            self.db.add(
+                AppointmentStatusEvent(
+                    organisation_id=org.id, branch_id=branch.id, appointment_id=row.id, kind="booked",
+                    at=now, user_id=admin, to_starts_at=starts, to_doctor_id=doctor.id,
+                )
+            )  # fmt: skip
+            if status == "cancelled":
+                self.db.add(
+                    AppointmentStatusEvent(
+                        organisation_id=org.id, branch_id=branch.id, appointment_id=row.id,
+                        kind="cancelled", at=now, user_id=admin, reason="Invented reason",
+                    )
+                )  # fmt: skip
+            made["appointments"].append(row)
+        if days:
+            day, slots = days[0]
+            leave = DoctorLeave(
+                organisation_id=org.id, branch_id=branch.id, doctor_id=doctor.id, date_from=day,
+                date_to=day, from_time=slots[2].start, to_time=slots[2].end, reason="Invented errand",
+            )  # fmt: skip
+            self.db.add(leave)
+            made["leave"].append(leave)
+        if len(days) > 1:
+            holiday = Holiday(
+                organisation_id=org.id, branch_id=branch.id, holiday_date=days[1][0],
+                name="Invented Clinic Holiday",
+            )  # fmt: skip
+            self.db.add(holiday)
+            made["holidays"].append(holiday)
         self.db.flush()
         return made
 

@@ -36,6 +36,71 @@ application that fills the column during migration.
 | legacy_table | VARCHAR(60) | yes |  |  |  |
 | legacy_id | VARCHAR(64) | yes |  |  |  |
 
+## appointment
+
+A patient booked with a doctor at a clinic branch for one slot.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| patient_id | BIGINT | no | patient.id |  | Tbl_AppointmentEntry (patient; field named by F-22) |
+| doctor_id | BIGINT | no | doctor.id |  | Tbl_AppointmentEntry (doctor; field named by F-22) |
+| appointment_type_id | BIGINT | no | appointment_type.id |  | Tbl_AppointmentEntry (appointment type; field named by F-22) |
+| local_date | DATE | no |  | The branch's calendar date of starts_at | Tbl_AppointmentEntry (date; field named by F-22) |
+| starts_at | TIMESTAMP WITH TIME ZONE | no |  | UTC | Tbl_AppointmentEntry (date and start time; field named by F-22) |
+| ends_at | TIMESTAMP WITH TIME ZONE | no |  | UTC; starts_at + the slot length | Tbl_AppointmentEntry (date and end time; field named by F-22) |
+| status | VARCHAR(20) | no |  |  | Tbl_AppointmentEntry (status; field named by F-22) |
+| source | VARCHAR(20) | no |  |  | (added) |
+| note | VARCHAR(500) | yes |  |  | Tbl_AppointmentEntry (remarks; field named by F-22) |
+| overbooked | BOOLEAN | no |  | An extra patient in a taken slot | (added) |
+| arrived_at | TIMESTAMP WITH TIME ZONE | yes |  |  | (added) |
+| visit_id | BIGINT | yes | visit.id | The visit opened on arrival | (added) |
+| missed_at | TIMESTAMP WITH TIME ZONE | yes |  |  | (added) |
+| rebooked_from_id | BIGINT | yes | appointment.id | The missed appointment this one rebooks | (added) |
+| journey_id | BIGINT | yes |  | STUB(F-10): the treatment journey; no foreign key until journeys exist | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | Tbl_AppointmentEntry (branch; field named by F-22) |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## appointment_status_event
+
+One booking, move, cancellation, arrival or missed-marking of an appointment (append-only).
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| appointment_id | BIGINT | no | appointment.id |  | Tbl_AppointmentRescheduledHistory (appointment; field named by F-22) |
+| kind | VARCHAR(20) | no |  |  | (added) |
+| at | TIMESTAMP WITH TIME ZONE | no |  |  | Tbl_AppointmentRescheduledHistory (when; field named by F-22) |
+| user_id | BIGINT | yes | app_user.id | Empty for the missed job (a system action) | Tbl_AppointmentRescheduledHistory (who; field named by F-22) |
+| from_starts_at | TIMESTAMP WITH TIME ZONE | yes |  |  | Tbl_AppointmentRescheduledHistory (old date and time; field named by F-22) |
+| to_starts_at | TIMESTAMP WITH TIME ZONE | yes |  |  | Tbl_AppointmentRescheduledHistory (new date and time; field named by F-22) |
+| from_doctor_id | BIGINT | yes | doctor.id |  | (added) |
+| to_doctor_id | BIGINT | yes | doctor.id |  | (added) |
+| overbooked | BOOLEAN | no |  |  | (added) |
+| visit_id | BIGINT | yes | visit.id |  | (added) |
+| cutoff_at | TIMESTAMP WITH TIME ZONE | yes |  |  | (added) |
+| reason | VARCHAR(200) | yes |  |  | Tbl_AppointmentRescheduledHistory (reason; field named by F-22) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | Tbl_AppointmentRescheduledHistory (the appointment's branch; field named by F-22) |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
 ## appointment_type
 
 A kind of appointment. Locked value: consultation.
@@ -337,6 +402,31 @@ A branch the doctor works at. A removed link is deactivated, never deleted.
 | legacy_table | VARCHAR(60) | yes |  |  |  |
 | legacy_id | VARCHAR(64) | yes |  |  |  |
 
+## doctor_leave
+
+A doctor's leave at a branch: whole days, or part of one day (from and to times).
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| doctor_id | BIGINT | no | doctor.id |  | (added) |
+| date_from | DATE | no |  |  | (added) |
+| date_to | DATE | no |  |  | (added) |
+| from_time | TIME WITHOUT TIME ZONE | yes |  | Part-day leave: both times set | (added) |
+| to_time | TIME WITHOUT TIME ZONE | yes |  |  | (added) |
+| reason | VARCHAR(200) | yes |  |  | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | (added) |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
 ## doctor_schedule
 
 A weekly timing of a doctor at a branch (an outside location is a branch of that kind).
@@ -472,6 +562,27 @@ A GST rate offered on items; ``name`` is its display text (for example 18%).
 | version | INTEGER | no |  |  |  |
 | created_by | BIGINT | yes | app_user.id |  |  |
 | updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## holiday
+
+A clinic holiday of one branch on one date: no new bookings for any doctor there that day.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| holiday_date | DATE | no |  |  | (added) |
+| name | VARCHAR(150) | no |  |  | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | (added) |
 | organisation_id | BIGINT | no | organisation.id |  |  |
 | legacy_source | VARCHAR(30) | yes |  |  |  |
 | legacy_table | VARCHAR(60) | yes |  |  |  |

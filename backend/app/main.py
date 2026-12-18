@@ -8,6 +8,7 @@ from app.core.ids import ids_in_range
 from app.core.logging import configure_logging, install_request_logging
 from app.models import registry  # noqa: F401 - registers every model
 from app.modules.access.routes import router as access_router
+from app.modules.appointments.routes import router as appointments_router
 from app.modules.audit import service as _audit  # noqa: F401 - installs the audit hook
 from app.modules.audit.routes import router as activity_router
 from app.modules.auth.routes import router as auth_router
@@ -48,5 +49,6 @@ def create_app() -> FastAPI:
     api.include_router(masters_router)
     api.include_router(migration_router)
     api.include_router(patients_router)
+    api.include_router(appointments_router)
     app.include_router(api)
     return app

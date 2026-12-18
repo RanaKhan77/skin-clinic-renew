@@ -125,12 +125,23 @@ _ENTRIES: list[SettingDef] = [
          "at a time in a patient's past visits.", "int", 20, minimum=5, maximum=100),
     # --- Appointments -----------------------------------------------------------------------------
     _org("appointments.slot_minutes", "appointments", "Slot length (minutes)",
-         "Length of one appointment slot.", "int", 15, minimum=5, maximum=120, **_later("F-08")),
+         "Length of one appointment slot.", "int", 15, minimum=5, maximum=120),
     _org("appointments.overbooking", "appointments", "Overbooking with permission",
-         "Users with the permission may book a full slot.", "bool", False, **_later("F-08")),
+         "Users with the permission may book a full slot.", "bool", False),
+    _org("appointments.overbook_max_per_slot", "appointments", "Extra patients per slot",
+         "How many patients may be added to a taken slot when overbooking is allowed.", "int", 1,
+         minimum=1, maximum=5),
+    # D-31's three modes (F-08-T3). Re-declared from a Later-stage time: no value could be stored for
+    # it, since F-03 refused changes to a Later-stage setting and F-05 does not load it.
     _org("appointments.missed_cutoff", "appointments", "Missed cut-off",
-         "Time after which an appointment not arrived is missed; empty means the end of the clinic day.",
-         "time", None, nullable=True, **_later("F-08")),
+         "When an appointment the patient has not arrived for becomes Missed", "choice", "end_of_day",
+         choices=("end_of_day", "minutes_after_slot", "next_morning")),
+    _org("appointments.missed_after_minutes", "appointments", "Minutes after the slot",
+         "With the cut-off \"minutes after the slot\": minutes after the slot's end (0: at its end).",
+         "int", 30, minimum=0, maximum=720),
+    _org("appointments.missed_morning_time", "appointments", "Next-morning time",
+         "With the cut-off \"next morning\": the time on the day after the appointment.", "time",
+         "09:00"),
     # --- Consultation -----------------------------------------------------------------------------
     _org("consultation.speech_service", "consultation", "Speech-to-text service",
          "Service that types dictated notes; none until the pilot.", "choice", "none",

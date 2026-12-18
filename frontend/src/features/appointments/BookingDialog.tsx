@@ -1,0 +1,300 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { Button } from '../../components/ui/Button'
+import { Dialog } from '../../components/ui/Dialog'
+import { Hint, Note } from '../../components/ui/Misc'
+import { Select } from '../../components/ui/Select'
+import { ErrorState, LoadingState } from '../../components/ui/States'
+import { TextField } from '../../components/ui/TextField'
+import { api, ApiError } from '../../lib/api'
+import { useAuth } from '../../lib/authContext'
+import { formatDate } from '../../lib/format'
+import { useRequestId } from '../reception/idempotency'
+import { EMPTY_PATIENT, patientFieldOf, toBody, type PatientErrors, type PatientField, type PatientValues } from '../reception/patientValues'
+import { duplicatesOf, keys as receptionKeys, type DuplicateRow, type PatientRef, type Slip } from '../reception/receptionApi'
+import { keys, NOT_MISSED_TEXT, PERMISSION, slotFieldOf, useApptOptions, type Appointment, type ApptOptions } from './appointmentsApi'
+import { ExistingPatient, NewPatient, type PatientMode } from './PatientPicker'
+import { OverbookWarning, SlotFields, type SlotErrors } from './SlotFields'
+
+// The booking dialog (prototype action "book"; PRD #55 req. 5, 11, 13, 17; tech spec D1 to D9):
+// patient (found or new), type, location, doctor, date, time, source and a note. Book, or Book and
+// arrive for a walk-in today. A slot that is taken answers "Slot taken"; where overbooking is
+// allowed the server says so and the dialog asks before sending the extra patient.
+
+/** What a slot, a missed appointment or the screen already knows when the dialog opens. */
+export type BookPrefill = {
+  branchId?: number
+  doctorId?: number
+  date?: string
+  time?: string
+  typeId?: number
+  /** Rebook: the patient is the missed appointment's and the booking is linked to it. */
+  rebook?: { appointmentId: number; patient: PatientRef }
+}
+
+type Values = { branchId: string; doctorId: string; date: string; time: string; typeId: string; source: string | null; note: string }
+type Errors = SlotErrors & { patient?: string; appointment_type_id?: string; source?: string; note?: string }
+
+export function BookingDialog({
+  prefill,
+  onClose,
+  onBooked,
+  onSlip,
+}: {
+  prefill: BookPrefill
+  onClose: () => void
+  /** The booking was saved: the screen shows this text. */
+  onBooked: (text: string) => void
+  /** Book and arrive opened a visit: the screen shows its OP slip. */
+  onSlip: (slip: Slip) => void
+}) {
+  const options = useApptOptions()
+  if (options.isPending)
+    return (
+      <Dialog title="Book appointment" onClose={onClose}>
+        <LoadingState label="Loading the choices…" />
+      </Dialog>
+    )
+  if (options.isError)
+    return (
+      <Dialog title="Book appointment" onClose={onClose}>
+        <ErrorState message={options.error.message} onRetry={() => void options.refetch()} />
+      </Dialog>
+    )
+  return <BookingForm options={options.data} prefill={prefill} onClose={onClose} onBooked={onBooked} onSlip={onSlip} />
+}
+
+function BookingForm({
+  options,
+  prefill,
+  onClose,
+  onBooked,
+  onSlip,
+}: {
+  options: ApptOptions
+  prefill: BookPrefill
+  onClose: () => void
+  onBooked: (text: string) => void
+  onSlip: (slip: Slip) => void
+}) {
+  const { can } = useAuth()
+  const queryClient = useQueryClient()
+  const request = useRequestId()
+  const today = options.today ?? ''
+  const [values, setValues] = useState<Values>({
+    branchId: String(prefill.branchId ?? options.active_branch_id ?? options.branches[0]?.id ?? ''),
+    doctorId: prefill.doctorId ? String(prefill.doctorId) : '',
+    date: prefill.date ?? today,
+    time: prefill.time ?? '',
+    typeId: String(prefill.typeId ?? options.default_appointment_type_id ?? ''),
+    source: null,
+    note: '',
+  })
+  const [mode, setMode] = useState<PatientMode>('existing')
+  const [chosen, setChosen] = useState<PatientRef | null>(null)
+  const [fresh, setFresh] = useState<PatientValues>(EMPTY_PATIENT)
+  const [freshErrors, setFreshErrors] = useState<PatientErrors>({})
+  const [duplicates, setDuplicates] = useState<DuplicateRow[] | null>(null)
+  const [errors, setErrors] = useState<Errors>({})
+  const [error, setError] = useState<string | null>(null)
+  const [warn, setWarn] = useState(false)
+  // Book and arrive asked for the warned slot: the confirmation books and arrives (Verify R14).
+  const [warnArrive, setWarnArrive] = useState(false)
+
+  const branch = options.branches.find((b) => String(b.id) === values.branchId)
+  const patient = prefill.rebook?.patient ?? (mode === 'existing' ? chosen : null)
+  const source = values.source ?? (values.date === today ? 'walk_in' : 'phone')
+  const arriveHere = values.date === today && Number(values.branchId) === options.active_branch_id
+  const canRegister = can(PERMISSION.register) && !prefill.rebook
+
+  const change = (patch: Partial<Values>) => {
+    setValues((v) => ({ ...v, ...patch }))
+    setErrors({})
+    setWarn(false)
+  }
+  const changeFresh = (field: PatientField, value: string) => {
+    setFresh((v) => ({ ...v, [field]: value }))
+    setFreshErrors((e) => ({ ...e, [field]: undefined }))
+    setDuplicates(null)
+  }
+
+  const book = useMutation({
+    mutationFn: (how: { overbook: boolean; confirmNew: boolean; arrive: boolean }) => {
+      const body = {
+        branch_id: Number(values.branchId),
+        ...(patient ? { patient_id: patient.id } : { new_patient: { ...toBody(fresh), ...(how.confirmNew ? { confirm_new: true } : {}) } }),
+        doctor_id: values.doctorId ? Number(values.doctorId) : undefined,
+        appointment_type_id: values.typeId ? Number(values.typeId) : undefined,
+        date: values.date || undefined,
+        start_time: values.time || undefined,
+        source,
+        ...(values.note.trim() ? { note: values.note.trim() } : {}),
+        ...(how.overbook ? { overbook: true } : {}),
+        ...(how.arrive ? { arrive: true } : {}),
+        ...(prefill.rebook ? { rebooked_from_id: prefill.rebook.appointmentId } : {}),
+      }
+      return api<{ appointment: Appointment; slip: Slip | null; patient: { full_name: string } | null }>('/appointments', {
+        json: body,
+        idempotencyKey: request.idFor(body),
+      })
+    },
+    onSuccess: (out) => {
+      request.forget()
+      void queryClient.invalidateQueries({ queryKey: keys.all })
+      if (out.patient) void queryClient.invalidateQueries({ queryKey: receptionKeys.all })
+      const a = out.appointment
+      onBooked(`${out.patient?.full_name ?? a.patient_name ?? 'The patient'} booked for ${formatDate(a.local_date)} at ${a.start}.`)
+      if (out.slip) onSlip(out.slip)
+    },
+    onError: (err, how) => {
+      setWarn(false)
+      if (!(err instanceof ApiError)) return setError(String(err))
+      const found = duplicatesOf(err)
+      if (found) return setDuplicates(found)
+      if (err.code === 'appointment_not_missed') {
+        // The missed appointment was rebooked or closed meanwhile (Verify R11).
+        void queryClient.invalidateQueries({ queryKey: keys.all })
+        return setError(NOT_MISSED_TEXT)
+      }
+      if (err.code === 'slot_taken') {
+        void queryClient.invalidateQueries({ queryKey: ['appointments', 'slots'] })
+        if (err.details?.can_overbook === true) {
+          setWarnArrive(how.arrive)
+          return setWarn(true)
+        }
+        return setErrors({ start_time: err.message })
+      }
+      const field = err.field ?? ''
+      if (field.startsWith('new_patient.')) {
+        const name = patientFieldOf(field.slice('new_patient.'.length))
+        if (name) return setFreshErrors({ [name]: err.message })
+      }
+      const slot = slotFieldOf(field)
+      if (slot) return setErrors({ [slot]: err.message })
+      if (field === 'appointment_type_id' || field === 'source' || field === 'note') return setErrors({ [field]: err.message })
+      if (field === 'patient_id') return setErrors({ patient: err.message })
+      setError(err.message)
+    },
+  })
+
+  const submit = (how: { overbook?: boolean; confirmNew?: boolean; arrive?: boolean }) => {
+    setErrors({})
+    setFreshErrors({})
+    setError(null)
+    if (mode === 'existing' && !patient) return setErrors({ patient: 'Choose a patient.' })
+    if (!how.confirmNew) setDuplicates(null)
+    book.mutate({ overbook: how.overbook ?? false, confirmNew: how.confirmNew ?? false, arrive: how.arrive ?? false })
+  }
+
+  const footer = warn ? (
+    <>
+      <Button onClick={() => setWarn(false)}>Back</Button>
+      <Button variant="primary" busy={book.isPending} onClick={() => submit({ overbook: true, arrive: warnArrive })}>
+        {warnArrive ? 'Book one more patient and arrive' : 'Book one more patient'}
+      </Button>
+    </>
+  ) : (
+    <>
+      <Button onClick={onClose}>Cancel</Button>
+      {arriveHere ? (
+        <Button busy={book.isPending} onClick={() => submit({ arrive: true })}>
+          Book and arrive
+        </Button>
+      ) : null}
+      <Button variant="primary" busy={book.isPending} onClick={() => submit({})}>
+        Book
+      </Button>
+    </>
+  )
+
+  return (
+    <Dialog title="Book appointment" wide onClose={onClose} footer={footer}>
+      <form
+        noValidate
+        className="grid gap-4 md:grid-cols-2"
+        onSubmit={(e) => {
+          e.preventDefault()
+          submit({})
+        }}
+      >
+        {error ? (
+          <div className="md:col-span-2">
+            <Note tone="error">{error}</Note>
+          </div>
+        ) : null}
+        <div className="flex flex-col gap-3 md:col-span-2">
+          {prefill.rebook ? (
+            <Note tone="info">
+              Rebooking <b>{prefill.rebook.patient.full_name}</b> · {prefill.rebook.patient.patient_number}
+            </Note>
+          ) : (
+            <>
+              {canRegister ? (
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant={mode === 'existing' ? 'primary' : 'default'} aria-pressed={mode === 'existing'} onClick={() => setMode('existing')}>
+                    Existing patient
+                  </Button>
+                  <Button size="sm" variant={mode === 'new' ? 'primary' : 'default'} aria-pressed={mode === 'new'} onClick={() => setMode('new')}>
+                    New patient
+                  </Button>
+                </div>
+              ) : null}
+              {mode === 'existing' ? (
+                <ExistingPatient chosen={chosen} error={errors.patient} onChoose={(p) => { setChosen(p); setErrors({}) }} />
+              ) : (
+                <NewPatient
+                  values={fresh}
+                  errors={freshErrors}
+                  duplicates={duplicates}
+                  onChange={changeFresh}
+                  confirm={
+                    <Button size="sm" busy={book.isPending} onClick={() => submit({ confirmNew: true })}>
+                      Different person: save as new
+                    </Button>
+                  }
+                />
+              )}
+            </>
+          )}
+        </div>
+        <Select
+          label="Type"
+          value={values.typeId}
+          error={errors.appointment_type_id}
+          onChange={(e) => change({ typeId: e.target.value })}
+          options={options.appointment_types.map((t) => ({ value: t.id, label: t.name }))}
+        />
+        <Select
+          label="Location"
+          value={values.branchId}
+          onChange={(e) => change({ branchId: e.target.value, doctorId: '', time: '' })}
+          options={options.branches.map((b) => ({ value: b.id, label: b.name }))}
+        />
+        <SlotFields
+          branchId={Number(values.branchId)}
+          doctors={branch?.doctors ?? []}
+          values={{ doctorId: values.doctorId, date: values.date, time: values.time }}
+          errors={errors}
+          canOverbook={options.can_overbook}
+          onChange={(patch) => change(patch)}
+        />
+        <Select
+          label="Source"
+          value={source}
+          error={errors.source}
+          onChange={(e) => change({ source: e.target.value })}
+          options={options.sources.map((s) => ({ value: s.value, label: s.label }))}
+        />
+        <TextField label="Note" maxLength={500} value={values.note} error={errors.note} onChange={(e) => change({ note: e.target.value })} />
+        {warn ? (
+          <div className="md:col-span-2">
+            <OverbookWarning />
+          </div>
+        ) : null}
+        <div className="md:col-span-2">
+          <Hint>Past times and taken slots cannot be booked. Book and arrive is for a walk-in today.</Hint>
+        </div>
+      </form>
+    </Dialog>
+  )
+}

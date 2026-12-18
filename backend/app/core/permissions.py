@@ -61,11 +61,31 @@ PERMISSIONS: dict[str, tuple[str, str]] = {
     "patients.view": ("patients", "Search and read patients, their visits, documents and OP slips"),
     "patients.manage": ("patients", "Register and edit patients and open visits"),
     "patients.close_duplicate": ("patients", "Close a duplicate patient into the kept one, and reopen it"),
+    # F-08: Reception › Appointments (Master PRD §3.2 "Appointments": Admin full, Manager view,
+    # Reception full, Doctor view own, Procedure staff view; tech spec #55 Open architecture decision 3).
+    "appointments.view": (
+        "appointments",
+        "See the diary, arrived today, the missed and needs-attention lists, holidays and leave",
+    ),
+    "appointments.view_all": (
+        "appointments",
+        "See every doctor's column (without it: only the doctor linked to the user)",
+    ),
+    "appointments.manage": (
+        "appointments",
+        "Book, reschedule, cancel, mark arrived and close a missed appointment",
+    ),
+    "appointments.overbook": ("appointments", "Add a patient to a taken slot while overbooking is on"),
+    "appointments.schedule.manage": (
+        "appointments",
+        "Add, edit, deactivate and reactivate clinic holidays and doctors' leave",
+    ),
 }
 
 # module -> title shown above its permissions in the matrix editor.
 MODULE_TITLES: dict[str, str] = {
     "admin": "Branches, users, roles, settings",
+    "appointments": "Appointments",
     "audit": "Activity history",
     "files": "Files",
     "masters": "Masters",
@@ -100,6 +120,11 @@ DEFAULT_ROLES: dict[str, tuple[str, ...]] = {
     "patients.view": ("admin", "manager", "reception", "doctor", "procedure_staff", "pharmacist"),
     "patients.manage": ("admin", "reception"),
     "patients.close_duplicate": ("admin",),
+    "appointments.view": ("admin", "manager", "reception", "doctor", "procedure_staff"),
+    "appointments.view_all": ("admin", "manager", "reception", "procedure_staff"),
+    "appointments.manage": ("admin", "reception"),
+    "appointments.overbook": ("admin", "manager"),
+    "appointments.schedule.manage": ("admin", "manager"),
 }
 
 ACCESS_ATTR = "__access_rule__"

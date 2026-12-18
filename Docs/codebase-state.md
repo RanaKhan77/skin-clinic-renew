@@ -1,7 +1,7 @@
 # Codebase state
 
 What is built and wired today, as opposed to what is planned. `verify` updates it when a Feature
-changes it. Last updated at Feature #36 (F-05) Verify, on the F-05 branch.
+changes it. Last updated at Feature #55 (F-08) Verify, on the F-08 branch.
 
 ## Built and live
 
@@ -305,7 +305,7 @@ Nothing is in production yet. Everything below runs in development only (API 803
 - **Checks at F-06:** full backend suite 985 passed at Feature head `aa8ac4f` (before the Verify
   repairs R1 to R10, each with its own tests); 237 screen tests; desktop reception browser test passed.
 
-## Built, on the F-05 branch (not yet merged into `develop`; Feature #36)
+## Built in F-05 (merged into `develop` as `6521746`; Feature #36)
 
 Real clinic data reaches the database only through this module. It is built and tested with invented
 data only; no real source has been read yet (see Known gaps).
@@ -386,10 +386,64 @@ data only; no real source has been read yet (see Known gaps).
 - **Dependency:** `backend/requirements-migration.txt` holds `pyodbc==5.5.0`, installed only on the
   machine that runs a real migration; the API, CI and tests never import it.
 - **Migrations:** `2683f83be5f8` (follows F-06's `8e2d5c1f7a43`), `5b2e9c41d7a3`, `c7e1a9d4b2f6`.
-  Alembic head: **`c7e1a9d4b2f6`**. No data. The README (Migration run) gives the runbook and the
+  Alembic head after F-05: `c7e1a9d4b2f6` (F-08 follows it). No data. The README (Migration run) gives the runbook and the
   rollback order.
 - **Checks at F-05:** full backend suite 1001 passed at Feature head `46a9464`, before the Verify
   repairs R1 to R19 (each with its own tests).
+
+## Built in F-08 (on the F-08 branch `feature/F-08-appointments`, not yet merged into `develop`; Feature #55)
+
+Reception books, moves, cancels and arrives appointments, and unarrived ones become Missed. Built and
+tested with invented data only; real appointments arrive through F-22.
+
+- **Appointments module (F-08-T01 to T04):** `modules/appointments` (`models.py`, `rules.py`,
+  `service.py`, `missed.py`, `routes.py`, `schemas.py`).
+  - **Models:** `appointment` (patient, doctor, branch, appointment type, start and end, local date,
+    status, `overbooked`, optional journey link kept as a plain id until F-10, `visit_id` once arrived,
+    `rebooked_from_id`, booking source, walk-in and unregistered-caller details), `appointment_status_event`
+    (append-only history: booked, rescheduled, cancelled, arrived, missed, missed_closed),
+    `holiday` (one branch, one date) and `doctor_leave` (whole days or part of one day). All are branch
+    owned with the shared columns, `version` and the legacy trace. The partial unique index
+    `uq_appointment_doctor_slot` (one non-overbooked scheduled or arrived holder per doctor and start)
+    is the double-booking backstop; `uq_appointment_visit_id` keeps one appointment per visit;
+    `uq_holiday_branch_date_active` allows one active holiday per branch and date.
+  - **Rules (`rules.py`, no database):** slots from timing and slot length (timing, then doctor, then
+    the setting), holiday and leave blocks, past slots, the allowed status moves, leave overlap, and the
+    missed cut-off (`missed_cutoff`, `is_missed`).
+  - **Service (`service.py`):** the day view (one column per doctor), slots, options, Arrived today,
+    Needs attention (clashes and missed), holidays and leave (add, edit, deactivate, reactivate; saved
+    over bookings with the clashes listed), booking (new or existing patient, walk-in, overbooking with
+    the permission and the cap, rebook from the missed list), reschedule, cancel, arrival (opens the F-06
+    visit and notifies the doctor), the missed list and Close missed. A booking takes the locks in one
+    order: appointment, patient, doctor-day, holiday (shared), leave (shared); a holiday or leave save
+    takes its own key. `Cutoffs` reads the settings and each doctor's timings once and is the one
+    place that gives the cut-off and the effective status (a Scheduled appointment past its cut-off
+    shows as Missed on read), so screens, writes and the job agree.
+  - **Missed job (F-08-T03):** `missed.py` stores Missed in one transaction under a PostgreSQL try-advisory lock, each
+    organisation in its own savepoint, with the status event; a second overlapping run does nothing.
+  - **Routes (`/api/v1/appointments`):** `GET /day`, `/options`, `/slots`, `/attention`, `/arrived`,
+    `/missed`, `/{id}`; `GET`, `POST`, `PATCH` and `POST .../deactivate` and `.../reactivate` on
+    `/holidays` and `/leave`; `POST /` (book), `/{id}/reschedule`, `/{id}/cancel`, `/{id}/arrive` and
+    `/{id}/close-missed`. Writes need a request id (`run_once`) and the record's `version`.
+- **Permissions:** `appointments.view` (admin, manager, reception, doctor, procedure staff),
+  `appointments.view_all` (all of those but doctor; a doctor sees only their own column without it),
+  `appointments.manage` (admin, reception), `appointments.overbook` (admin, manager) and
+  `appointments.schedule.manage` (admin, manager; holidays and leave).
+- **Settings:** `appointments.slot_minutes`, `appointments.overbooking`, `appointments.overbook_max_per_slot`
+  (default 1, 1 to 5), `appointments.missed_cutoff` (choice: `end_of_day`, `minutes_after_slot`,
+  `next_morning`), `appointments.missed_after_minutes` (default 30) and `appointments.missed_morning_time`
+  (default 09:00), all organisation scope.
+- **Command `mark-missed`:** `python -m app.cli mark-missed [--dry-run] [--now <ISO time>]`; `--now` is
+  refused outside development and test. It prints counts only and exits 0 when done or when another run is
+  in progress. Run every 15 minutes: `deploy/cron/renew-mark-missed` is the sample for Ubuntu cron
+  (`/etc/cron.d` format, host or `docker compose exec`); on Windows, Task Scheduler (README, Missed appointments job).
+- **Screens (F-08-T05, day view only):** `features/appointments` at Reception › Appointments
+  (`/reception/appointments`, permission `appointments.view`) with tabs Day, Arrived today, Missed,
+  Needs attention and Schedule (holidays and leave), the booking and appointment dialogs, and the shared
+  `DayGrid` component (`components/ui/DayGrid.tsx`, in the UI gallery). No week view.
+- **Migration:** `e8a4d2c6f1b3` (follows F-05's `c7e1a9d4b2f6`). Alembic head: **`e8a4d2c6f1b3`**. No data.
+- **Checks at F-08:** full backend suite 1518 passed at Feature head `6d6f178` (code as `88240cc`), before
+  the Verify repairs R1 to R14 (each with its own tests); 340 screen tests; desktop browser test passed.
 
 ## Built, not wired
 
@@ -402,7 +456,7 @@ data only; no real source has been read yet (see Known gaps).
 - Masters have no record using them yet: `service.active_options(db, actor, key)` gives the
   active rows a later feature's picker offers (tax validity and cess rules applied);
   `treatments.rate_on` is the rate billing (F-11) uses and stores on the bill; doctor timings
-  wait for slots and booking (F-08); Used in counts grow as later tables reference the masters.
+  are used by F-08 for slots; Used in counts grow as later tables reference the masters.
 - `consent_form_id` on treatment categories and treatments is a plain id, `STUB(F-13)`, until the
   consent form exists.
 - Masters moved to the features that use them: checklists and concerns (F-07), slots, holidays
@@ -420,6 +474,12 @@ data only; no real source has been read yet (see Known gaps).
 - The development database login is the `postgres` superuser; a limited application login comes with F-23.
 
 ## Known gaps
+
+- The server cron for `mark-missed` (EXT-55-1) comes with F-23. The Windows Task Scheduler entry on the
+  development machine (EXT-55-2) is approved and is created after release; until then Missed still shows
+  on read and the job can be run by hand.
+- The appointment's journey link is optional until F-10 (AC-APT-03, REQ-APT-007 move there); Completed is
+  set by F-09; the full Doctor queue is F-09; the week view is not built.
 
 - The first real SQL Server trial of the migration is still to come. The permission statement, the
   collation and the schema are unproven on a real server, so prove them first in a scratch-database

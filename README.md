@@ -114,6 +114,51 @@ schtasks /Query /TN "Renew backup"          # check it; /Run runs it now, /Delet
 
 The server's schedule and copies kept off the server are F-23.
 
+## Missed appointments job (F-08)
+
+`python -m app.cli mark-missed` stores Scheduled appointments past their cut-off (setting
+`appointments.missed_cutoff`: end of the clinic day, minutes after the slot, or next morning) as
+Missed, with one event each. The screens already show them as Missed on read, so the job's interval
+only decides how soon the stored status follows. It is idempotent, catches up after a gap, and an
+overlapping run prints "Another mark-missed run is in progress; nothing done." and exits 0. It prints
+counts per organisation only. Exit codes: 0 done or in progress, 1 an organisation failed, 2 bad
+arguments. `--dry-run` counts without storing; `--now <ISO time>` is for development and test only.
+
+**Windows (development machine):** a Task Scheduler entry every 15 minutes; the log goes to the
+git-ignored `backend\var\log` (create it once).
+
+```powershell
+schtasks /Create /TN "Renew mark missed" /SC MINUTE /MO 15 /F /TR `
+  "cmd /c cd /d D:\clinic\skin_clinic\skin-clinic-renew\backend && .venv\Scripts\python.exe -m app.cli mark-missed >> var\log\mark-missed.log 2>&1"
+schtasks /Query /TN "Renew mark missed"     # /Run runs it now, /Delete removes it
+```
+
+**Ubuntu server: cron.** The sample `deploy/cron/renew-mark-missed` is in `/etc/cron.d` format:
+
+1. Copy the sample to a working file (`cp deploy/cron/renew-mark-missed /tmp/renew-mark-missed`).
+   Fill in `<app-user>`, `<app-dir>` and `<log-dir>` in that copy. Keep the venv line, or, when the
+   API runs from the compose file, use the `docker compose exec -T api python -m app.cli mark-missed`
+   line instead (`-T`: cron has no terminal). The compose line runs as `<app-user>`, who must be in
+   the `docker` group (`sudo usermod -aG docker <app-user>`) to reach the Docker daemon.
+2. Install the filled copy, never the sample with its placeholders: `sudo install -o root -g root
+   -m 0644 /tmp/renew-mark-missed /etc/cron.d/renew-mark-missed`.
+3. Check that it runs: `grep CRON /var/log/syslog`, and the counts in `<log-dir>/mark-missed.log`.
+
+For a user crontab (`crontab -e`, no user field):
+
+```cron
+*/15 * * * * cd <app>/backend && .venv/bin/python -m app.cli mark-missed >> <log> 2>&1
+# or, with compose:
+*/15 * * * * cd <app> && docker compose exec -T api python -m app.cli mark-missed >> <log> 2>&1
+```
+
+The server's paths, user and log location, and installing the entry, are F-23 (`EXT-55-1`).
+
+**Rollback note.** Remove the schedule first (`schtasks /Delete /TN "Renew mark missed" /F`, or
+delete `/etc/cron.d/renew-mark-missed`). If F-08 is reverted, the earlier catalogue declared
+`appointments.missed_cutoff` as a time, so delete that one key's stored values as well:
+`DELETE FROM setting_value WHERE key = 'appointments.missed_cutoff';`
+
 ## Migration run (F-05)
 
 Loads the current application's masters and settings from a **restored copy** of its SQL Server

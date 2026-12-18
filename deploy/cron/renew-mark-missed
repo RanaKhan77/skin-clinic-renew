@@ -1,0 +1,11 @@
+# Renew: mark appointments past their cut-off as Missed (F-08). Paths are fixed by F-23.
+# Sample for /etc/cron.d/renew-mark-missed: fill in <app-user>, <app-dir> and <log-dir> in a copy, then
+# install the filled copy there, owner root, mode 0644 (README). The job runs as the application user,
+# never root.
+# It reads SQLALCHEMY_DATABASE_URI from backend/.env (or the container's environment); no secret here.
+# Idempotent: a doubled or late run changes nothing more, and the next run catches up after a gap.
+SHELL=/bin/sh
+*/15 * * * * <app-user> cd <app-dir>/backend && .venv/bin/python -m app.cli mark-missed >> <log-dir>/mark-missed.log 2>&1
+# When the API runs from the compose file instead, use this line in place of the one above
+# (<app-user> must be in the docker group):
+# */15 * * * * <app-user> cd <app-dir> && docker compose exec -T api python -m app.cli mark-missed >> <log-dir>/mark-missed.log 2>&1

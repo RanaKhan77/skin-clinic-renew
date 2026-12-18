@@ -49,6 +49,13 @@ SPEC_DEFAULTS = {
     "patients.view": {"admin", "manager", "reception", "doctor", "procedure_staff", "pharmacist"},
     "patients.manage": {"admin", "reception"},
     "patients.close_duplicate": {"admin"},
+    # F-08 (Master PRD §3.2 "Appointments": Admin full, Manager view, Reception full, Doctor view
+    # own, Procedure staff view; tech spec #55 Open architecture decision 3).
+    "appointments.view": {"admin", "manager", "reception", "doctor", "procedure_staff"},
+    "appointments.view_all": {"admin", "manager", "reception", "procedure_staff"},
+    "appointments.manage": {"admin", "reception"},
+    "appointments.overbook": {"admin", "manager"},
+    "appointments.schedule.manage": {"admin", "manager"},
 }
 SEEDED = {
     "admin": "Organisation admin",

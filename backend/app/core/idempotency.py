@@ -44,8 +44,10 @@ def run_once(
     payload: Any,
     action: Callable[[], Any],
     *,
-    status_code: int = 201,
+    status_code: int | Callable[[], int] = 201,
 ) -> JSONResponse:
+    """``status_code`` may be a callable read after ``action`` ran, for an action whose answer
+    depends on what it found (an arrival that only returns the stored visit answers 200)."""
     if not key or not (8 <= len(key) <= 80):
         raise AppError(
             "A request id is required for this action.", code="idempotency_key_required", field=HEADER
@@ -72,6 +74,7 @@ def run_once(
         )
 
     body = jsonable_encoder(action())
+    status = status_code() if callable(status_code) else status_code
     hours = int(get_setting("security.idempotency_hours", organisation_id=actor.organisation_id, db=db))
     db.add(
         IdempotencyRequest(
@@ -80,7 +83,7 @@ def run_once(
             request_key=key,
             endpoint=endpoint,
             request_hash=request_hash,
-            response_status=status_code,
+            response_status=status,
             response_body=body,
             expires_at=now + timedelta(hours=hours),
         )
@@ -100,4 +103,4 @@ def run_once(
         return JSONResponse(
             stored.response_body, status_code=stored.response_status, headers={"Idempotent-Replay": "true"}
         )
-    return JSONResponse(body, status_code=status_code)
+    return JSONResponse(body, status_code=status)

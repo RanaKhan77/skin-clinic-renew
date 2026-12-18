@@ -37,3 +37,4 @@ logs/
 # Local private file storage and backup sets
 **/var/files/
 **/var/backups/
+**/var/log/

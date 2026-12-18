@@ -6,7 +6,7 @@ export type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & {
   hint?: ReactNode
   error?: string
   required?: boolean
-  options: { value: string | number; label: string }[]
+  options: { value: string | number; label: string; disabled?: boolean }[]
   /** No visible label: the control is named by ``label`` (a settings row, whose title shows it). */
   hideLabel?: boolean
 }
@@ -44,7 +44,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
         {...rest}
       >
         {options.map((o) => (
-          <option key={o.value} value={o.value}>
+          <option key={o.value} value={o.value} disabled={o.disabled}>
             {o.label}
           </option>
         ))}

@@ -9,6 +9,7 @@
     python -m app.cli restore-check [<set>]            (latest set by default; scratch database)
     python -m app.cli migrate --kind trial|dry|final --organisation <code> --operator <username>
         [--source-label "<text>"] [--confirm-final]   (source from MIGRATION_SOURCE_ODBC; F-05)
+    python -m app.cli mark-missed [--dry-run] [--now <ISO time>]   (every 15 minutes; F-08)
 """
 
 import argparse
@@ -132,6 +133,7 @@ def cmd_seed_synthetic(args: argparse.Namespace) -> int:
         world = gen.world(args.org_code, password=password, branch_count=args.branches)
         gen.masters(world)
         gen.patients(world)
+        gen.appointments(world)
         gen.notifications(world, world.users["admin"])
         db.commit()
         print("Users:", ", ".join(u.username for u in world.users.values()))
@@ -223,6 +225,39 @@ def cmd_migrate(args: argparse.Namespace) -> int:
     return code
 
 
+def cmd_mark_missed(args: argparse.Namespace) -> int:
+    """Store Scheduled appointments past their cut-off as Missed (F-08-T3). Prints counts only.
+    Exit 0 when done or another run is in progress, 1 when an organisation failed, 2 for bad
+    arguments."""
+    from datetime import UTC, datetime
+
+    from app.modules.appointments import missed
+
+    now = None
+    if args.now is not None:
+        if get_settings().ENVIRONMENT not in ("development", "test"):
+            print("Refused: --now is only for development and test databases.")
+            return 2
+        try:
+            now = datetime.fromisoformat(args.now)
+        except ValueError:
+            print("--now must be an ISO date and time, for example 2026-12-18T10:30:00+05:30.")
+            return 2
+        if now.tzinfo is None:
+            now = now.replace(tzinfo=UTC)
+        now = now.astimezone(UTC)
+    with get_sessionmaker()() as db:
+        result = missed.run(db, now, dry_run=args.dry_run)
+    if result.in_progress:
+        print(missed.IN_PROGRESS)
+        return 0
+    label = " (dry run: nothing stored)" if result.dry_run else ""
+    for one in result.organisations:
+        state = f"failed ({one.failed})" if one.failed else f"checked {one.checked}, marked {one.marked}"
+        print(f"Organisation {one.code}: {state}{label}")
+    return 1 if result.failed else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -251,6 +286,10 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("--source-label", default=None, help="a label for the source copy (never the connection)")
     m.add_argument("--confirm-final", action="store_true", help="required for --kind final")
     m.set_defaults(func=cmd_migrate)
+    mm = sub.add_parser("mark-missed", help="store appointments past their cut-off as Missed")
+    mm.add_argument("--dry-run", action="store_true", help="counts only; nothing is stored")
+    mm.add_argument("--now", default=None, help="ISO time (development and test only)")
+    mm.set_defaults(func=cmd_mark_missed)
     args = parser.parse_args(argv)
     return int(args.func(args))
 

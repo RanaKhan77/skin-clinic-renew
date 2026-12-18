@@ -3,6 +3,7 @@ import { Button } from '../../components/ui/Button'
 import { Banner, Card, CardBody, CardFoot, CardHead, Panel } from '../../components/ui/Card'
 import { Checkbox } from '../../components/ui/Checkbox'
 import { ChoiceGroup } from '../../components/ui/ChoiceGroup'
+import { DayGrid } from '../../components/ui/DayGrid'
 import { DataTable, GrantMark, GroupRow, HoverRow, NameCell, RowActions, SubText, TableScroll, tableClass, tdClass, thClass } from '../../components/ui/DataTable'
 import { AmountList, AmountRow, Detail, DetailList, SummaryBox } from '../../components/ui/Detail'
 import { Dialog, ScreenCover } from '../../components/ui/Dialog'
@@ -393,6 +394,32 @@ export function GalleryPage() {
             </SheetSection>
           </PrintSheet>
         </CardBody>
+      </Card>
+      <Card>
+        <CardHead title="Day grid" />
+        <DayGrid
+          label="Sample day"
+          columns={[
+            { key: 1, title: 'Dr. Sample' },
+            { key: 2, title: 'Dr. Example' },
+          ]}
+          rows={[
+            { key: '09:00', label: '09:00' },
+            { key: '09:15', label: '09:15' },
+            { key: '09:30', label: '09:30' },
+          ]}
+          cells={(row, column) => {
+            const id = `${column.key}@${row.key}`
+            if (id === '1@09:00')
+              return [{ key: 'a', kind: 'booked', tone: 'teal', label: 'Appointment 09:00, Scheduled, Sample Person', children: <><b className="block">Sample Person</b>Consultation</>, onSelect: () => undefined }]
+            if (id === '1@09:15') return [{ key: 'f', kind: 'free', label: 'Book Dr. Sample at 09:15', children: '+ Book', onSelect: () => undefined }]
+            if (id === '1@09:30') return [{ key: 'p', kind: 'past', label: '09:30 has passed', children: 'Past' }]
+            if (id === '2@09:00') return [{ key: 'b', kind: 'blocked', label: '09:00 blocked: Leave', children: 'Leave' }]
+            if (id === '2@09:15')
+              return [{ key: 'c', kind: 'booked', tone: 'amber', label: 'Appointment 09:15, Arrived, Sample Visitor', children: <><b className="block">Sample Visitor</b>Arrived</>, onSelect: () => undefined }]
+            return []
+          }}
+        />
       </Card>
       {cover ? (
         <ScreenCover labelledBy="gallery-cover-title">

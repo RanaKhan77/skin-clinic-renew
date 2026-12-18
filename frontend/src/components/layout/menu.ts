@@ -30,6 +30,8 @@ export const MENU: MenuGroup[] = [
       // F-06: reception's two screens; the server checks every action again (patients.manage, .close_duplicate).
       { to: '/reception/register', label: 'Register / search', icon: 'plus', permission: 'patients.view' },
       { to: '/reception/patients', label: 'Patients', icon: 'users', permission: 'patients.view' },
+      // F-08: the day diary, the lists that go with it, and holidays and leave; the server checks every action again.
+      { to: '/reception/appointments', label: 'Appointments', icon: 'cal', permission: 'appointments.view' },
     ],
   },
   {
