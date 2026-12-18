@@ -59,6 +59,15 @@ _ACTION_TYPES = (
     ActivityType("password_reset", "Password reset by an administrator", ("password_reset",)),
     ActivityType("permissions_change", "Role permissions changed", ("permissions_change",)),
     ActivityType("file_viewed", "File viewed", ("file_viewed",)),
+    ActivityType(
+        "patient_saved_despite_duplicate",
+        "Patient saved despite possible duplicates",
+        ("patient_saved_despite_duplicate",),
+    ),
+    ActivityType(
+        "patient_closed_as_duplicate", "Patient closed as a duplicate", ("patient_closed_as_duplicate",)
+    ),
+    ActivityType("patient_reopened", "Patient reopened", ("patient_reopened",)),
 )
 
 # Master PRD §10.2.4 "User activity" types.
@@ -86,6 +95,11 @@ TABLE_LABELS: dict[str, str] = {
     "user_branch": "User branch",
     "user_department": "User department",
     "stored_file": "File",
+    # F-06: patients and visits.
+    "patient": "Patient",
+    "visit": "Visit",
+    "patient_ledger": "Patient opening balance",
+    "patient_document": "Patient document",
 }
 
 

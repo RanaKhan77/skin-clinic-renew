@@ -66,6 +66,8 @@ SERIES: dict[str, SeriesDef] = {
     d.key: d
     for d in (
         SeriesDef("patient", "Patient number", True, "{branch}{number}", 5, "never"),
+        # The OP number of a visit (F-06-T2; tech spec #44 opening a visit): per branch, never reset.
+        SeriesDef("visit", "OP number", True, "OP{number}", 6, "never"),
         SeriesDef("receipt", "Receipt", True, "{branch}/RC/{fy}/{number}", 5, "financial_year"),
         SeriesDef("purchase", "Purchase entry", True, "{branch}/PE/{fy}/{number}", 5, "financial_year"),
         SeriesDef("item_code", "Item code", False, "IT{number}", 5, "never"),

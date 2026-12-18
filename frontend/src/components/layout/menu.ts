@@ -23,7 +23,15 @@ export type MenuItem = {
 export type MenuGroup = { title: string; items: MenuItem[] }
 
 export const MENU: MenuGroup[] = [
-  { title: '', items: [{ to: '/', label: 'Home', icon: 'home' }] },
+  {
+    title: '',
+    items: [
+      { to: '/', label: 'Home', icon: 'home' },
+      // F-06: reception's two screens; the server checks every action again (patients.manage, .close_duplicate).
+      { to: '/reception/register', label: 'Register / search', icon: 'plus', permission: 'patients.view' },
+      { to: '/reception/patients', label: 'Patients', icon: 'users', permission: 'patients.view' },
+    ],
+  },
   {
     title: 'Setup',
     items: [

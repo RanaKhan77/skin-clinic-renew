@@ -31,9 +31,18 @@ const NOTE = {
   error: 'bg-rose-bg text-rose',
 }
 
-export function Note({ tone = 'warn', children }: { tone?: keyof typeof NOTE; children: ReactNode }) {
+/** A note. With ``label`` it is a named group (the list of possible duplicates), so a screen reader
+ *  can find it. */
+export function Note({ tone = 'warn', label, children }: { tone?: keyof typeof NOTE; label?: string; children: ReactNode }) {
+  const look = `rounded-[10px] px-3.5 py-3 text-[13px] ${NOTE[tone]}`
+  if (label)
+    return (
+      <fieldset aria-label={label} className={`m-0 min-w-0 border-0 ${look}`}>
+        {children}
+      </fieldset>
+    )
   return (
-    <div role={tone === 'error' ? 'alert' : undefined} className={`rounded-[10px] px-3.5 py-3 text-[13px] ${NOTE[tone]}`}>
+    <div role={tone === 'error' ? 'alert' : undefined} className={look}>
       {children}
     </div>
   )

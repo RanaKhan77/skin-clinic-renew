@@ -22,6 +22,8 @@ def get_engine() -> Engine:
     return create_engine(
         _normalise(get_settings().SQLALCHEMY_DATABASE_URI),
         pool_pre_ping=True,
+        # Errors and logs never repeat bound values (names, mobiles): review #45 F1, AC4.
+        hide_parameters=True,
         connect_args={"options": "-c timezone=UTC"},
     )
 

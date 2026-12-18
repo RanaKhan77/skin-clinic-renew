@@ -9,14 +9,25 @@ export class ApiError extends Error {
   readonly code: string
   readonly field: string | null
   readonly requestId: string | null
+  /** What the screen must act on, when the server sends it (the possible duplicates of a refused
+   *  registration); null otherwise. */
+  readonly details: Record<string, unknown> | null
 
-  constructor(status: number, code: string, message: string, field: string | null = null, requestId: string | null = null) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    field: string | null = null,
+    requestId: string | null = null,
+    details: Record<string, unknown> | null = null,
+  ) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
     this.field = field
     this.requestId = requestId
+    this.details = details
   }
 }
 
@@ -50,9 +61,11 @@ const NO_REFRESH = new Set(['/auth/login', '/auth/refresh', '/auth/logout'])
 
 async function toError(res: Response): Promise<ApiError> {
   try {
-    const body = (await res.json()) as { error?: { code?: string; message?: string; field?: string | null; request_id?: string | null } }
+    const body = (await res.json()) as {
+      error?: { code?: string; message?: string; field?: string | null; request_id?: string | null; details?: Record<string, unknown> }
+    }
     const e = body.error ?? {}
-    return new ApiError(res.status, e.code ?? 'http_error', e.message ?? 'Something went wrong.', e.field ?? null, e.request_id ?? null)
+    return new ApiError(res.status, e.code ?? 'http_error', e.message ?? 'Something went wrong.', e.field ?? null, e.request_id ?? null, e.details ?? null)
   } catch {
     return new ApiError(res.status, 'http_error', res.status >= 500 ? 'The server had a problem. Please try again.' : 'Something went wrong.')
   }

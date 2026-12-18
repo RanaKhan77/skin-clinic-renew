@@ -111,10 +111,19 @@ _ENTRIES: list[SettingDef] = [
          nullable=True, minimum=1, maximum=3650, **_later("F-11")),
     # --- Registration -----------------------------------------------------------------------------
     _org("registration.mobile_duplicate_check", "registration", "Duplicate check on mobile number",
-         "Warn when a mobile number is already registered; never blocks.", "choice", "warn",
+         "F-06 always runs the same-mobile check: a save with a mobile that is already registered "
+         "shows the possible duplicates and needs a confirmation. This setting is not read yet "
+         "(Later stage).",
+         "choice", "warn",
          choices=("warn", "off"), **_later("F-06")),
     _org("registration.intake_checklist_version", "registration", "Reception intake checklist version",
          "Checklist version used at reception.", "int", 1, minimum=1, maximum=1000, **_later("F-07")),
+    _org("registration.close_duplicates", "registration", "Close duplicate patients",
+         "Close a duplicate patient record into the kept one (the current application has no such "
+         "action). Records closed earlier can still be reopened when this is off.", "bool", True),
+    _org("patients.page_size", "registration", "Patients per page",
+         "Patients listed at a time in the search on Reception › Register and Patients, and visits "
+         "at a time in a patient's past visits.", "int", 20, minimum=5, maximum=100),
     # --- Appointments -----------------------------------------------------------------------------
     _org("appointments.slot_minutes", "appointments", "Slot length (minutes)",
          "Length of one appointment slot.", "int", 15, minimum=5, maximum=120, **_later("F-08")),

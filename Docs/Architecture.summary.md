@@ -10,14 +10,14 @@ are in `Docs/MASTER-PRD.md`; tables and columns in `Docs/DATA_DICTIONARY.md`.
 |---|---|---|
 | API | `backend/app` | FastAPI application (`app.main:create_app`), served under `/api/v1`. Python 3.12, SQLAlchemy 2, Pydantic 2. |
 | Core | `backend/app/core` | Settings (`config.py`), database session (`db.py`), organisation and branch scoping (`scoping.py`), permission declarations (`permissions.py`), password hashing and tokens (`security.py`), concurrent-edit check (`versioning.py`), repeated-submission guard (`idempotency.py`), sign-in rate limit, request context and logging, error shapes. |
-| Modules | `backend/app/modules/<name>` | One folder per business area with `models`, `service` and `routes`: `org` (organisation, branches, departments, licence, branding), `access` (users, roles, the permission matrix, user branches and departments, the lock-out guard), `auth` (sign-in, refresh, sign-out, sessions), `audit` (audit log and the read-only activity history search), `notifications` (in-app bell: kinds, `notify`, the user's list), `files` (private file storage), `settings` (the settings registry and catalogue, setting values per scope, number series, print header and print settings), `masters` (all master data: the master catalogue and its generic service, doctors, treatments and their rates, the Excel import), `health`. Later features add their own module. |
+| Modules | `backend/app/modules/<name>` | One folder per business area with `models`, `service` and `routes`: `org` (organisation, branches, departments, licence, branding), `access` (users, roles, the permission matrix, user branches and departments, the lock-out guard), `auth` (sign-in, refresh, sign-out, sessions), `audit` (audit log and the read-only activity history search), `notifications` (in-app bell: kinds, `notify`, the user's list), `files` (private file storage), `settings` (the settings registry and catalogue, setting values per scope, number series, print header and print settings), `masters` (all master data: the master catalogue and its generic service, doctors, treatments and their rates, the Excel import), `patients` (patients, visits, the duplicate check, the charges rule, the OP slip, closing a duplicate), `health`. Later features add their own module. |
 | Models | `backend/app/models` | `base.py`: the shared columns and column types every table uses; `registry.py`: imports every model for Alembic, the data dictionary and tests. |
 | Migrations | `backend/alembic` | The only way the schema changes. Run explicitly: `alembic upgrade head`. |
 | Command line | `backend/app/cli.py` | `bootstrap` (first organisation, branch and administrator), `sync-permissions`, `seed-synthetic` (invented data, development and test only), `backup`, `restore`, `restore-check`. |
 | Operations | `backend/app/ops` | `backup.py`: backup sets (`pg_dump` and the counts from one exported snapshot, a copy of the file storage, `manifest.json`), retention by the setting `backup.keep_sets`, restore into an empty target only (refuses the configured database), and the restore check in a scratch database. Restore pipes `pg_restore` to a script run by `psql` in one transaction, because the version 18 client tools emit a setting that a version 15 server rejects. Run by an operator, not through the API. |
 | Pipeline | `.github/workflows/ci.yml` | Workflow `CI` on pull requests to `develop` (and pushes to it): job `Backend` (ruff, format, mypy, `alembic upgrade head` on an empty `postgres:15` service, pytest) and job `Frontend` (lint, typecheck, Vitest, build). The jobs are skipped on draft pull requests unless the label `ci-full` is set. Browser tests stay local and run at desktop width by default (`E2E_WIDTHS`). |
 | Containers | `docker-compose.yml`, `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf` | `api` (uvicorn, non-root, no migration on start) and `web` (nginx serving the build and proxying `/api/` to `api`); the database stays outside Docker (`COMPOSE_DATABASE_URI`). Ports are published on IPv4 only (`0.0.0.0`), because Docker Desktop's IPv6 loopback forwarding stalls on the development machine. |
-| Development data | `backend/app/devdata` | Generator of invented organisations, branches and users; patient, bill and stock generators come with F-06, F-11, F-14. |
+| Development data | `backend/app/devdata` | Generator of invented organisations, branches, users, masters and (F-06) patients with visits; bill and stock generators come with F-11, F-14. |
 | Screens | `frontend/src` | React 19, TypeScript, Vite, Tailwind 4. `app/` routes, `features/<area>` screens, `components/` shared layout and UI parts, `lib/` API client and sign-in state, `styles/theme.css` the only place the look is defined. |
 | Governance | `scripts/governance`, `skills/`, `.claude/` | The engineering workflow's engine and skills (adopted with PR #1). Not part of the product. |
 
@@ -71,6 +71,30 @@ PostgreSQL. Writes run in one transaction with their audit rows (session hook in
   request's transaction, each row in a savepoint; preview rolls everything back, save keeps the
   valid rows. The file is never stored; the audit event holds its name, SHA-256 and counts. Behind
   the setting `masters.excel_import`.
+- **Patients and visits** are owned by `modules/patients`. Pure rules (mobile and name normalising,
+  similar names, age and date of birth, the charges rule) are in `rules.py` and unit-tested without a
+  database; `service.py` holds the queries and writes; `schemas.py` the request shapes. Opening a visit
+  takes the OP number from the `visit` series and works the charges out from the doctor master through
+  `rules.charges_due`, the one authority for the preview and the visit; the amounts are stored on the
+  visit as amounts due and F-11 bills them. A duplicate is closed by setting four columns together on the
+  patient (kept patient, time, user, reason); nothing is deleted, and the closed record keeps its visits.
+- **Concurrency of patients (Verify R1).** Opening a visit and closing or reopening a patient lock the
+  patient row (`SELECT ... FOR UPDATE`, in id order) for the transaction, so two visits racing each other
+  are charged one after the other and two closes cannot cross. A registration or an edit that changes the
+  mobile first takes a transaction advisory lock on a hash of the organisation and the normalised mobile
+  (`patients/service.lock_mobile`), so two saves with the same mobile run their duplicate check and insert
+  one after the other; the mobile itself is never sent to the database for the lock.
+- **Dates are the branch's.** "Today" for ages, dates of birth, the charges window and the OP slip is the
+  date in the branch's time zone (`branch.time_zone`), with the organisation's `org.time_zone` as the
+  fallback when a branch has none (`patients/service.branch_today`). Times are still stored in UTC.
+- **Error shape and logging.** The error body is `{error: {code, message, field, request_id}}`; an
+  `AppError` may add an optional `details` object, present only then (the possible duplicates of a refused
+  registration, `core/errors.py`). A database error is logged by its class, the SQLSTATE and where it was
+  raised, never by its text or parameters: the server's message can quote a typed value. Every engine is
+  created with `hide_parameters=True` (the application, the backup tool and Alembic), so no typed value
+  (a name, a mobile) reaches a log or an error.
+- **Free text** in request bodies refuses control characters (category `Cc`; line breaks allowed only in
+  multi-line fields) with 422 naming the field and never repeating the value (`patients/schemas.py`).
 - **Backups** in `BACKUP_DIR` (default `backend/var/backups`, git-ignored); client tools found through `PG_BIN_DIR` (empty means `PATH`).
 - No external services yet. WhatsApp (F-24) and hosting (F-23) come later.
 
@@ -88,6 +112,7 @@ PostgreSQL. Writes run in one transaction with their audit rows (session hook in
 | File access | `modules/files` (permission check, signed expiring links) |
 | Settings: declaration, values per scope, change rules | `modules/settings` (`catalogue.py`, `registry.py`, `service.py`); permissions `admin.settings.view`, `admin.settings.manage`, and a setting's own permission (`admin.settings.billing`, `admin.settings.reports`) |
 | Master data: declaration, validation, locked values, import | `modules/masters` (`catalogue.py`, `framework.py`, `service.py`, `excel.py`); permissions `masters.view`, `masters.manage`, `masters.pharmacy.manage`, checked per master in the service |
+| Patients, visits, the charges rule, OP slip, closing a duplicate | `modules/patients` (`rules.py`, `service.py`); permissions `patients.view`, `patients.manage`, `patients.close_duplicate`; the switch `registration.close_duplicates` |
 | Number series (formats, counters, next number) | `modules/settings/numbering.py` |
 | Print header, paper size, footer texts | `modules/settings/printing.py` |
 | Schema | Alembic migrations |

@@ -39,6 +39,15 @@ the same thing. One entry per line, `**Term**: definition.`
 - **Effective-dated rate**: a treatment's rate with the date it applies from; a new rate is added, never edited, applies from its date to new bills only, and the rate already in force cannot be withdrawn.
 - **Required details**: the details a treatment needs recorded when it is done (each a text, number, choice or photo, required or not).
 - **Master import**: loading a master from an Excel workbook on Admin › Masters: download the template, fill it, preview every row's errors, then save the valid rows; rows matching an existing code (or name) update it. Behind the setting `masters.excel_import`.
+- **Patient number**: the unique number a new patient gets on save from the branch's patient series; a migrated patient keeps the current application's number and new patients continue the series.
+- **OP number**: the number of a visit (OP), from the branch's `visit` series (format `OP{number}`, never reset), shown on the OP slip.
+- **Visit**: one attendance of a patient with a doctor, opened at reception with the OP number, the visit type and the charges due; billed later by F-11 ("visit now, bill later").
+- **Charges due**: the consultation charge and registration fee worked out when a visit opens from the doctor's fees and the patient's earlier visits with that doctor; stored on the visit as amounts due.
+- **Free revisit**: a revisit with the same doctor within the doctor's free revisit days of an earlier visit that charged the consultation; the consultation is not charged. Day N counts as inside (7 days: day 7 free, day 8 charged); 0 or empty days means always charged.
+- **Registration validity**: the number of days a registration fee covers for one doctor; a visit within it (day N included) does not charge the fee again; 0 or empty means the fee is charged only at the first visit to that doctor.
+- **OP slip**: the simple slip for a visit (patient, patient number, OP number, date, doctor, department, visit type, charges due), shown on screen and printed through the browser; F-11's PDF engine replaces it.
+- **Possible duplicate**: an existing patient with the same mobile, or a similar name with the same date of birth, listed before a new patient is saved; the user chooses that patient or confirms the new one.
+- **Closed duplicate / kept patient**: a duplicate record closed into the patient it duplicates (the kept patient). The closed record stays readable, keeps its own visits and documents, links to the kept patient and drops out of search and lists; an administrator can reopen it. Nothing is deleted.
 - **Scoped query**: a database query limited to the actor's organisation and branches by `core/scoping.py`.
 - **Deactivate**: clear `is_active` instead of deleting a record; the record stays for history and audit.
 - **Audit log**: the record of every create, change, cancel and sign-in, with user, time, branch, record and before and after values.

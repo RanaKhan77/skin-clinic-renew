@@ -4,10 +4,12 @@ import { Banner, Card, CardBody, CardFoot, CardHead, Panel } from '../../compone
 import { Checkbox } from '../../components/ui/Checkbox'
 import { ChoiceGroup } from '../../components/ui/ChoiceGroup'
 import { DataTable, GrantMark, GroupRow, HoverRow, NameCell, RowActions, SubText, TableScroll, tableClass, tdClass, thClass } from '../../components/ui/DataTable'
+import { AmountList, AmountRow, Detail, DetailList, SummaryBox } from '../../components/ui/Detail'
 import { Dialog, ScreenCover } from '../../components/ui/Dialog'
 import { FilterBar } from '../../components/ui/FilterBar'
 import { CountDot, NotificationList, type NotificationItem } from '../../components/ui/NotificationList'
 import { Pager } from '../../components/ui/Pager'
+import { PrintSheet, SheetHeader, SheetSection } from '../../components/ui/PrintSheet'
 import { ValueChanges } from '../../components/ui/ValueChanges'
 import { Icon } from '../../components/ui/Icon'
 import { Badge, BrandLockup, Emphasis, Footnote, FormTitle, Hint, Lead, Note, PageHeader } from '../../components/ui/Misc'
@@ -348,6 +350,48 @@ export function GalleryPage() {
               <Button onClick={() => setCover(true)}>Open a screen cover</Button>
             </div>
           </div>
+        </CardBody>
+      </Card>
+      <Card>
+        <CardHead title="Labelled values, amounts and summary box" />
+        <CardBody className="flex flex-col gap-4">
+          <SummaryBox label="Sample summary">
+            <DetailList>
+              <Detail label="Sample label">Sample value</Detail>
+              <Detail label="Empty value" />
+              <Detail label="Wide value" wide>
+                A longer value that spans both columns.
+              </Detail>
+            </DetailList>
+            <AmountList>
+              <AmountRow label="Sample charge">₹ 500.00</AmountRow>
+              <AmountRow label="Waived charge" note="Sample note">
+                ₹ 0.00
+              </AmountRow>
+            </AmountList>
+          </SummaryBox>
+          <Note label="Sample labelled note">A note that names its group.</Note>
+        </CardBody>
+      </Card>
+      <Card>
+        <CardHead
+          title="Print sheet"
+          actions={
+            <Button size="sm" icon="file" onClick={() => window.print()}>
+              Print the sample
+            </Button>
+          }
+        />
+        <CardBody>
+          <PrintSheet label="Sample print sheet" paper="A5">
+            <SheetHeader>
+              <b>Sample Clinic</b>
+              <span className="text-muted">1 Sample Road · 0000 000000</span>
+            </SheetHeader>
+            <SheetSection title="Sample slip">
+              <p className="m-0">Only the sheet reaches the paper; the page around it is left out when printing.</p>
+            </SheetSection>
+          </PrintSheet>
         </CardBody>
       </Card>
       {cover ? (

@@ -713,6 +713,95 @@ The last number issued in a series for one period (one financial year, or for ev
 | legacy_table | VARCHAR(60) | yes |  |  |  |
 | legacy_id | VARCHAR(64) | yes |  |  |  |
 
+## patient
+
+A patient of a clinic branch (the registering branch). Closed duplicates keep their row.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| patient_number | VARCHAR(30) | no |  | Unique per organisation; migrated numbers kept (D-04) | Tbl_Patient.pid |
+| title | VARCHAR(20) | yes |  | Mr, Mrs, Ms, Dr, ... | Tbl_Patient.pname (leading title) |
+| full_name | VARCHAR(150) | no |  |  | Tbl_Patient.pname |
+| mobile | VARCHAR(20) | yes |  | Normalised (+91 and 10 digits); required for new patients | Tbl_Patient.mobile |
+| alternate_phone | VARCHAR(20) | yes |  | Alternate or emergency | Tbl_Patient.phone |
+| date_of_birth | DATE | yes |  |  | Tbl_Patient.dob |
+| dob_is_estimated | BOOLEAN | no |  | Worked out from an age | Tbl_Patient.dobvalidstatus |
+| gender_id | BIGINT | yes | gender.id |  | Tbl_Patient.gender |
+| email | VARCHAR(150) | yes |  |  | Tbl_Patient.email |
+| address | TEXT | yes |  |  | Tbl_Patient.address |
+| country_id | BIGINT | yes | country.id |  | Tbl_Patient.country |
+| notes | TEXT | yes |  | Comments | Tbl_Patient.comments |
+| enquiry_source_id | BIGINT | yes | enquiry_source.id |  | Tbl_Patient.reference (reviewed mapping, A.1 9.13.8) |
+| referral_agent_id | BIGINT | yes | referral_agent.id |  | Tbl_Patient.reference (reviewed mapping, A.1 9.13.8) |
+| referred_by | VARCHAR(150) | yes |  | Referring person as text | Tbl_Patient.reference (not mapped to a source or an agent) |
+| first_visit_date | DATE | yes |  |  | Tbl_Patient.initialvisit |
+| registered_at | TIMESTAMP WITH TIME ZONE | no |  |  | Tbl_Patient.addedon |
+| closed_into_id | BIGINT | yes | patient.id | Closed as a duplicate of this patient (REQ-REG-009) | (added) |
+| closed_at | TIMESTAMP WITH TIME ZONE | yes |  |  | (added) |
+| closed_by | BIGINT | yes | app_user.id |  | (added) |
+| closed_reason | VARCHAR(200) | yes |  |  | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | Tbl_Patient.branchid |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## patient_document
+
+A document of a patient; the file itself is a private ``stored_file`` (inv#12).
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| patient_id | BIGINT | no | patient.id |  | Tbl_PatientDocument (document fields, mapped by F-22) |
+| stored_file_id | BIGINT | no | stored_file.id |  | Tbl_PatientDocument (the file part: stored_file) |
+| document_type_id | BIGINT | yes | document_type.id |  | Tbl_PatientDocument (document fields, mapped by F-22) |
+| title | VARCHAR(150) | yes |  |  | Tbl_PatientDocument (document fields, mapped by F-22) |
+| document_date | DATE | yes |  |  | Tbl_PatientDocument (document fields, mapped by F-22) |
+| notes | TEXT | yes |  |  | Tbl_PatientDocument (document fields, mapped by F-22) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## patient_ledger
+
+The patient's ledger: in F-06 only the opening balance the migration loads (D-36), read-only.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| patient_id | BIGINT | no | patient.id |  | Tbl_Patient.id |
+| entry_date | DATE | no |  |  | (added) |
+| entry_kind | VARCHAR(20) | no |  |  | (added) |
+| amount | NUMERIC(12, 2) | no |  | Positive: the patient owes | Tbl_Patient.outstandingamt |
+| note | TEXT | yes |  |  | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
 ## payment_mode
 
 A way of paying (cash, card, UPI, ...). Locked value: cash.
@@ -1189,3 +1278,34 @@ A department a user works in; it belongs to one of the user's branches (REQ-ACC-
 | created_by | BIGINT | yes | app_user.id |  |  |
 | updated_by | BIGINT | yes | app_user.id |  |  |
 | organisation_id | BIGINT | no | organisation.id |  |  |
+
+## visit
+
+A visit (OP) of a patient with a doctor, with the charges due at opening (billed by F-11).
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| patient_id | BIGINT | no | patient.id |  | Tbl_Consultation.pid |
+| visit_number | VARCHAR(30) | no |  | OP number | Tbl_Consultation.opno |
+| visited_at | TIMESTAMP WITH TIME ZONE | no |  |  | Tbl_Consultation.consaddedon |
+| doctor_id | BIGINT | no | doctor.id |  | Tbl_Consultation.docid |
+| department_id | BIGINT | yes | department.id |  | Tbl_Consultation.department |
+| appointment_type_id | BIGINT | yes | appointment_type.id | Visit type; empty on migrated visits | (added) |
+| kind | VARCHAR(20) | yes |  | Medical or Cosmetic (migrated visits) | Tbl_Consultation.constype |
+| reason | TEXT | yes |  |  | Tbl_Consultation.reason |
+| consultation_fee_due | NUMERIC(12, 2) | no |  |  | Tbl_Consultation.consultationcharge (the amount on the consultation bill) |
+| registration_fee_due | NUMERIC(12, 2) | no |  |  | Tbl_Consultation.regfees (the amount on the consultation bill) |
+| consultation_fee_note | VARCHAR(30) | yes |  | free_revisit | (added) |
+| registration_fee_note | VARCHAR(30) | yes |  | registration_valid | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | Tbl_Consultation.branchid |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |

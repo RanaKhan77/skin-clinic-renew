@@ -164,6 +164,7 @@ def _dump_in_one_snapshot(
         _normalise(database_uri),
         poolclass=NullPool,  # the connection really closes when the backup ends
         connect_args={"options": "-c timezone=UTC", "application_name": APPLICATION_NAME},
+        hide_parameters=True,
     )
     try:
         with engine.connect() as conn:
@@ -379,6 +380,7 @@ def _engine(database_uri: str | URL, **kwargs: Any) -> Engine:
         uri,
         poolclass=NullPool,
         connect_args={"options": "-c timezone=UTC", "application_name": APPLICATION_NAME},
+        hide_parameters=True,
         **kwargs,
     )
 

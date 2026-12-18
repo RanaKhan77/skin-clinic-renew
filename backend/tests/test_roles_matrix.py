@@ -41,6 +41,11 @@ SPEC_DEFAULTS = {
     "masters.view": {"admin", "manager"},
     "masters.manage": {"admin"},
     "masters.pharmacy.manage": {"admin", "pharmacist"},
+    # F-06 (Master PRD §3.2 "Registration and patient profile": Admin full, Manager view, Reception
+    # full, Doctor view, Procedure staff view, Pharmacist view; closing duplicates: Admin).
+    "patients.view": {"admin", "manager", "reception", "doctor", "procedure_staff", "pharmacist"},
+    "patients.manage": {"admin", "reception"},
+    "patients.close_duplicate": {"admin"},
 }
 SEEDED = {
     "admin": "Organisation admin",
@@ -276,25 +281,26 @@ def test_matrix_save_changes_several_roles_and_bumps_only_changed_versions(clien
         admin,
         [
             _entry(manager, _expected("manager") | {"files.view"}),
-            _entry(doctor, {"files.view", "files.upload"}),
-            _entry(reception, set()),  # unchanged
+            _entry(doctor, _expected("doctor") | {"files.view", "files.upload"}),
+            _entry(reception, _expected("reception")),  # unchanged
         ],
     )
     assert r.status_code == 200, r.text
     out = {x["id"]: x for x in r.json()}
-    assert set(out[doctor.id]["permission_codes"]) == {"files.view", "files.upload"}
+    assert set(out[doctor.id]["permission_codes"]) == _expected("doctor") | {"files.view", "files.upload"}
     assert out[manager.id]["version"] == versions[manager.id] + 1
     assert out[doctor.id]["version"] == versions[doctor.id] + 1
     assert out[reception.id]["version"] == versions[reception.id]
-    assert _grants(db, doctor.id) == {"files.view", "files.upload"}
+    assert _grants(db, doctor.id) == _expected("doctor") | {"files.view", "files.upload"}
 
     # Removing a grant deactivates the row; granting it back reactivates the same row.
     db.refresh(doctor)
-    assert _matrix(client, admin, [_entry(doctor, {"files.view"})]).status_code == 200
+    assert _matrix(client, admin, [_entry(doctor, _expected("doctor") | {"files.view"})]).status_code == 200
     db.refresh(doctor)
-    assert _matrix(client, admin, [_entry(doctor, {"files.view", "files.upload"})]).status_code == 200
+    both = _expected("doctor") | {"files.view", "files.upload"}
+    assert _matrix(client, admin, [_entry(doctor, both)]).status_code == 200
     rows = db.scalars(select(RolePermission).where(RolePermission.role_id == doctor.id)).all()
-    assert len(rows) == 2 and all(row.is_active for row in rows)
+    assert len(rows) == len(both) and all(row.is_active for row in rows)
 
 
 # --- AC3: sync-permissions -------------------------------------------------------------------
@@ -487,7 +493,8 @@ def test_matrix_save_with_an_outdated_version_is_refused(client, admin, world, d
     r = _matrix(client, admin, [_entry(world.roles["reception"], {"files.view"}), entry])
     assert r.status_code == 409 and r.json()["error"]["code"] == "stale_record"
     db.expire_all()
-    assert _grants(db, role.id) == set() and _grants(db, world.roles["reception"].id) == set()
+    assert _grants(db, role.id) == _expected("doctor")
+    assert _grants(db, world.roles["reception"].id) == _expected("reception")
 
 
 def test_ids_of_another_organisation_answer_404(client, admin, world, other_world, db):
@@ -523,7 +530,7 @@ def test_role_changes_need_admin_roles_manage(client, world, db, manager):
     for url in (f"{API}/roles", f"{API}/permissions"):
         assert client.get(url, headers=desk).status_code == 403
     db.expire_all()
-    assert _grants(db, role.id) == set() and db.get(Role, role.id).name == "Doctor"
+    assert _grants(db, role.id) == _expected("doctor") and db.get(Role, role.id).name == "Doctor"
 
 
 # --- AC6: audit ------------------------------------------------------------------------------

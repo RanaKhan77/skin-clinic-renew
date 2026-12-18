@@ -79,3 +79,18 @@ def test_every_source_field_is_named():
     # F-04-T3: doctors, their timings and the treatments (Appendix A.1 9.13.5, 9.13.6).
     for prefix in ("Tbl_Doctor.", "Tbl_AppointmentSettings.", "tbl_Treatment."):
         assert any(s.startswith(prefix) for s in sources), prefix
+    # F-06-T1: patients, visits, the opening balance and patient documents (Appendix A.2 9.14.1,
+    # 9.14.2, 9.14.12; D-36).
+    for prefix in ("Tbl_Patient.", "Tbl_Consultation.", "Tbl_PatientDocument"):
+        assert any(s.startswith(prefix) for s in sources), prefix
+    patient_sources = {
+        t.name: {c.name for c in t.c if "source" in c.info}
+        for t in Base.metadata.sorted_tables
+        if t.name in {"patient", "visit", "patient_ledger", "patient_document"}
+    }
+    assert {"patient_number", "full_name", "mobile", "date_of_birth", "gender_id"} <= patient_sources[
+        "patient"
+    ]
+    assert {"visit_number", "visited_at", "doctor_id", "patient_id"} <= patient_sources["visit"]
+    assert "amount" in patient_sources["patient_ledger"]
+    assert "stored_file_id" in patient_sources["patient_document"]

@@ -1,7 +1,7 @@
 # Codebase state
 
 What is built and wired today, as opposed to what is planned. `verify` updates it when a Feature
-changes it. Last updated at Feature #25 (F-04) Verify, on the F-04 branch.
+changes it. Last updated at Feature #44 (F-06) Verify, on the F-06 branch.
 
 ## Built and live
 
@@ -143,7 +143,7 @@ Nothing is in production yet. Everything below runs in development only (API 803
 - **Development data:** `Synthetic.notifications` adds invented notifications; `seed-synthetic`
   gives them to the administrator.
 
-## Built, on the F-04 branch (not yet merged into `develop`; Feature #25)
+## Built in F-04 (merged into `develop` as `6036bd1`; Feature #25)
 
 - **Masters framework (F-04-T08 rules; PRD #25 req. 1):** module `modules/masters`. Every master
   is declared once in `catalogue.py` as a `MasterDef` (`framework.py`): key, title, group, model,
@@ -234,10 +234,81 @@ Nothing is in production yet. Everything below runs in development only (API 803
   data beyond the two locked values per organisation.
 - **New dependencies (backend):** `openpyxl==3.1.5`, `defusedxml==0.7.1`.
 
+## Built, on the F-06 branch (not yet merged into `develop`; Feature #44)
+
+- **Patients module (F-06-T01 to T04):** `modules/patients` (`models.py`, `rules.py`, `schemas.py`,
+  `service.py`, `routes.py`). Tables `patient` (organisation and branch scoped; patient number unique
+  per organisation; normalised mobile; date of birth or an estimate from an age; gender, country,
+  enquiry source and referral agent as foreign keys to the F-04 masters; four close columns
+  `closed_into_id`, `closed_at`, `closed_by`, `closed_reason`, set together or empty together by the
+  check `ck_patient_closed_together`), `visit` (patient, OP number, date and time, doctor, department,
+  visit type, `consultation_fee_due`, `registration_fee_due` with a note each; moved here from F-09-T01),
+  `patient_ledger` (the opening balance the migration loads, read-only here) and `patient_document`
+  (private files). All carry the legacy trace; every change is audited by the session hook.
+- **Rules (`rules.py`, no database):** the mobile is normalised to `+91` and 10 digits (another country
+  code kept as `+` and 8 to 15 digits); names are compared without titles and one-letter initials, and
+  are similar when they share a word of three or more letters or two words begin with the same three
+  letters; a date of birth is worked out from an age and marked estimated (the same year matches an
+  estimated date); `charges_due` is the one authority for the charges. Fees are counted per doctor. A
+  revisit with the same doctor is free when an earlier visit that charged the consultation lies within
+  the doctor's free revisit days (the day N itself included; 0 or empty days: always charged). The
+  registration fee is not due while an earlier visit that charged it lies within the registration
+  validity days (day N included; 0 or empty: only at the first visit to that doctor). Days are counted
+  on the branch's local calendar (`branch.time_zone`, else `org.time_zone`).
+- **Service:** `search` (name, mobile or patient number; filters all, new in 30 days, closed; closed
+  duplicates only under the closed filter), `find_possible_duplicates` (the same mobile, or a similar
+  name with the same birth date; a registration with possible duplicates answers 409
+  `possible_duplicates` with the list in the error's `details` until the caller confirms), `register`
+  (required fields, patient number from the branch's `patient` series, visit opened in the same
+  transaction), `edit` (version check; the mobile re-checked), `open_visit`, `charges_preview`, `slip`,
+  `close` and `reopen`. Opening a visit locks the patient row; a save that changes a mobile takes an
+  advisory lock on organisation and mobile. A repeated create or visit submission with the same
+  `Idempotency-Key` returns the first result. Outside-location branches' patients are never searched,
+  matched or closed into clinic patients. Events `patient_saved_despite_duplicate`,
+  `patient_closed_as_duplicate` and `patient_reopened` hold ids only (never a name or the reason text)
+  and are searchable in Activity history by activity type.
+- **Routes (under `/api/v1`):** `GET /reception/options` (`patients.view`), `POST /patients/search`
+  (`patients.view`), `POST /patients/duplicates` (`patients.manage`), `GET /patients/{id}`,
+  `GET /patients/{id}/visits`, `GET /patients/{id}/documents/{doc}/link` (`patients.view`),
+  `POST /patients` (201), `PATCH /patients/{id}`, `POST /patients/{id}/visits` (201),
+  `POST /visits/charges` (`patients.manage`), `GET /visits/{id}/slip` (`patients.view`),
+  `POST /patients/{id}/close` and `/reopen` (`patients.close_duplicate`). Search text travels in
+  request bodies, never in a URL. Free text refuses control characters (422 naming the field).
+- **Permissions (module `patients`):** `patients.view` (Organisation admin, Manager / Owner,
+  Receptionist, Doctor, Procedure staff, Pharmacist), `patients.manage` (Organisation admin,
+  Receptionist), `patients.close_duplicate` (Organisation admin).
+- **Number series:** a new series `visit` (the OP number, `OP{number}`, 6 digits, per branch, never
+  reset) beside `patient`.
+- **Settings (area Registration):** `registration.close_duplicates` (organisation, default on; off
+  hides and refuses closing, reopening still allowed) and `patients.page_size` (default 20, 5 to 100).
+  `registration.mobile_duplicate_check` stays Later stage and is not read: the same-mobile check is
+  always on. `registration.intake_checklist_version` stays Later stage (F-07).
+- **Reception screens (F-06-T05):** `features/reception/`, menu entries Register / search
+  (`/reception/register`) and Patients (`/reception/patients`), both behind `patients.view`:
+  search first, the duplicate list, the registration form with the visit-opening step and the charges
+  preview, patient summary with details and past visits, edit, open a new visit, the OP slip (shown
+  and printed through the browser, in the branch's date and time), and the close-duplicate dialog with
+  a neutral wording when the kept record is not shown. Desktop browser test `e2e/reception.spec.ts`
+  with sign-off screenshots; tablet in the later pass.
+- **Shared parts (in the gallery):** `Detail` and `DetailList` (a labelled value), `AmountList`,
+  `AmountRow` and `SummaryBox` (amounts due), `PrintSheet`, `SheetHeader` and `SheetSection` (a sheet
+  shown on screen and printed through the browser; paper A4 or A5), a `Note` tone and `FilterBar`
+  chips with counts.
+- **Cross-cutting changes made for F-06:** `AppError` may carry an optional `details` object
+  (`core/errors.py`); a database error is logged by class and SQLSTATE only, and every engine
+  (application, backup tool, Alembic) is created with `hide_parameters=True`.
+- **Development data:** `Synthetic.patients` (run by `seed-synthetic` after the masters) adds invented
+  patients with past visits.
+- **Migrations:** `3c9e4b7a1d52` (patient, visit, patient ledger, patient document; follows F-04's
+  `fd9f6ab5856b`) and `8e2d5c1f7a43` (the close columns set together or empty together). Alembic
+  head: **`8e2d5c1f7a43`**. No data.
+- **Checks at F-06:** full backend suite 985 passed at Feature head `aa8ac4f` (before the Verify
+  repairs R1 to R10, each with its own tests); 237 screen tests; desktop reception browser test passed.
+
 ## Built, not wired
 
-- Number series are not yet used by any record: patients (F-06), bills and receipts (F-11) and the
-  other series take their numbers from `next_number` when their features are built.
+- Number series: `patient` and `visit` (the OP number) are used by F-06; bills and receipts (F-11) and
+  the other series take their numbers from `next_number` when their features are built.
 - Print header, paper size and footer texts have no print to use them until F-09, F-11 and later
   print features; each provides an A5 layout for the prints it owns.
 - Installation-only settings stay at their catalogue default until server configuration (F-23).
@@ -266,4 +337,6 @@ Nothing is in production yet. Everything below runs in development only (API 803
 
 - Backups stay on the same machine; off-server copies and the server schedule come with F-23.
 - HTTPS and the production environment come with F-23.
-- Patient, bill and stock generators come with F-06, F-11, F-14.
+- Bill and stock generators come with F-11 and F-14.
+- A migrated patient with an empty mobile or gender cannot be edited until the field is filled (an edit re-checks the required fields): follow-up issue #51, for F-22.
+- The OP slip is a simple browser print; the PDF print engine and the bill for the charges come with F-11.

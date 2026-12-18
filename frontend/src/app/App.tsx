@@ -12,6 +12,8 @@ import { LockScreen } from '../features/auth/LockScreen'
 import { SignInPage } from '../features/auth/SignInPage'
 import { HomePage } from '../features/home/HomePage'
 import { NotFoundPage } from '../features/home/NotFoundPage'
+import { PatientsPage } from '../features/reception/PatientsPage'
+import { RegisterPage } from '../features/reception/RegisterPage'
 import { SettingsPage } from '../features/settings/SettingsPage'
 import { AuthProvider } from '../lib/auth'
 import { useAuth } from '../lib/authContext'
@@ -65,6 +67,22 @@ export function AppRoutes() {
       >
         <Route index element={<HomePage />} />
         <Route path="account/password" element={<ChangePasswordPage />} />
+        <Route
+          path="reception/register"
+          element={
+            <RequirePermission permission="patients.view">
+              <RegisterPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="reception/patients"
+          element={
+            <RequirePermission permission="patients.view">
+              <PatientsPage />
+            </RequirePermission>
+          }
+        />
         <Route
           path="admin/masters"
           element={

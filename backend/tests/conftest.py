@@ -39,7 +39,9 @@ BACKEND = Path(__file__).resolve().parents[1]
 @pytest.fixture(scope="session")
 def engine():
     get_settings.cache_clear()
-    eng = create_engine(_normalise(TEST_URI), connect_args={"options": "-c timezone=UTC"})
+    eng = create_engine(
+        _normalise(TEST_URI), connect_args={"options": "-c timezone=UTC"}, hide_parameters=True
+    )
     with eng.begin() as conn:
         conn.execute(text("DROP SCHEMA public CASCADE"))
         conn.execute(text("CREATE SCHEMA public"))

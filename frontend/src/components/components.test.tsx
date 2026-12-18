@@ -6,6 +6,9 @@ import { GalleryPage } from '../features/dev/GalleryPage'
 import { initials } from '../lib/format'
 import { visibleMenu } from './layout/menu'
 import { Button } from './ui/Button'
+import { FilterBar } from './ui/FilterBar'
+import { Note } from './ui/Misc'
+import { PrintSheet } from './ui/PrintSheet'
 import { EmptyState, ErrorState, LoadingState } from './ui/States'
 import { TextField } from './ui/TextField'
 
@@ -199,5 +202,75 @@ describe('gallery: SubText narrow variant (F-04)', () => {
     const cell = screen.getByText('Narrow sub-line').parentElement as HTMLElement
     expect(cell).toHaveClass('whitespace-nowrap')
     expect(cell).not.toHaveClass('min-w-[180px]')
+  })
+})
+
+describe('gallery: components added in F-06', () => {
+  it('shows the print sheet on the gallery, with its paper size and a Print button', async () => {
+    const print = vi.fn()
+    vi.stubGlobal('print', print)
+    renderGallery()
+    expect(screen.getByRole('heading', { name: 'Print sheet' })).toBeInTheDocument()
+    const sheet = screen.getByRole('article', { name: 'Sample print sheet' })
+    expect(sheet).toHaveAttribute('data-paper', 'A5')
+    await userEvent.click(screen.getByRole('button', { name: 'Print the sample' }))
+    expect(print).toHaveBeenCalledTimes(1)
+    vi.unstubAllGlobals()
+  })
+
+  it('print sheet wraps its content with a name and the paper size', () => {
+    render(
+      <PrintSheet label="Slip" paper="A4">
+        <p>Inside the sheet</p>
+      </PrintSheet>,
+    )
+    const sheet = screen.getByRole('article', { name: 'Slip' })
+    expect(sheet).toHaveAttribute('data-paper', 'A4')
+    expect(within(sheet).getByText('Inside the sheet')).toBeInTheDocument()
+  })
+
+  it('a filter chip without a count shows only its label', () => {
+    render(
+      <FilterBar
+        searchLabel="Search samples"
+        search=""
+        onSearch={() => undefined}
+        chips={[
+          { value: 'all', label: 'All', count: 12 },
+          { value: 'new', label: 'New this month' },
+        ]}
+        filter="all"
+        onFilter={() => undefined}
+        shown={12}
+        unit={['sample', 'samples']}
+      />,
+    )
+    expect(screen.getByRole('button', { name: 'All 12' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'New this month' })).toBeInTheDocument()
+  })
+})
+
+describe('gallery: labelled values, amounts and the summary box (F-06)', () => {
+  it('shows labelled values, amount rows, a summary box and a labelled note', () => {
+    renderGallery()
+    expect(screen.getByRole('heading', { name: 'Labelled values, amounts and summary box' })).toBeInTheDocument()
+    const values = screen.getByRole('group', { name: 'Sample summary' })
+    expect(within(values).getByText('Sample label')).toBeInTheDocument()
+    expect(within(values).getByText('Sample value')).toBeInTheDocument()
+    // An empty value reads as a dash, never as a blank.
+    expect(within(values).getByText('Empty value').nextElementSibling).toHaveTextContent('—')
+    expect(within(values).getByText('Sample charge').nextElementSibling).toHaveTextContent('₹ 500.00')
+    expect(screen.getByRole('group', { name: 'Sample labelled note' })).toHaveTextContent('A note that names its group')
+  })
+
+  it('a note with a label is a named group; without one it is a plain note', () => {
+    render(
+      <>
+        <Note label="Named note">With a name</Note>
+        <Note tone="info">Without a name</Note>
+      </>,
+    )
+    expect(screen.getByRole('group', { name: 'Named note' })).toHaveTextContent('With a name')
+    expect(screen.getAllByRole('group')).toHaveLength(1)
   })
 })

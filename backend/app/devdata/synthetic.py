@@ -2,7 +2,7 @@
 application. Names come from Faker; mobile numbers use the 90000 prefix so they are recognisable as
 test numbers.
 
-Later features add their own generators here (patients F-06, bills F-11, stock F-14).
+Later features add their own generators here (bills F-11, stock F-14); F-06 adds patients.
 """
 
 from dataclasses import dataclass, field
@@ -236,6 +236,78 @@ class Synthetic:
             },
         )
         treatments.add_rate(self.db, actor, treatment["id"], "1500.00", local_today(self.db, org.id))
+        self.db.flush()
+        return made
+
+    def patients(self, world: SyntheticWorld, *, count: int = 12) -> list[Any]:
+        """Invented patients of the first branch, each with one or two past visits to the first
+        doctor working there (F-06-T1; run after ``masters``). Patient numbers come from the
+        branch's patient series, the visit numbers from its OP number series (F-06-T2).
+        Returns the patients made."""
+        from datetime import UTC, datetime, timedelta
+
+        from app.modules.masters.models.doctors import Doctor, DoctorBranch
+        from app.modules.masters.models.lists import AppointmentType, Gender
+        from app.modules.patients.models import Patient, Visit
+        from app.modules.settings.numbering import next_number
+
+        org = world.organisation
+        branch = world.branches[0]
+        genders = self.db.scalars(
+            select(Gender.id)
+            .where(Gender.organisation_id == org.id, Gender.is_active.is_(True))
+            .order_by(Gender.id)
+        ).all()
+        doctor = self.db.scalars(
+            select(Doctor)
+            .join(DoctorBranch, DoctorBranch.doctor_id == Doctor.id)
+            .where(DoctorBranch.branch_id == branch.id, DoctorBranch.is_active.is_(True))
+            .order_by(Doctor.id)
+        ).first()
+        consultation = self.db.scalar(
+            select(AppointmentType.id).where(
+                AppointmentType.organisation_id == org.id, AppointmentType.system_code == "consultation"
+            )
+        )
+        now = datetime.now(UTC)
+        made: list[Any] = []
+        for i in range(count):
+            estimated = i % 3 == 0
+            born = self.fake.date_of_birth(minimum_age=18, maximum_age=70)
+            patient = Patient(
+                organisation_id=org.id,
+                branch_id=branch.id,
+                patient_number=next_number(
+                    self.db, organisation_id=org.id, branch_id=branch.id, key="patient"
+                ),
+                full_name=f"Invented {self.fake.first_name()} {self.fake.last_name()}",
+                mobile="+91" + self.mobile(),
+                date_of_birth=born.replace(month=1, day=1) if estimated else born,
+                dob_is_estimated=estimated,
+                gender_id=genders[i % len(genders)] if genders else None,
+                address=f"Invented Street {i + 1}",
+                registered_at=now - timedelta(days=7 * (count - i)),
+            )
+            self.db.add(patient)
+            self.db.flush()
+            made.append(patient)
+            if doctor is None:
+                continue
+            for back in range(1 + i % 2):
+                self.db.add(
+                    Visit(
+                        organisation_id=org.id,
+                        branch_id=branch.id,
+                        patient_id=patient.id,
+                        visit_number=next_number(
+                            self.db, organisation_id=org.id, branch_id=branch.id, key="visit"
+                        ),
+                        visited_at=now - timedelta(days=3 * (count - i) + 30 * back),
+                        doctor_id=doctor.id,
+                        department_id=doctor.department_id,
+                        appointment_type_id=consultation,
+                    )
+                )
         self.db.flush()
         return made
 

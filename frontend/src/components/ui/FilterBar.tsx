@@ -2,7 +2,8 @@ import { useId } from 'react'
 import { Icon } from './Icon'
 import { controlClass } from './TextField'
 
-export type FilterChip = { value: string; label: string; count: number }
+/** ``count`` is left out where the screen does not know it (a list the server pages). */
+export type FilterChip = { value: string; label: string; count?: number }
 
 /**
  * The prototype's list bar (dirBar): a search box, filter chips with counts, and the number of
@@ -60,7 +61,8 @@ export function FilterBar({
               onClick={() => onFilter?.(c.value)}
               className="h-[34px] cursor-pointer rounded-full border border-line bg-card px-3.5 text-[13px] font-medium text-grey aria-pressed:border-transparent aria-pressed:bg-accent-soft aria-pressed:font-semibold aria-pressed:text-accent-dark"
             >
-              {c.label} <span className="ml-0.5 font-medium text-faint">{c.count}</span>
+              {c.label}{' '}
+              {c.count === undefined ? null : <span className="ml-0.5 font-medium text-faint">{c.count}</span>}
             </button>
           ))}
         </fieldset>

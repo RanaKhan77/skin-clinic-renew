@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Document ID | `MPRD-REN` |
-| Status | DRAFT — version 0.1.6, for review by the Product Owner. No item is CONFIRMED yet |
-| Version | 0.1.6 |
+| Status | DRAFT — version 0.1.7, for review by the Product Owner. No item is CONFIRMED yet |
+| Version | 0.1.7 |
 | Authority domain | Product requirements: functional requirements, business rules, roles, prints, reports, settings, data and migration, non-functional requirements; requirement IDs and status; the Release-1 features and tasks; the single open-question and decision register |
 | Owner | Product Owner: Renew Aesthetics (clinic owner). Technical Lead: the development team lead |
 | Last updated | 2026-12-17 |
@@ -316,7 +316,7 @@ Column key: **Pri** per §2.3; **Status** per §2.2; **Ver** per §2.4.
 | REQ-REG-006 | Patient details can be updated; every change is kept in the audit history | `REG-06` | Must | PRELIMINARY | Direct |  |
 | REQ-REG-007 | Registration opens the visit (OP) in the same step, with doctor, department, visit type and consultation charge, and prints the OP slip | `REG-07` | Must | PRELIMINARY | Direct |  |
 | REQ-REG-008 | A new patient cannot be saved without name, mobile, gender, and age or date of birth; other fields are optional (D-03) | `REG-08` | Must | PRELIMINARY | Direct | New; decided D-03 |
-| REQ-REG-009 | An admin can close a duplicate record into the patient it duplicates; the closed record stays readable, links to the kept one, and no longer appears in search | `REG-09` | Must | PROPOSED | Direct | New; awaiting decision |
+| REQ-REG-009 | An admin can close a duplicate record into the patient it duplicates; the closed record stays readable, links to the kept one, and no longer appears in search | `REG-09` | Must | PRELIMINARY | Direct | New; approved by the Product Owner at F-06 definition, 2026-12-17 (Feature #44 PRD, product decisions); behind the setting `registration.close_duplicates` |
 
 **Settings:** Patient ID series and format per branch; Registration fee and when it applies (§11).
 
@@ -1206,6 +1206,8 @@ Every rate, limit, interval, switch and text the system uses is a setting. The s
 
 **Settings set by the server installation:** the password length (`security.password_min_length`), the sign-in attempts per minute from one address (`security.sign_in_attempts_per_minute`) and the number of backup sets kept (`backup.keep_sets`) are read outside any organisation. They are set by the server installation, shown read-only on Admin › Settings with the note "Set by the server installation", and cannot be changed per organisation; until server configuration is built (F-23) they keep their registry defaults (8 characters; 10 attempts; 14 sets). Product Owner decision on issue #19 (comment 7760574233).
 
+**Registration (F-06):** `registration.close_duplicates` (organisation, default on) switches the administrator's action to close a duplicate patient into the kept one (REQ-REG-009), which the current application does not have; with it off the action is hidden and refused, and a record closed earlier can still be reopened. `patients.page_size` (organisation, default 20, 5 to 100) sets how many patients and visits are listed at a time. `registration.mobile_duplicate_check` stays Later stage: F-06 always runs the same-mobile check (warn, never block) and does not read it. Feature #44 (F-06).
+
 **Excel import of masters:** the Excel import of every master (REQ-MST-007, D-26) is new to the clinic, so it has the switch `masters.excel_import` (organisation, default on), kept on the Reports and data tab of Admin › Settings because §11 has no Masters area. When it is off, Import is hidden and the import is refused. Feature #25 (F-04).
 
 ---
@@ -1437,6 +1439,7 @@ The single register for questions and decisions. IDs are never reused; resolved 
 | 0.1.4 | 2026-12-16 | Claude Code | Release 1 split into two delivery phases (D-41): phase 1 builds F-01 to F-21; phase 2 holds F-22 History migration and reconciliation, F-23 User acceptance testing and go-live, F-24 WhatsApp and F-25 Speech-to-text, so go-live moves to phase 2. Status note, §15 register (D-41), §17.1 and the F-22 to F-25 headers updated. No requirement or task changed scope or status | Product Owner decision in the Claude Code session of 2026-12-16, recorded on the pull request |
 | 0.1.5 | 2026-12-16 | Claude Code | F-03 task statuses at Feature #19 Verify: T01–T05 built (settings registry with every §11 setting, values per scope with change history, registry check, number series engine and administration, print header, paper size per print and footer texts, Admin › Settings). §11: paper size may be A4 or A5 for every print of §10.1, default A4 (was: pharmacy bill only); the three settings read outside an organisation (password length, sign-in attempts per minute, backup sets kept) are set by the server installation and shown read-only. REQ-PRT-003 text aligned with the A4/A5 decision. No requirement status changed | Product Owner decisions on issue #19: comment 7760574233 (installation-only settings), comment 7761814044 (A4 or A5 for every print), and the planning decision (comment 7759398003, accepting planning review 7759273838); Feature #19 Verify |
 | 0.1.6 | 2026-12-17 | Claude Code | F-04 task statuses at Feature #25 Verify: T01–T08 built (masters framework and catalogue with one table per master, add, edit, deactivate and reactivate with no delete, locked values, Used in counts, bill series per branch; doctors with branches, weekly timings and user link; treatments with effective-dated rates and required details; tax, payment modes, bill categories, referral agents, corporate discounts, enquiry sources; clinical and pharmacy masters, suppliers and places; Admin › Masters screens). Excel import of every master (REQ-MST-007, D-26) built behind the new setting `masters.excel_import` (default on; §11 note). Masters moved to the features that use them: checklists and concerns to F-07; slots, holidays and leave to F-08; expense heads to F-11; notification templates to F-24; appointment types, genders and purchase types kept in F-04. No requirement status changed | Product Owner decisions on issue #25: definition decisions folded into the Feature PRD (2026-12-15), planning decisions (comment 7765994005, accepting planning review 7765500382; comment 7768103681, accepting planning review 7768008564) and the forecast decision (comment 7793096249); Feature #25 Verify |
+| 0.1.7 | 2026-12-17 | Claude Code | F-06 task statuses at Feature #44 Verify: T01–T06 built (patient, patient document, patient ledger and the visit table; search and the duplicate check; registration with required fields, the patient number from the branch series and the visit opened in the same step with its OP number and charges due; close and reopen a duplicate; Reception › Register and Patients screens with the browser-printed OP slip; tests and audit). REQ-REG-009 (close a duplicate) PROPOSED to PRELIMINARY, approved by the Product Owner at F-06 definition (Feature #44 PRD, product decisions) and built behind the new setting `registration.close_duplicates` (§11 note). The visit table moved from F-09-T01 to F-06 ("Visit now, bill later"): F-06 opens the visit with the OP number and a browser-printed OP slip; the F-09-T01 task text no longer creates it. Product Owner decisions recorded in the F-06 scope notes: fees counted per doctor; registration validity 0 or empty means the fee only at the first visit to that doctor; free revisit days 0 or empty means the consultation is always charged; the same-mobile duplicate check is always on and `registration.mobile_duplicate_check` is not read (Later stage); the charges window includes day N (decided at Verify, session of 2026-12-17); follow-up issue #51 (editing a migrated patient with an empty required field, for F-22). No other requirement changed | Product Owner decisions on issue #44: definition decisions folded into the Feature PRD (2026-12-17), the planning decisions, and the Verify decisions of 2026-12-17; Feature #44 Verify |
 
 ---
 
@@ -1582,12 +1585,14 @@ Scope notes at F-04 (Feature #25, Product Owner decisions of 2026-12-15): leave 
 
 | Task | Type | Work | Status |
 |---|---|---|---|
-| F-06-T01 | DB | Patient, patient document, patient ledger (opening balance), referral fields | To do |
-| F-06-T02 | BE | Search by name, mobile or patient ID; duplicate check (same mobile, similar name with the same birth date) | To do |
-| F-06-T03 | BE | Register with required fields (REQ-REG-008); registration fee rule; opens the visit | To do |
-| F-06-T04 | BE | Close a duplicate into the kept patient (REQ-REG-009) | To do |
-| F-06-T05 | FE | Reception › Register and Patients screens, search first | To do |
-| F-06-T06 | TEST | AC-REG-01 to 04; audit of every change | To do |
+| F-06-T01 | DB | Patient, patient document, patient ledger (opening balance), referral fields; the visit table (moved here from F-09-T01) | Built (F-06, Feature #44) |
+| F-06-T02 | BE | Search by name, mobile or patient ID; duplicate check (same mobile, similar name with the same birth date) | Built (F-06, Feature #44) |
+| F-06-T03 | BE | Register with required fields (REQ-REG-008); registration fee rule; opens the visit (OP number, charges due, OP slip) | Built (F-06, Feature #44) |
+| F-06-T04 | BE | Close a duplicate into the kept patient (REQ-REG-009) | Built (F-06, Feature #44) |
+| F-06-T05 | FE | Reception › Register and Patients screens, search first; browser-printed OP slip | Built (F-06, Feature #44; desktop sign-off, tablet pass later) |
+| F-06-T06 | TEST | AC-REG-01 to 04; audit of every change | Built (F-06, Feature #44) |
+
+Scope notes at F-06 (Feature #44, Product Owner decisions of 2026-12-17): "Visit now, bill later". F-06 opens the visit with an OP number (series `visit`, per branch, format `OP{number}`) and the consultation charge and registration fee as amounts due, and prints a simple OP slip through the browser; F-11 turns the amounts into a bill and its PDF print engine replaces the slip. The visit table is built here and no longer by F-09-T01. REQ-REG-009 (close a duplicate) is approved and built behind the new setting `registration.close_duplicates` (default on; §11 note); nothing is deleted, the closed record keeps its visits and documents, and an administrator can reopen it. The charges rule: (1) fees are counted per doctor, so only the patient's earlier visits with the same doctor count; (2) the registration fee is not due again while an earlier visit that charged it lies within the doctor's registration validity days, and a validity of 0 or empty means the fee is charged only at the first visit to that doctor; (3) a revisit with the same doctor is free when an earlier visit that charged the consultation lies within the doctor's free revisit days, and 0 or empty free revisit days means the consultation is always charged; (4) the window includes day N (decided in the session of 17 Dec 2026 at Verify): with 7 free revisit days a revisit on day 7 is free and on day 8 is charged, and with a validity of 365 days day 365 needs no new registration fee and day 366 does; (5) days are counted on the branch's local calendar. The same-mobile duplicate check is always on in F-06; the setting `registration.mobile_duplicate_check` stays Later stage and is not read. Follow-up issue #51 (for F-22): a migrated patient with an empty required field (mobile or gender) cannot be edited until the field is filled, because an edit re-checks the required fields; to be handled with the migration.
 
 ### F-07 Initial patient assessment
 
@@ -1632,7 +1637,7 @@ Scope notes at F-04 (Feature #25, Product Owner decisions of 2026-12-15): leave 
 
 | Task | Type | Work | Status |
 |---|---|---|---|
-| F-09-T01 | DB | Visit, consultation (case sheet), vitals, diagnosis links, consultation_journey (several), investigation orders | To do |
+| F-09-T01 | DB | Consultation (case sheet) linked to the visit built in F-06, vitals, diagnosis links, consultation_journey (several), investigation orders | To do |
 | F-09-T02 | BE | Doctor queue; findings, diagnosis keywords, treatment advised, investigations, next follow-up | To do |
 | F-09-T03 | BE | Reopen and amend with a reason, audited | To do |
 | F-09-T04 | BE | Voice note text with versions and reviewed flag (typed until the pilot) | To do |

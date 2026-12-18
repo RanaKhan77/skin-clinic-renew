@@ -99,3 +99,43 @@
     accent-color: var(--color-accent);
   }
 }
+
+/* Printing (F-06 OP slip; shared part PrintSheet): only the print sheets reach the paper. The page
+   behind a dialog is not printed, and the boxes that hold a sheet (a dialog's panel, its scrolling
+   body) stop clipping it. */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  body > :not(:has([data-print-sheet])) {
+    display: none !important;
+  }
+  body * {
+    visibility: hidden;
+  }
+  [data-print-sheet],
+  [data-print-sheet] * {
+    visibility: visible;
+  }
+  *:has([data-print-sheet]) {
+    position: static !important;
+    overflow: visible !important;
+    max-height: none !important;
+  }
+  [data-print-sheet] {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    margin: 0;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+  [data-print-sheet][data-paper='A5'] {
+    max-width: 148mm;
+  }
+  [data-print-sheet][data-paper='A4'] {
+    max-width: 210mm;
+  }
+}

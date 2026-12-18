@@ -50,6 +50,11 @@ PERMISSIONS: dict[str, tuple[str, str]] = {
         "masters",
         "View and maintain the pharmacy masters; view the GST rates and places they use",
     ),
+    # F-06: Reception › Register and Patients (Master PRD §3.2 "Registration and patient profile":
+    # Admin full, Manager view, Reception full, Doctor view, Procedure staff view, Pharmacist view).
+    "patients.view": ("patients", "Search and read patients, their visits, documents and OP slips"),
+    "patients.manage": ("patients", "Register and edit patients and open visits"),
+    "patients.close_duplicate": ("patients", "Close a duplicate patient into the kept one, and reopen it"),
 }
 
 # module -> title shown above its permissions in the matrix editor.
@@ -58,6 +63,7 @@ MODULE_TITLES: dict[str, str] = {
     "audit": "Activity history",
     "files": "Files",
     "masters": "Masters",
+    "patients": "Registration and patient profile",
 }
 
 # code -> the seeded roles (app.modules.access.defaults.SEEDED_ROLES) that get it by default
@@ -82,6 +88,9 @@ DEFAULT_ROLES: dict[str, tuple[str, ...]] = {
     "masters.view": ("admin", "manager"),
     "masters.manage": ("admin",),
     "masters.pharmacy.manage": ("admin", "pharmacist"),
+    "patients.view": ("admin", "manager", "reception", "doctor", "procedure_staff", "pharmacist"),
+    "patients.manage": ("admin", "reception"),
+    "patients.close_duplicate": ("admin",),
 }
 
 ACCESS_ATTR = "__access_rule__"

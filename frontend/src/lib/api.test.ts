@@ -50,6 +50,23 @@ describe('api', () => {
     expect(err).toMatchObject({ code: 'validation_error', field: 'name', message: 'Too short', requestId: 'r1' })
   })
 
+  it('keeps the details an error carries for the screen to act on (possible duplicates)', async () => {
+    fakeFetch(
+      on('POST', '/things', () =>
+        json(409, { error: { code: 'possible_duplicates', message: 'Possible duplicates.', field: null, details: { items: [{ id: 1 }] } } }),
+      ),
+    )
+    const err = await api('/things', { json: {} }).catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(ApiError)
+    expect((err as ApiError).details).toEqual({ items: [{ id: 1 }] })
+  })
+
+  it('has no details when the error carries none', async () => {
+    fakeFetch(on('POST', '/things', () => json(422, { error: { code: 'required', message: 'Name is required.', field: 'name' } })))
+    const err = await api('/things', { json: {} }).catch((e: unknown) => e)
+    expect((err as ApiError).details).toBeNull()
+  })
+
   it('reports a network failure in plain words', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))))
     await expect(api('/things')).rejects.toMatchObject({ code: 'network_error' })

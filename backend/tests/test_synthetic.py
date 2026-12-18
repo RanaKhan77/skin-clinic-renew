@@ -44,3 +44,31 @@ def test_the_synthetic_world_gets_invented_masters(db, world):
     assert treatment.name.startswith("Invented")
     rate = db.scalars(select(ProcedureRate).where(ProcedureRate.procedure_master_id == treatment.id)).one()
     assert rate.is_active and rate.amount > 0
+
+
+def test_the_synthetic_world_gets_invented_patients_and_visits(db, world):
+    """F-06-T1 (task #45): invented patients with visits for development and tests (inv#8)."""
+    from sqlalchemy import select
+
+    from app.devdata.synthetic import Synthetic
+    from app.modules.patients.models import Patient, Visit
+    from app.modules.patients.rules import normalise_mobile
+
+    gen = Synthetic(db, seed=1)
+    made = gen.masters(world)
+    patients = gen.patients(world, count=6)
+    org = world.organisation.id
+    rows = db.scalars(select(Patient).where(Patient.organisation_id == org)).all()
+    assert len(rows) == len(patients) == 6
+    branch = world.branches[0]
+    for p in rows:
+        assert p.branch_id == branch.id
+        assert p.full_name.startswith("Invented ")
+        assert p.mobile is not None and p.mobile.startswith("+9190000")
+        assert normalise_mobile(p.mobile) == p.mobile
+        assert p.patient_number.startswith(branch.code) and p.gender_id is not None
+        assert p.date_of_birth is not None
+    assert len({p.patient_number for p in rows}) == 6
+    visits = db.scalars(select(Visit).where(Visit.organisation_id == org)).all()
+    assert visits and {v.patient_id for v in visits} <= {p.id for p in rows}
+    assert all(v.doctor_id == made["doctors"][0]["id"] and v.branch_id == branch.id for v in visits)
