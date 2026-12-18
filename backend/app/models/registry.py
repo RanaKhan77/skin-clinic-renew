@@ -48,6 +48,13 @@ from app.modules.masters.models import (
     TreatmentCategory,
     Unit,
 )
+from app.modules.migration.models import (
+    LegacyRecord,
+    MasterReviewSignoff,
+    MigrationMap,
+    MigrationRun,
+    MigrationValueMap,
+)
 from app.modules.notifications.models import Notification
 from app.modules.org.models import Branch, Department, Organisation
 from app.modules.patients.models import Patient, PatientDocument, PatientLedger, Visit
@@ -94,6 +101,11 @@ __all__ = [
     "ProcedureRate",
     "ProcedureRequirement",
     "TreatmentCategory",
+    "LegacyRecord",
+    "MasterReviewSignoff",
+    "MigrationMap",
+    "MigrationRun",
+    "MigrationValueMap",
     "Notification",
     "NumberSeries",
     "NumberSeriesCounter",

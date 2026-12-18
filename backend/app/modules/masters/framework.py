@@ -261,9 +261,12 @@ def _reference_error(
     value: int,
     current: Any,
     masters: Mapping[str, MasterDef],
+    allow_inactive: bool = False,
 ) -> FieldError | None:
     """A reference must be a row of the organisation (else answered like a missing one, inv#2)
-    that is offered for new records; a record may keep the value it already holds."""
+    that is offered for new records; a record may keep the value it already holds. With
+    ``allow_inactive`` (the migration, which loads inactive and legacy rows) a row of the
+    organisation that is not offered is accepted too."""
     if fdef.type == "file":
         from app.modules.files.models import StoredFile
 
@@ -284,7 +287,7 @@ def _reference_error(
         or (branch_id is not None and not actor.can_see_branch(branch_id))
     ):
         return FieldError(fdef.name, "unknown_reference", "This value was not found.", 404)
-    if current is not None and getattr(current, fdef.name) == value:
+    if allow_inactive or (current is not None and getattr(current, fdef.name) == value):
         return None
     offered = db.scalar(
         select(target.model.id).where(target.model.id == value, *option_clauses(db, actor, target))
@@ -318,10 +321,14 @@ def validate_row(
     *,
     current: Any = None,
     masters: Mapping[str, MasterDef],
+    allow_inactive_refs: bool = False,
 ) -> tuple[dict[str, Any], list[FieldError]]:
     """Check ``data`` against the master's field list. On create (``current`` is None) every field
     is returned, with its default when not sent; on an edit only the fields sent. Returns the
-    values to store and the errors (empty when the row is valid)."""
+    values to store and the errors (empty when the row is valid). ``allow_inactive_refs`` (off for
+    the screens, the API and the import) accepts a reference to a row of the organisation that is
+    not offered for new records: the migration loads inactive and legacy masters and the rows that
+    point to them (F-05, tech spec #36 req. 5)."""
     errors: list[FieldError] = []
     cleaned: dict[str, Any] = {}
     for name in data:
@@ -360,7 +367,7 @@ def validate_row(
         if value is None:
             continue
         if fdef.type in ("ref", "file"):
-            error = _reference_error(db, actor, fdef, value, current, masters)
+            error = _reference_error(db, actor, fdef, value, current, masters, allow_inactive_refs)
         elif fdef.unique:
             error = _unique_error(db, actor, mdef, fdef, value, current)
         else:

@@ -10,7 +10,7 @@ import type { IconName } from '../ui/Icon'
 //   Stock           Stock & expiry, Supplier invoices, Medicine master                     F-14
 //   Patients        WhatsApp                                                               F-24
 //   Setup           Masters & pricing, Users & roles, Branches & locations, Settings,
-//                   Activity history                                                       F-02..F-04, F-21
+//                   Activity history, Migration                                            F-02..F-05, F-21
 export type MenuItem = {
   to: string
   label: string
@@ -41,6 +41,8 @@ export const MENU: MenuGroup[] = [
       { to: '/admin/locations', label: 'Branches & locations', icon: 'pin', permission: 'admin.branches.view' },
       { to: '/admin/activity', label: 'Activity history', icon: 'shield', permission: 'audit.view' },
       { to: '/admin/settings', label: 'Settings', icon: 'gear', permission: 'admin.settings.view' },
+      // F-05: the master review of the migration (no prototype screen; built from the Masters and Settings patterns).
+      { to: '/admin/migration/review', label: 'Migration', icon: 'upload', permission: 'migration.view' },
     ],
   },
   { title: 'Development', items: [{ to: '/dev/ui', label: 'UI gallery', icon: 'list', devOnly: true }] },

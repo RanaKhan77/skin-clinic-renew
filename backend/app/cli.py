@@ -7,6 +7,8 @@
     python -m app.cli backup                           (database and files into BACKUP_DIR; F-01-T09)
     python -m app.cli restore <set> --database-uri <uri> --files-dir <dir>   (into an empty target)
     python -m app.cli restore-check [<set>]            (latest set by default; scratch database)
+    python -m app.cli migrate --kind trial|dry|final --organisation <code> --operator <username>
+        [--source-label "<text>"] [--confirm-final]   (source from MIGRATION_SOURCE_ODBC; F-05)
 """
 
 import argparse
@@ -194,6 +196,33 @@ def cmd_restore_check(args: argparse.Namespace) -> int:
     return 0 if result.passed else 1
 
 
+def cmd_migrate(args: argparse.Namespace) -> int:
+    import os
+
+    from app.modules.migration.command import MISSING_SOURCE, run_command, source_from
+
+    # Checked before the database is opened; the value itself is never printed or logged.
+    if source_from(os.environ) is None:
+        print(MISSING_SOURCE)
+        return 2
+    from app.modules.migration.source import OdbcReader
+
+    with get_sessionmaker()() as db:
+        code, lines = run_command(
+            db,
+            kind=args.kind,
+            organisation_code=args.organisation,
+            operator_username=args.operator,
+            environ=os.environ,
+            reader_factory=OdbcReader,
+            confirm_final=args.confirm_final,
+            source_label=args.source_label,
+        )
+    for line in lines:
+        print(line)
+    return code
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -215,6 +244,13 @@ def main(argv: list[str] | None = None) -> int:
     rc = sub.add_parser("restore-check")
     rc.add_argument("set", nargs="?", default=None, help="set folder or name; default the latest set")
     rc.set_defaults(func=cmd_restore_check)
+    m = sub.add_parser("migrate", help="load the masters from a read-only copy of the current application")
+    m.add_argument("--kind", required=True, choices=("trial", "dry", "final"))
+    m.add_argument("--organisation", required=True, help="organisation code")
+    m.add_argument("--operator", required=True, help="username holding migration.manage")
+    m.add_argument("--source-label", default=None, help="a label for the source copy (never the connection)")
+    m.add_argument("--confirm-final", action="store_true", help="required for --kind final")
+    m.set_defaults(func=cmd_migrate)
     args = parser.parse_args(argv)
     return int(args.func(args))
 

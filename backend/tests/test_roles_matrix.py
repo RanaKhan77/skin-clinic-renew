@@ -41,6 +41,9 @@ SPEC_DEFAULTS = {
     "masters.view": {"admin", "manager"},
     "masters.manage": {"admin"},
     "masters.pharmacy.manage": {"admin", "pharmacist"},
+    # F-05 (Master PRD §3.1: migration under the Organisation admin; tech spec #36 Permissions).
+    "migration.view": {"admin", "manager"},
+    "migration.manage": {"admin"},
     # F-06 (Master PRD §3.2 "Registration and patient profile": Admin full, Manager view, Reception
     # full, Doctor view, Procedure staff view, Pharmacist view; closing duplicates: Admin).
     "patients.view": {"admin", "manager", "reception", "doctor", "procedure_staff", "pharmacist"},

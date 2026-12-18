@@ -249,6 +249,7 @@ A department or section of a branch (REQ-ACC-001). Source: Tbl_Department (9.13.
 |---|---|---|---|---|---|
 | code | VARCHAR(30) | no |  | Unique in the branch |  |
 | name | VARCHAR(150) | no |  |  | Tbl_Department.department |
+| is_payment_head | BOOLEAN | no |  |  | Tbl_Department.paymentheadstatus |
 | id | BIGINT | no |  |  |  |
 | created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
 | updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
@@ -583,6 +584,48 @@ A category of pharmacy items.
 | legacy_table | VARCHAR(60) | yes |  |  |  |
 | legacy_id | VARCHAR(64) | yes |  |  |  |
 
+## legacy_record
+
+A source row kept whole, without its secret columns (REQ-MIG-112). Written only by the engine.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| run_id | BIGINT | no | migration_run.id |  |  |
+| patient_id | BIGINT | yes |  | STUB(F-06): the linked patient, filled by F-22 |  |
+| data | JSONB | no |  | The source row without secret columns; decimals and dates as text |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## master_review_signoff
+
+The clinic's sign-off of the master review; the active row is the current one.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| run_id | BIGINT | no | migration_run.id |  |  |
+| signed_by | BIGINT | no | app_user.id |  |  |
+| signed_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| cleared_at | TIMESTAMP WITH TIME ZONE | yes |  |  |  |
+| cleared_by_run_id | BIGINT | yes | migration_run.id |  |  |
+| cleared_by_user_id | BIGINT | yes | app_user.id |  |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+
 ## medicine
 
 A medicine or other pharmacy item with its units, rates, tax and prescription defaults.
@@ -624,6 +667,80 @@ A medicine or other pharmacy item with its units, rates, tax and prescription de
 | legacy_source | VARCHAR(30) | yes |  |  |  |
 | legacy_table | VARCHAR(60) | yes |  |  |  |
 | legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## migration_map
+
+Which new record a source row became; written with the target row by ``upsert_by_legacy``.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| legacy_source | VARCHAR(30) | no |  |  |  |
+| legacy_table | VARCHAR(60) | no |  |  |  |
+| legacy_key | VARCHAR(64) | no |  |  |  |
+| target_table | VARCHAR(60) | no |  |  |  |
+| target_id | BIGINT | no |  |  |  |
+| first_run_id | BIGINT | no | migration_run.id |  |  |
+| last_run_id | BIGINT | no | migration_run.id |  |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+
+## migration_run
+
+One migration run: kind, outcome and counts (no names or clinical text).
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| kind | VARCHAR(10) | no |  | trial, dry or final |  |
+| status | VARCHAR(20) | no |  |  |  |
+| operator_id | BIGINT | no | app_user.id |  |  |
+| source_label | VARCHAR(150) | yes |  | The operator's label for the source copy; never the connection |  |
+| started_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| finished_at | TIMESTAMP WITH TIME ZONE | yes |  |  |  |
+| stop_reason | VARCHAR(300) | yes |  | Table and column names only |  |
+| inventory | JSONB | yes |  | Source table -> rows, class |  |
+| counts | JSONB | yes |  | Per source table and value-map kind |  |
+| issues | JSONB | yes |  | table, legacy_id, target_table, target_id, rule, field |  |
+| masters_changed | BOOLEAN | no |  |  |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+
+## migration_value_map
+
+An old free-text value of the source and the master value it maps to (REQ-MD-005).
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| kind | VARCHAR(30) | no |  |  |  |
+| source | VARCHAR(120) | no |  | table.column of the source |  |
+| old_value | TEXT | no |  |  |  |
+| old_value_key | TEXT | no |  | Trimmed and case-folded |  |
+| row_count | INTEGER | no |  | Source rows carrying it |  |
+| target_table | VARCHAR(60) | no |  |  |  |
+| target_id | BIGINT | yes |  |  |  |
+| not_a_value | BOOLEAN | no |  |  |  |
+| proposed_by | VARCHAR(10) | no |  |  |  |
+| reviewed_by | BIGINT | yes | app_user.id |  |  |
+| reviewed_at | TIMESTAMP WITH TIME ZONE | yes |  |  |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
 
 ## notification
 

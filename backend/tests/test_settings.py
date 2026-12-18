@@ -306,7 +306,6 @@ def test_ac2_billing_and_reports_settings_carry_their_own_permission():
 def test_later_stage_entries_name_their_owning_feature():
     catalogue = _catalogue()
     expected = {
-        "security.require_change_after_migration": "F-05",
         "billing.cancel_window": "F-11",
         "registration.mobile_duplicate_check": "F-06",
         "registration.intake_checklist_version": "F-07",
@@ -436,8 +435,11 @@ def test_listing_shows_value_default_source_stage_and_last_change(client, admin,
     lock = rows["security.lockout_attempts"]
     assert lock["value"] == 5 and lock["default"] == 5 and lock["source"] == "default"
     assert lock["stage"] == "built" and lock["can_change"] is True
-    assert rows["security.require_change_after_migration"]["stage"] == "later"
-    assert rows["security.require_change_after_migration"]["can_change"] is False
+    # Built by F-05-T2 (read by the users loader of the migration).
+    assert rows["security.require_change_after_migration"]["stage"] == "built"
+    assert rows["security.require_change_after_migration"]["can_change"] is True
+    assert rows["billing.cancel_window"]["stage"] == "later"
+    assert rows["billing.cancel_window"]["can_change"] is False
     assert "billing.cancel_window" in rows  # §11 places it under Security
 
     put = client.put(f"{API}/security.lockout_attempts", headers=admin, json={"value": 6, "version": None})

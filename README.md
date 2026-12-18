@@ -114,6 +114,44 @@ schtasks /Query /TN "Renew backup"          # check it; /Run runs it now, /Delet
 
 The server's schedule and copies kept off the server are F-23.
 
+## Migration run (F-05)
+
+Loads the current application's masters and settings from a **restored copy** of its SQL Server
+database, read-only. Real data reaches the database only this way, and only into a database chosen
+for it with the Product Owner's approval; nothing from a real run enters the repository, a
+screenshot or a document.
+
+1. Restore the copy as a separate database, set it `READ_ONLY`, and use a login with
+   `db_datareader` only. The run refuses a source this login can write to.
+2. On the machine that runs it: the Microsoft ODBC Driver 17 or 18 for SQL Server, and
+   `.\.venv\Scripts\python.exe -m pip install -r requirements-migration.txt` (pyodbc; the API and CI
+   never need it).
+3. Back up the target database first (`python -m app.cli backup`).
+4. Set the connection string in the shell only (never in `.env`, a file or a commit):
+
+```powershell
+$env:MIGRATION_SOURCE_ODBC = "Driver={ODBC Driver 17 for SQL Server};Server=...;Database=...;Trusted_Connection=yes;Encrypt=yes;TrustServerCertificate=yes"
+.\.venv\Scripts\python.exe -m app.cli migrate --kind dry   --organisation REN --operator <admin> --source-label "copy of <date>"
+.\.venv\Scripts\python.exe -m app.cli migrate --kind trial --organisation REN --operator <admin>
+.\.venv\Scripts\python.exe -m app.cli migrate --kind final --organisation REN --operator <admin> --confirm-final
+Remove-Item Env:MIGRATION_SOURCE_ODBC
+```
+
+The operator is an active user of the organisation holding `migration.manage`. A run first checks
+every table of the source against the table inventory (Master PRD A.4) and every column of the
+tables it reads against the column registry; an unmapped table with rows, or a column without a
+disposition, stops it before anything is loaded. A dry run does everything and then undoes it,
+keeping only its run record. One run per organisation at a time. The output, the stored run and the
+logs show ids, outcomes and counts only.
+
+The source is read in one schema: the login's default schema (`SCHEMA_NAME()`, normally `dbo`).
+
+**Rolling F-05 back.** F-05 has three Alembic revisions, applied after F-06's `8e2d5c1f7a43`, in
+this order: `2683f83be5f8` (the migration tables), `5b2e9c41d7a3` (`department.is_payment_head`) and
+`c7e1a9d4b2f6` (one active master-review sign-off). Back up first, then
+`.\.venv\Scripts\alembic.exe downgrade 8e2d5c1f7a43` removes all three (newest first); one
+`downgrade -1` removes only the newest.
+
 ## Screens (local)
 
 Needs Node 22 or later. The screens call the API only at `/api/v1`; in development Vite passes

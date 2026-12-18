@@ -1,0 +1,4 @@
+# F-05: only for the machine that runs a real migration (python -m app.cli migrate). The API, CI and
+# the tests never install or import it. Needs the Microsoft ODBC Driver 17 or 18 for SQL Server.
+# pyodbc: MIT licence (tech spec #36, Build / Reuse / Buy).
+pyodbc==5.5.0

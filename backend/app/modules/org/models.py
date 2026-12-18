@@ -6,7 +6,17 @@ place for every source field.
 
 from datetime import date
 
-from sqlalchemy import BigInteger, CheckConstraint, Date, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    Date,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import (
@@ -96,6 +106,13 @@ class Department(CoreColumns, BranchScoped, LegacyTrace, Base):
     code: Mapped[str] = mapped_column(String(CODE_LEN), nullable=False, comment="Unique in the branch")
     name: Mapped[str] = mapped_column(
         String(NAME_LEN), nullable=False, info={"source": "Tbl_Department.department"}
+    )
+    # REQ-DM-004 (F-05-T2): the department is a payment head of the current application.
+    is_payment_head: Mapped[bool] = mapped_column(
+        Boolean,
+        server_default="false",
+        nullable=False,
+        info={"source": "Tbl_Department.paymentheadstatus"},
     )
 
     __table_args__ = (

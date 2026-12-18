@@ -48,6 +48,13 @@ the same thing. One entry per line, `**Term**: definition.`
 - **OP slip**: the simple slip for a visit (patient, patient number, OP number, date, doctor, department, visit type, charges due), shown on screen and printed through the browser; F-11's PDF engine replaces it.
 - **Possible duplicate**: an existing patient with the same mobile, or a similar name with the same date of birth, listed before a new patient is saved; the user chooses that patient or confirms the new one.
 - **Closed duplicate / kept patient**: a duplicate record closed into the patient it duplicates (the kept patient). The closed record stays readable, keeps its own visits and documents, links to the kept patient and drops out of search and lists; an administrator can reopen it. Nothing is deleted.
+- **Migration run**: one run of the `migrate` command that reads a copy of the current application's database and loads its masters: a *trial* (kept, into a database chosen for it), a *dry* run (does everything, then undoes it and keeps only its run record) or the *final* run (also reads and hashes passwords). Its record holds ids and counts only.
+- **Value map**: the reviewed mapping of an old free-text value (a payment mode, gender, bill type, user type and so on) to a new master value; the clinic can change it before the final run. "Not a value" is refused for bill number series and role templates.
+- **Starting values**: lists the migration seeds for masters the current application does not have; each is shown on the master review for the clinic to confirm.
+- **Master review**: Admin › Migration › Master review: the loaded masters with their counts, values loaded inactive and why, fields the clinic must fill, value maps and starting values.
+- **Sign-off**: the clinic's confirmation of the master review, naming a run and a review version; one is active per organisation and a later run that changes a master clears it.
+- **Legacy record**: a source row kept as it was read, without its secret columns, linked to the source table and key; read-only.
+- **Disposition**: what a source column becomes: mapped, derived, archived or protected as a secret; a column without one stops a migration run.
 - **Scoped query**: a database query limited to the actor's organisation and branches by `core/scoping.py`.
 - **Deactivate**: clear `is_active` instead of deleting a record; the record stays for history and audit.
 - **Audit log**: the record of every create, change, cancel and sign-in, with user, time, branch, record and before and after values.

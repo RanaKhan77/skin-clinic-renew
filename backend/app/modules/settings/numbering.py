@@ -560,3 +560,57 @@ def update_series(
         )
         db.flush()
     return _entry(db, org, defn, series, db.get(Branch, branch_id) if branch_id is not None else None, now)
+
+
+# --- Last numbers loaded by the migration (F-05-T3) -----------------------------------------------
+
+
+def load_last_number(
+    db: Session,
+    *,
+    organisation_id: int,
+    branch_id: int | None,
+    key: str,
+    period: str,
+    last_number: int,
+) -> str:
+    """Load the current application's last number of a series (F-05; A.1 9.13.2; tech spec #36
+    §Architecture). The series is created as ``ensure_series`` does (a bill series too: the
+    migration loads the bill categories first), and its counter for ``period`` (the financial-year
+    label; a series that never restarts has one counter, ``""``, whatever is given) is raised to
+    ``last_number``, never lowered: new numbers continue after it. No route; the ``migrate``
+    command's operator was checked. A raise is audited by a ``number_series_loaded`` event (the
+    counter is written by a statement the session hook does not see). Returns ``raised``,
+    ``unchanged`` or ``kept`` (the counter is already higher)."""
+    if isinstance(last_number, bool) or not isinstance(last_number, int):
+        raise _invalid("The last number must be a whole number.", "last_number")
+    if not 0 <= last_number < MAX_NEXT_NUMBER:
+        raise _invalid(f"The last number must be between 0 and {MAX_NEXT_NUMBER - 1}.", "last_number")
+    series = ensure_series(db, organisation_id=organisation_id, branch_id=branch_id, key=key)
+    db.flush()
+    if series.reset_rule == "financial_year" and not period:
+        raise _invalid("A series that restarts every financial year needs the period.", "period")
+    period = _period(series.reset_rule, period)
+    current = _lock_counter(db, series, period)
+    if last_number == current:
+        return "unchanged"
+    if last_number < current:
+        return "kept"
+    _set_last(db, series, period, last_number)
+    record_event(
+        db,
+        "number_series_loaded",
+        organisation_id=organisation_id,
+        branch_id=series.branch_id,
+        table_name="number_series",
+        record_id=series.id,
+        after={
+            "key": key,
+            "branch_id": series.branch_id,
+            "period": period,
+            "old_last": current,
+            "new_last": last_number,
+        },
+    )
+    db.flush()
+    return "raised"

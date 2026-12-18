@@ -9,9 +9,11 @@ All names, codes and passwords are invented.
 """
 
 import json
+import tempfile
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
@@ -25,8 +27,12 @@ from app.devdata.synthetic import Synthetic, SyntheticWorld
 from app.main import create_app
 from app.modules.access.models import AppUser, Role, UserBranch
 from app.modules.audit.models import AuditLog
+from app.modules.masters.models.lists import PaymentMode
+from app.modules.migration import engine as migration_engine
+from app.modules.migration.models import MasterReviewSignoff, MigrationValueMap
 from app.modules.org.models import Branch, Department, Organisation
 from tests.conftest import PASSWORD, sign_in
+from tests.migration import fake_source
 
 API = "/api/v1/admin"
 AUTH = "/api/v1/auth"
@@ -1000,6 +1006,114 @@ def _import_step(step: str) -> Callable[[Ctx], None]:
     return run
 
 
+# Admin > Migration: the master review (migration/routes.py, F-05-T4). ORGB has a trial run with
+# value maps; the ORGA administrator reaches none of it.
+
+MIGRATION = f"{API}/migration"
+
+
+def _foreign_migration(ctx: Ctx) -> Any:
+    """A trial run of ORGB from an invented source; its enquiry source becomes a marker."""
+    with tempfile.TemporaryDirectory() as folder:
+        path = fake_source.build(Path(folder) / "other.db")
+        run = migration_engine.run_migration(
+            ctx.db,
+            organisation_id=ctx.foreign.organisation.id,
+            operator_id=ctx.foreign.user.id,
+            kind="trial",
+            reader_factory=lambda: fake_source.reader(path),
+        )
+    assert run.status == "succeeded", run.stop_reason
+    ctx.foreign.markers.extend(["Invented Newspaper", "Invented Agent One", "Invented Cream"])
+    return run
+
+
+def _foreign_value_map(ctx: Ctx) -> MigrationValueMap:
+    found = ctx.db.scalar(
+        select(MigrationValueMap).where(
+            MigrationValueMap.organisation_id == ctx.foreign.organisation.id,
+            MigrationValueMap.kind == "payment_mode",
+        )
+    )
+    assert found is not None
+    return found
+
+
+def _list_migration_runs(ctx: Ctx) -> None:
+    _foreign_migration(ctx)
+    assert ctx.ok("GET", f"{MIGRATION}/runs").json() == []
+
+
+def _get_migration_run(ctx: Ctx) -> None:
+    run = _foreign_migration(ctx)
+    ctx.not_found("GET", f"{MIGRATION}/runs/{run.id}")
+
+
+def _migration_review(ctx: Ctx) -> None:
+    _foreign_migration(ctx)
+    review = ctx.ok("GET", f"{MIGRATION}/review").json()
+    assert review["last_run"] is None and review["masters"] == [] and review["inactive"] == []
+    assert review["seeded"] == [] and review["value_maps"] == [] and review["signoff"]["state"] == "none"
+
+
+def _list_value_maps(ctx: Ctx) -> None:
+    _foreign_migration(ctx)
+    foreign_modes = {
+        p.id
+        for p in ctx.db.scalars(
+            select(PaymentMode).where(PaymentMode.organisation_id == ctx.foreign.organisation.id)
+        )
+    }
+    # ORGA has a value map of its own, so the list and its targets are not empty by default.
+    own_modes = {
+        p.id: p.name
+        for p in ctx.db.scalars(
+            select(PaymentMode).where(
+                PaymentMode.organisation_id == ctx.world.organisation.id, PaymentMode.is_active.is_(True)
+            )
+        )
+    }
+    assert own_modes
+    own = MigrationValueMap(
+        organisation_id=ctx.world.organisation.id,
+        kind="payment_mode",
+        source="Tbl_PaymentDetails.mode",
+        old_value="Invented Own Mode",
+        old_value_key="invented own mode",
+        row_count=1,
+        target_table="payment_mode",
+        target_id=next(iter(own_modes)),
+        proposed_by="rule",
+    )
+    ctx.db.add(own)
+    ctx.db.flush()
+    data = ctx.ok("GET", f"{MIGRATION}/value-maps?kind=payment_mode").json()
+    assert [i["id"] for i in data["items"]] == [own.id]
+    targets = {t["id"] for t in data["targets"]}
+    assert targets and targets <= set(own_modes)
+    assert not targets & foreign_modes
+
+
+def _update_value_map(ctx: Ctx) -> None:
+    _foreign_migration(ctx)
+    foreign = _foreign_value_map(ctx)
+    _unchanged(
+        ctx,
+        foreign,
+        lambda: ctx.not_found(
+            "PATCH",
+            f"{MIGRATION}/value-maps/{foreign.id}",
+            {"not_a_value": True, "version": foreign.version},
+        ),
+    )
+
+
+def _sign_off_review(ctx: Ctx) -> None:
+    run = _foreign_migration(ctx)
+    ctx.not_found("POST", f"{MIGRATION}/review/sign-off", {"run_id": run.id})
+    assert ctx.db.scalars(select(MasterReviewSignoff)).all() == []
+
+
 CASES: dict[tuple[str, str], Callable[[Ctx], None]] = {
     ("GET", "/api/v1/admin/branches"): _list_branches,
     ("GET", "/api/v1/admin/branches/options"): _branch_options,
@@ -1061,6 +1175,12 @@ CASES: dict[tuple[str, str], Callable[[Ctx], None]] = {
     ("GET", "/api/v1/admin/masters/{master}/import/template"): _import_template,
     ("POST", "/api/v1/admin/masters/{master}/import/preview"): _import_step("preview"),
     ("POST", "/api/v1/admin/masters/{master}/import/save"): _import_step("save"),
+    ("GET", "/api/v1/admin/migration/runs"): _list_migration_runs,
+    ("GET", "/api/v1/admin/migration/runs/{run_id}"): _get_migration_run,
+    ("GET", "/api/v1/admin/migration/review"): _migration_review,
+    ("GET", "/api/v1/admin/migration/value-maps"): _list_value_maps,
+    ("PATCH", "/api/v1/admin/migration/value-maps/{entry_id}"): _update_value_map,
+    ("POST", "/api/v1/admin/migration/review/sign-off"): _sign_off_review,
 }
 
 

@@ -50,6 +50,12 @@ PERMISSIONS: dict[str, tuple[str, str]] = {
         "masters",
         "View and maintain the pharmacy masters; view the GST rates and places they use",
     ),
+    # F-05: the migration (Master PRD §3.1 lists it under the Organisation admin).
+    "migration.view": ("migration", "View migration runs and the master review"),
+    "migration.manage": (
+        "migration",
+        "Change value maps, sign the master review off, and be the operator of a migration run",
+    ),
     # F-06: Reception › Register and Patients (Master PRD §3.2 "Registration and patient profile":
     # Admin full, Manager view, Reception full, Doctor view, Procedure staff view, Pharmacist view).
     "patients.view": ("patients", "Search and read patients, their visits, documents and OP slips"),
@@ -63,6 +69,7 @@ MODULE_TITLES: dict[str, str] = {
     "audit": "Activity history",
     "files": "Files",
     "masters": "Masters",
+    "migration": "Migration",
     "patients": "Registration and patient profile",
 }
 
@@ -88,6 +95,8 @@ DEFAULT_ROLES: dict[str, tuple[str, ...]] = {
     "masters.view": ("admin", "manager"),
     "masters.manage": ("admin",),
     "masters.pharmacy.manage": ("admin", "pharmacist"),
+    "migration.view": ("admin", "manager"),
+    "migration.manage": ("admin",),
     "patients.view": ("admin", "manager", "reception", "doctor", "procedure_staff", "pharmacist"),
     "patients.manage": ("admin", "reception"),
     "patients.close_duplicate": ("admin",),

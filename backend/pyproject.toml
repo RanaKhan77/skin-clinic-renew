@@ -30,6 +30,12 @@ module = ["openpyxl", "openpyxl.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
+# F-05: the SQL Server reader imports pyodbc lazily (requirements-migration.txt); it ships no stubs
+# and is not installed for the API, CI or the tests.
+module = ["pyodbc"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
 module = ["tests.*"]
 disallow_untyped_defs = false
 disallow_incomplete_defs = false

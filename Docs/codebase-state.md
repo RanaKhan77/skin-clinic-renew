@@ -1,7 +1,7 @@
 # Codebase state
 
 What is built and wired today, as opposed to what is planned. `verify` updates it when a Feature
-changes it. Last updated at Feature #44 (F-06) Verify, on the F-06 branch.
+changes it. Last updated at Feature #36 (F-05) Verify, on the F-05 branch.
 
 ## Built and live
 
@@ -234,7 +234,7 @@ Nothing is in production yet. Everything below runs in development only (API 803
   data beyond the two locked values per organisation.
 - **New dependencies (backend):** `openpyxl==3.1.5`, `defusedxml==0.7.1`.
 
-## Built, on the F-06 branch (not yet merged into `develop`; Feature #44)
+## Built in F-06 (merged into `develop` as `e98f4a8`; Feature #44)
 
 - **Patients module (F-06-T01 to T04):** `modules/patients` (`models.py`, `rules.py`, `schemas.py`,
   `service.py`, `routes.py`). Tables `patient` (organisation and branch scoped; patient number unique
@@ -300,10 +300,96 @@ Nothing is in production yet. Everything below runs in development only (API 803
 - **Development data:** `Synthetic.patients` (run by `seed-synthetic` after the masters) adds invented
   patients with past visits.
 - **Migrations:** `3c9e4b7a1d52` (patient, visit, patient ledger, patient document; follows F-04's
-  `fd9f6ab5856b`) and `8e2d5c1f7a43` (the close columns set together or empty together). Alembic
-  head: **`8e2d5c1f7a43`**. No data.
+  `fd9f6ab5856b`) and `8e2d5c1f7a43` (the close columns set together or empty together). No data. (F-05's
+  migrations follow `8e2d5c1f7a43`; see F-05.)
 - **Checks at F-06:** full backend suite 985 passed at Feature head `aa8ac4f` (before the Verify
   repairs R1 to R10, each with its own tests); 237 screen tests; desktop reception browser test passed.
+
+## Built, on the F-05 branch (not yet merged into `develop`; Feature #36)
+
+Real clinic data reaches the database only through this module. It is built and tested with invented
+data only; no real source has been read yet (see Known gaps).
+
+- **Migration module (F-05-T01 to T06):** `modules/migration`. A run reads a restored copy of the
+  current application's SQL Server database and loads the masters and settings of Master PRD
+  Appendix A.1 into their F-02, F-03 and F-04 homes through those modules' own rules.
+  - **Source reader (`source.py`):** `SourceReader` offers only what a run needs (table list with row
+    counts, a table's columns and rows, distinct values) and sends only a `SELECT` it built itself
+    (`_BuiltSelect`); identifiers come from the source's catalogue and are bracket-quoted, no value is
+    ever placed in the SQL text, and anything else is refused (`ReaderRefused`). `OdbcReader` (pyodbc,
+    imported only there) reads one schema, every table named schema-qualified. `check_read_only`
+    accepts a `READ_ONLY` database, or a login whose every permission and role, in the source database
+    and at server scope, is on an allow-list of read permissions; it fails closed (Technical Lead
+    record on #38, option O1). A grant `WITH GRANT OPTION` is reported and refused. The permission
+    statement sets `COLLATE DATABASE_DEFAULT` on its text columns. `SqliteReader` serves the tests'
+    invented source only.
+  - **Inventory and column registry (`inventory.py`, `columns.py`):** every table of the source is
+    checked against Appendix A.4 and every column of a table with data against its disposition
+    (mapped, derived, archived, protected secret); an unmapped table with rows, or a column without a
+    disposition, stops the run before anything is loaded. The history columns that value maps read are
+    registered, and one that is not listed is refused.
+  - **Run engine (`engine.py`, `command.py`):** `python -m app.cli migrate --kind dry|trial|final
+    --organisation <code> --operator <user> [--source-label] [--confirm-final]`; the connection string
+    is read from `MIGRATION_SOURCE_ODBC` (never logged); the operator must hold `migration.manage`.
+    One run per organisation at a time (a PostgreSQL advisory lock); a new run marks an earlier run
+    left `running` as `failed` with a reason. A dry run does everything and rolls it back, keeping its
+    run record. A stopped or failed run keeps no counts of rolled-back work. Archive keys of a row
+    without a usable key, or of a key that repeats, come from a digest of the row's content
+    (`#<digest>`, `<key>#<digest>`), so they do not depend on the order the source returns rows.
+  - **Loaders (`loaders/`):** organisation and branch, access (departments, users, role templates),
+    doctors, billing and tax, lists, pharmacy, treatments, numbers and archive-only tables. Each row
+    is found by its legacy key and updated on a repeat run, never added twice; inactive source values
+    load inactive, a value that breaks a rule (for example a GST rate outside `masters.valid_gst_rates`)
+    loads inactive and is listed; a missing linked master becomes an inactive legacy master;
+    value-map masters are built through F-04's `validate_row`; a same-day treatment rate is corrected
+    in place only when a run created it, never one the clinic added; a treatment keeps its consent,
+    photo and session values when its category changes; a category from a reviewed map counts as
+    filled. A repeat final run never overwrites a password set in the new system and never
+    re-activates a user an administrator deactivated; a reviewed role-template mapping is applied once.
+  - **Value maps (`value_maps.py`):** payment mode, gender, bill category, appointment type, purchase
+    type, referral source, bill series, role template and treatment category, each old value mapped
+    to a new master value in `migration_value_map` and reviewed by the clinic. "Not a value" is
+    refused for `bill_series` and `role_template` (an entry left so keeps the review open); the
+    role-template choices are every active role, and a role whose template holds no active grant is
+    listed.
+  - **Starting values (`starting_values.py`):** lists seeded only for masters the current application
+    does not have (§9.13.13), with a proposed treatment category from the treatment name; each seeded
+    list is shown on the review.
+  - **Last numbers:** the current application's last numbers are loaded into F-03's number series
+    through `numbering.load_last_number`, which never lowers a counter.
+  - **Secrets:** passwords are hashed one-way (Argon2id) only on the final run, as they are read, and
+    the user must change it at first sign-in while `security.require_change_after_migration` is on; a
+    trial brings users in with no usable password; secret columns are never selected or archived on a
+    trial and reach no `legacy_record`, report or log.
+- **Tables (migration `2683f83be5f8`):** `migration_run` (kind trial, dry or final; status; operator;
+  counts and issues as ids and codes only), `migration_map` (legacy table and key to the new record),
+  `migration_value_map`, `legacy_record` (source row without its secret columns, read-only) and
+  `master_review_signoff`. `5b2e9c41d7a3` adds `department.is_payment_head`. `c7e1a9d4b2f6` adds a
+  unique partial index so an organisation has one active sign-off.
+- **Master review and sign-off API (`review.py`, `routes.py`, under `/api/v1/admin/migration`):**
+  `GET /runs`, `GET /runs/{id}`, `GET /review`, `GET /value-maps?kind=` (`migration.view`),
+  `PATCH /value-maps/{id}` and `POST /review/sign-off` (`migration.manage`; the sign-off takes an
+  `Idempotency-Key`). The review carries counts, values loaded inactive and why, the fields the clinic
+  must fill, the value maps, the seeded lists, list totals and a truncated flag for a capped list. The
+  sign-off names a run and a review version (a digest of everything the review shows) and is refused
+  with `stale_record` if the review changed; it takes the organisation's run lock for its transaction
+  only, so no lock stays held on a pooled connection; one active sign-off per organisation; a later run
+  that changes a master clears it.
+- **Screen (F-05-T07):** `features/migration/` at Admin › Migration › Master review
+  (`MasterReviewPage.tsx`, `ValueMapTable.tsx`): counts, inactive values and why, fields to fill, value
+  maps with a change dialog, seeded lists, the sign-off dialog; loading, empty and error states. Desktop
+  browser test `e2e/migration.spec.ts` with sign-off screenshots; tablet in the later pass.
+- **Permissions:** `migration.view` (Organisation admin, Manager / Owner), `migration.manage`
+  (Organisation admin).
+- **Settings:** `masters.valid_gst_rates` (organisation, area Billing; the GST percentages a rate may
+  have) and `security.require_change_after_migration` (organisation, default on).
+- **Dependency:** `backend/requirements-migration.txt` holds `pyodbc==5.5.0`, installed only on the
+  machine that runs a real migration; the API, CI and tests never import it.
+- **Migrations:** `2683f83be5f8` (follows F-06's `8e2d5c1f7a43`), `5b2e9c41d7a3`, `c7e1a9d4b2f6`.
+  Alembic head: **`c7e1a9d4b2f6`**. No data. The README (Migration run) gives the runbook and the
+  rollback order.
+- **Checks at F-05:** full backend suite 1001 passed at Feature head `46a9464`, before the Verify
+  repairs R1 to R19 (each with its own tests).
 
 ## Built, not wired
 
@@ -334,6 +420,14 @@ Nothing is in production yet. Everything below runs in development only (API 803
 - The development database login is the `postgres` superuser; a limited application login comes with F-23.
 
 ## Known gaps
+
+- The first real SQL Server trial of the migration is still to come. The permission statement, the
+  collation and the schema are unproven on a real server, so prove them first in a scratch-database
+  login matrix. Real data is not loaded.
+- The `schema=` option of `OdbcReader` is not wired to the `migrate` command: it reads the login's
+  default schema.
+- A `READ_ONLY` source copy skips the permission check (residual R1, not adopted); the operating
+  instruction in the README covers a login with extra rights.
 
 - Backups stay on the same machine; off-server copies and the server schedule come with F-23.
 - HTTPS and the production environment come with F-23.

@@ -332,6 +332,66 @@ def reset_setting(db: Session, actor: Actor, key: str, *, version: int | None, t
     db.flush()
 
 
+# --- Loading a value from the migration (F-05) ----------------------------------------------------
+
+
+def load_setting_value(db: Session, *, organisation_id: int, key: str, value: Any, target: Target) -> str:
+    """Store a value loaded by the migration (F-05-T2; tech spec #36 §Architecture). The same key,
+    scope and value checks as ``set_setting``; allowed for Later-stage entries (the value is kept
+    until its feature reads it); refused for a secret (inv#7) and for a setting of the server
+    installation. No permission or version check: there is no route, only the ``migrate`` command,
+    whose operator was checked. Audited by the session hook. Returns ``added``, ``updated`` or
+    ``unchanged``."""
+    defn = CATALOGUE.get(key)
+    if defn is None:
+        raise NotFound("This setting does not exist.", code="setting_unknown")
+    if defn.secret:
+        raise Conflict("A secret setting is never loaded by the migration.", code="setting_secret")
+    if defn.installation_only:
+        raise Conflict(
+            "This setting is set by the server installation and cannot be loaded.",
+            code="setting_installation_only",
+        )
+    _check_target_shape(defn, target)
+    found_orgs = [
+        found.organisation_id if found is not None else None
+        for found in (
+            db.get(Branch, target.branch_id) if target.branch_id is not None else None,
+            db.get(Role, target.role_id) if target.role_id is not None else None,
+            db.get(AppUser, target.user_id) if target.user_id is not None else None,
+        )
+    ]
+    for target_id, found_org in zip(
+        (target.branch_id, target.role_id, target.user_id), found_orgs, strict=True
+    ):
+        if target_id is not None and found_org != organisation_id:
+            raise NotFound("Record not found.")
+    try:
+        stored = validate_value(defn, value)
+    except InvalidValue as exc:
+        raise _invalid(str(exc), "value") from None
+    row = _row_for(db, organisation_id, key, target)
+    if row is None:
+        db.add(
+            SettingValue(
+                organisation_id=organisation_id,
+                key=key,
+                scope=defn.scope,
+                branch_id=target.branch_id,
+                role_id=target.role_id,
+                user_id=target.user_id,
+                value=stored,
+            )
+        )
+        db.flush()
+        return "added"
+    if row.is_active and row.value == stored:
+        return "unchanged"
+    row.value, row.is_active = stored, True
+    db.flush()
+    return "updated"
+
+
 # --- Listing for the screen -----------------------------------------------------------------------
 
 
