@@ -69,6 +69,12 @@ SPEC_DEFAULTS = {
     "journeys.notes.create": {"admin", "doctor", "procedure_staff"},
     "journeys.sessions.view": {"admin", "manager", "doctor", "procedure_staff"},
     "journeys.sessions.complete": {"admin", "doctor", "procedure_staff"},
+    # F-07 (PRD #70 req. 11; tech spec #70 Open architecture decisions 1 and 3, Product Owner
+    # 2026-12-19): the administrator holds every code; reception does not update by default.
+    "assessments.view": {"admin", "manager", "reception", "doctor", "procedure_staff"},
+    "assessments.fill": {"admin", "reception", "doctor"},
+    "assessments.update": {"admin", "doctor"},
+    "checklists.manage": {"admin"},
 }
 SEEDED = {
     "admin": "Organisation admin",

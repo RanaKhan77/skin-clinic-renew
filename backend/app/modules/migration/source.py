@@ -2,7 +2,8 @@
 
 ``SourceReader`` is the one way the migration reads a source. It offers only what a run needs:
 the table list with row counts, a table's columns, a table's rows for named columns, and the
-distinct values of one column (or of a few columns) with their counts. Every statement it sends
+distinct values of one column (or of a few columns) with their counts, also limited to the rows of
+given keys (``distinct_for_keys``, the keys sent as parameters). Every statement it sends
 is a ``SELECT`` it built itself (``_BuiltSelect``); identifiers come from the source's own catalogue
 and are bracket-quoted, and no value is ever placed in the SQL text. Anything else is refused
 (``ReaderRefused``).
@@ -22,6 +23,7 @@ from collections.abc import Callable, Iterator, Sequence
 from typing import Any
 
 SELECT_ONLY = "The source reader sends only SELECT statements it built itself."
+KEYS_PER_READ = 500  # keys per statement of ``distinct_for_keys`` (SQL Server allows 2,100 parameters)
 
 
 class ReaderRefused(Exception):
@@ -176,6 +178,29 @@ class SourceReader:
         listed = ", ".join(quote(c) for c in names)
         sql = f"SELECT {listed}, COUNT(*) FROM {self._from(name)} GROUP BY {listed}"  # noqa: S608
         return [(dict(zip(names, r[:-1], strict=True)), int(r[-1])) for r in self._execute(self._build(sql))]
+
+    def distinct_for_keys(
+        self, table: str, key_column: str, column: str, keys: Sequence[Any]
+    ) -> list[tuple[Any, Any, int]]:
+        """(key, value, rows) for the distinct values of ``column`` on the rows whose ``key_column`` is
+        one of ``keys`` only, so the values of other keys are never read (F-07-T3: the answers of the
+        choice questions, never a free-text answer). The keys travel as parameters, never in the
+        text."""
+        if not keys:
+            return []
+        name = self._table(table)
+        key_col, col = self._column_names(name, [key_column, column])
+        self.selects.append((name, (f"DISTINCT {key_col}", f"DISTINCT {col}")))
+        found: list[tuple[Any, Any, int]] = []
+        for start in range(0, len(keys), KEYS_PER_READ):
+            chunk = tuple(keys[start : start + KEYS_PER_READ])
+            marks = ", ".join("?" for _ in chunk)
+            sql = (
+                f"SELECT {quote(key_col)}, {quote(col)}, COUNT(*) FROM {self._from(name)} "  # noqa: S608
+                f"WHERE {quote(key_col)} IN ({marks}) GROUP BY {quote(key_col)}, {quote(col)}"
+            )
+            found += [(r[0], r[1], int(r[2])) for r in self._execute(self._build(sql, chunk))]
+        return found
 
 
 # --- Is the source writable by this login? (PRD #36 req. 1; review F1; TL record O1) -------------

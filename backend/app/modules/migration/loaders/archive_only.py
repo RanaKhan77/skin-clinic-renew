@@ -5,10 +5,11 @@
   become the F-03 settings ``messages.*`` (stage Later, F-24: the value is stored now and read when
   F-24 is built) through ``load_setting_value``. A setting of a branch other than the main branch
   is listed (the settings are kept for the organisation). The appointment templates wait for F-24.
-- ``Tbl_Questionnaire`` (F-07), ``tbl_ExpenseHead`` (F-11) and ``Tbl_ApiSettings`` (F-24) are kept
-  in ``legacy_record`` only, without secret columns (``archive_tables`` never selects
-  ``Tbl_ApiSettings.apikey``; no F-05 run reads it), and counted ``waiting_<feature>`` for the
-  review. F-22's cutover reload loads them once their homes exist.
+- ``tbl_ExpenseHead`` (F-11) and ``Tbl_ApiSettings`` (F-24) are kept in ``legacy_record`` only,
+  without secret columns (``archive_tables`` never selects ``Tbl_ApiSettings.apikey``; no F-05
+  run reads it), and counted ``waiting_<feature>`` for the review. F-22's cutover reload loads them
+  once their homes exist. ``Tbl_Questionnaire`` has its home since F-07
+  (``loaders/questionnaire.py``); its rows are still archived whole.
 """
 
 from app.core.errors import AppError
@@ -28,7 +29,6 @@ MESSAGE_SETTINGS: dict[str, str] = {
 }
 # Tables kept in legacy_record until the feature that builds their home.
 WAITING: tuple[tuple[str, str], ...] = (
-    ("Tbl_Questionnaire", "F-07"),
     ("tbl_ExpenseHead", "F-11"),
     ("Tbl_ApiSettings", "F-24"),
 )

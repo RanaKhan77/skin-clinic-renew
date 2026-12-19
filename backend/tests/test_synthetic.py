@@ -44,6 +44,62 @@ def test_the_synthetic_world_gets_invented_masters(db, world):
     assert treatment.name.startswith("Invented")
     rate = db.scalars(select(ProcedureRate).where(ProcedureRate.procedure_master_id == treatment.id)).one()
     assert rate.is_active and rate.amount > 0
+    # F-07-T1: invented concerns and areas of concern (no seeded list; the clinic enters its own).
+    from app.modules.masters.models.clinical import AreaOfConcern, Concern
+
+    for model, key in ((Concern, "concerns"), (AreaOfConcern, "areas-of-concern")):
+        assert made.get(key), key
+        rows = db.scalars(select(model).where(model.organisation_id == org)).all()
+        assert len(rows) >= 2 and all(r.name.startswith("Invented") for r in rows), key
+
+
+def test_the_synthetic_world_gets_an_invented_reception_intake_template(db, world):
+    """F-07-T1 (task #71): an invented reception-intake template with options, ready to fill (inv#8)."""
+    from sqlalchemy import select
+
+    from app.devdata.synthetic import Synthetic
+    from app.modules.checklists import rules, service
+    from app.modules.checklists.models import ChecklistOption, ChecklistQuestion
+
+    gen = Synthetic(db, seed=1)
+    gen.masters(world)
+    made = gen.checklists(world)
+    version = service.current_version(db, world.organisation.id, rules.RECEPTION_INTAKE)
+    assert version is not None and version.number == 1 and made["template"]["id"] == version.template_id
+    questions = db.scalars(
+        select(ChecklistQuestion).where(ChecklistQuestion.template_version_id == version.id)
+    ).all()
+    assert {q.kind for q in questions} == set(rules.KINDS)
+    assert all(q.text.startswith("Invented") for q in questions)
+    for q in questions:
+        options = db.scalars(select(ChecklistOption).where(ChecklistOption.question_id == q.id)).all()
+        assert bool(options) == (q.kind in rules.CHOICE_KINDS), q.kind
+        assert all(o.label.startswith("Invented") for o in options)
+
+
+def test_the_synthetic_world_gets_invented_assessments(db, world):
+    """F-07-T2 (task #72): invented assessments on today's visits, one with a doctor's second version,
+    written through the service (inv#8)."""
+    from sqlalchemy import select
+
+    from app.devdata.synthetic import Synthetic
+    from app.modules.assessments.models import Assessment, AssessmentVersion
+
+    gen = Synthetic(db, seed=1)
+    gen.masters(world)
+    gen.checklists(world)
+    gen.patients(world, count=3)
+    made = gen.assessments(world)
+    assert len(made["assessments"]) == 2 and len(made["visits"]) == 2
+    assert [a["number"] for a in made["assessments"]] == [2, 1]
+    rows = db.scalars(select(Assessment).where(Assessment.organisation_id == world.organisation.id)).all()
+    assert {r.visit_id for r in rows} == {v.id for v in made["visits"]}
+    observations = db.scalars(
+        select(AssessmentVersion.observations).where(
+            AssessmentVersion.assessment_id.in_([r.id for r in rows])
+        )
+    ).all()
+    assert len(observations) == 3 and all(o.startswith("Invented") for o in observations)
 
 
 def test_the_synthetic_world_gets_invented_patients_and_visits(db, world):

@@ -1,7 +1,7 @@
 # Codebase state
 
 What is built and wired today, as opposed to what is planned. `verify` updates it when a Feature
-changes it. Last updated at Feature #62 (F-10) Verify, on the Feature branch `feature/F-10-treatment-journeys`.
+changes it. Last updated at Feature #70 (F-07) Verify, on the Feature branch `feature/F-07-initial-assessment`.
 
 ## Built and live
 
@@ -282,7 +282,7 @@ Nothing is in production yet. Everything below runs in development only (API 803
 - **Settings (area Registration):** `registration.close_duplicates` (organisation, default on; off
   hides and refuses closing, reopening still allowed) and `patients.page_size` (default 20, 5 to 100).
   `registration.mobile_duplicate_check` stays Later stage and is not read: the same-mobile check is
-  always on. `registration.intake_checklist_version` stays Later stage (F-07).
+  always on. `registration.intake_checklist_version` was a Later-stage entry; F-07 removed it (the reception intake is the checklist template, not a setting).
 - **Reception screens (F-06-T05):** `features/reception/`, menu entries Register / search
   (`/reception/register`) and Patients (`/reception/patients`), both behind `patients.view`:
   search first, the duplicate list, the registration form with the visit-opening step and the charges
@@ -488,6 +488,71 @@ Doctors start and manage treatment journeys, sessions are recorded and completed
   and the permission and role tests; Vitest `features/journeys/journeys.test.tsx` and the Playwright journeys spec.
   The task runs recorded in `Docs/features/62/ledger.md`; the full-suite result is recorded in the Verify report.
 
+## Built in F-07 (on the Feature branch `feature/F-07-initial-assessment`, not yet merged into `develop`; Feature #70)
+
+Reception fills an initial assessment for a patient's visit of today; the clinic builds the checklist itself. Built and tested with invented data only.
+
+- **Checklists module (F-07-T01):** `modules/checklists` (`models.py`, `rules.py`, `service.py`, `routes.py`, `schemas.py`).
+  - **Models:** `checklist_template` (organisation owned; name, use; one active per organisation and use),
+    `checklist_template_version` (numbered, the highest is current), `checklist_question` and `checklist_option`
+    (stable `question_key` and `option_key` across versions); shared columns, `version`, legacy trace, audited.
+  - **Rules (`rules.py`, no database):** the uses (only `reception_intake` enabled), the four question kinds,
+    `plan_save` (edit in place or make the next version; removal only by deactivation), `ready` (every active
+    choice question has an active option), `copy_for_next`, the technical caps.
+  - **Service:** list, detail, a past version, create, rename, and `save_current`, the one whole-version save: the
+    template row then the version row locked `FOR UPDATE`; a used version is never written, the save makes the next
+    version (no Publish step); a version that is not ready is accepted and listed, and cannot be filled.
+  - **Routes (`/api/v1`):** `GET /checklists`, `/checklists/{id}`, `/checklists/{id}/versions/{number}` (read with
+    `checklists.manage` or `admin.settings.view`); `POST /checklists`, `PATCH /checklists/{id}` and `PUT
+    /checklists/{id}/versions/current` (`checklists.manage`).
+- **Masters:** Concerns (`concern`) and Areas of concern (`area_of_concern`), two simple lists of the F-04 catalogue
+  (group Clinical, `masters.view` and `masters.manage`); no starting values are seeded.
+- **Assessments module (F-07-T02):** `modules/assessments` (`models.py`, `rules.py`, `service.py`, `reads.py`,
+  `routes.py`, `schemas.py`).
+  - **Models:** `assessment` (branch owned, patient and visit, fixed template version, origin new, update,
+    carry_forward or migration; one active per visit), `assessment_version` (append-only full snapshots with kind,
+    who and when), `assessment_selection`, `assessment_answer` and `assessment_answer_option`; audited, free text
+    masked in the audit row.
+  - **Rules (`rules.py`, no database):** `validate_answers`, `carry_answers` (dropped and new questions), `changed`
+    (what a version changed, computed on read) and `suggest_update` (an Active journey started after the last
+    assessment).
+  - **Service:** fill (new, or Update pre-filled), carry forward (No change; refused when a carried value has since
+    been deactivated) and add a version (update). The visit must be the patient's, at the user's active clinic branch
+    and today in the branch's time zone; a closed or inactive patient is refused. Lock order: patient row
+    (`patients.lock_patients`, new in `patients/service.py`), assessment row, template version row `FOR SHARE`.
+    Every write honours the request id and `version`.
+  - **Routes (`/api/v1`):** `GET /assessments/options`, `/patients/{id}/assessments`, `/assessments/{id}`,
+    `/assessments/{id}/versions/{number}` (`assessments.view`), `/assessments/{id}/prefill` (`assessments.fill`);
+    `POST /assessments`, `POST /assessments/carry-forward` (`assessments.fill`) and `POST
+    /assessments/{id}/versions` (`assessments.update`).
+- **Permissions (four):** `assessments.view` (admin, manager, reception, doctor, procedure staff), `assessments.fill`
+  (admin, reception, doctor), `assessments.update` (admin, doctor) in the module Initial assessment, and
+  `checklists.manage` (admin) in the module Checklist templates.
+- **Settings:** `registration.intake_checklist_version` removed from the catalogue.
+- **Migration loader (F-07-T03):** `migration/loaders/questionnaire.py` makes version 1 of the reception intake
+  template from `Tbl_Questionnaire`, with the options of the choice questions from the distinct past answers of
+  `Tbl_QuestionnaireAnswers` read through `SourceReader.distinct_for_keys` (question key and value only; no patient,
+  visit or user column, no free-text answer). A choice question without options is listed and the master review
+  (entry `reception-intake-checklist`, in `review.py`) blocks the sign-off. `columns.py` maps `Tbl_Questionnaire`
+  and the two columns read of `Tbl_QuestionnaireAnswers`; `Tbl_Questionnaire` is removed from `archive_only.WAITING`.
+  The past answers themselves are F-22's.
+- **Screens (F-07-T04):** `features/checklists` (Settings › Checklists `/admin/settings/checklists` and the template
+  page: builder with reorder and deactivate, preview, read-only past versions; permission `checklists.manage` or
+  `admin.settings.view`) and `features/assessments` (the Assessment section of the Reception patient details panel,
+  the fill and update screen `/reception/patients/:patientId/assessment`, the view and history screen
+  `/reception/assessments/:assessmentId`; permission `assessments.view`). The doctor sees and updates the assessment
+  in this panel until F-09. Desktop width only; the tablet pass is later.
+- **Development data:** `seed-synthetic` adds invented concerns, areas, a template and assessments.
+- **Migration:** `17952f8a08c1` (follows F-10's `a3f7c9e1d5b8`). Alembic head: **`17952f8a08c1`**. No data. The 11
+  tables are `concern`, `area_of_concern`, `checklist_template`, `checklist_template_version`, `checklist_question`,
+  `checklist_option`, `assessment`, `assessment_version`, `assessment_selection`, `assessment_answer` and
+  `assessment_answer_option`.
+- **Tests:** `tests/test_checklists.py`, `test_checklist_rules.py`, `test_assessments.py`, `test_assessment_rules.py`,
+  `test_assessment_reads.py`, `test_isolation_assessments.py`, `test_migration_questionnaire.py`, plus changes to the
+  permission, role, masters, settings and migration-inventory tests; Vitest `features/assessments/assessments.test.tsx`
+  and `features/checklists/checklists.test.tsx`, and the Playwright `e2e/assessments.spec.ts`. The task runs are
+  recorded in `Docs/features/70/ledger.md`; the full-suite result is recorded in the Verify report.
+
 ## Built, not wired
 
 - Number series: `patient` and `visit` (the OP number) are used by F-06; bills and receipts (F-11) and
@@ -502,8 +567,8 @@ Doctors start and manage treatment journeys, sessions are recorded and completed
   are used by F-08 for slots; Used in counts grow as later tables reference the masters.
 - `consent_form_id` on treatment categories and treatments is a plain id, `STUB(F-13)`, until the
   consent form exists.
-- Masters moved to the features that use them: checklists and concerns (F-07), slots, holidays
-  and leave (F-08), expense heads (F-11), notification templates (F-24).
+- Masters moved to the features that use them: slots, holidays and leave (F-08), expense heads (F-11),
+  notification templates (F-24). (Checklists, concerns and areas of concern are built, in F-07.)
 - `notify` has no caller yet; the §10.2.4 types for bills, stock, items and purchase returns name
   the table and action their features will write (`audit/activity.py`) and show no rows until then.
 - The branch screen has no State field yet (Product Owner waiver at F-02); the states list (F-04)
@@ -521,7 +586,8 @@ Doctors start and manage treatment journeys, sessions are recorded and completed
 - The server cron for `mark-missed` (EXT-55-1) comes with F-23. The Windows Task Scheduler entry on the
   development machine (EXT-55-2) is approved and is created after release; until then Missed still shows
   on read and the job can be run by hand.
-- Completed is set by F-09; the full Doctor queue is F-09; the week view is not built. A journey can be started
+- The consultation screen's assessment panel and the consultation use of the checklist builder are F-09 (the doctor
+  uses the Reception patient panel until then); the past answers are loaded by F-22. Completed is set by F-09; the full Doctor queue is F-09; the week view is not built. A journey can be started
   from the consultation only once F-09 calls the same service function (origin `consultation`); co-treating and
   visiting doctors are F-19; completion of a session from an executed procedure is F-13.
 

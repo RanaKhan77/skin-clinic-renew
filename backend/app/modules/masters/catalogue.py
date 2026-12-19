@@ -39,7 +39,9 @@ from app.modules.masters.models.billing import (
 )
 from app.modules.masters.models.clinical import (
     CLINICAL_FIELD_TYPES,
+    AreaOfConcern,
     ClinicalField,
+    Concern,
     DiagnosisKeyword,
     DocumentType,
     Investigation,
@@ -253,6 +255,10 @@ _ENTRIES: tuple[MasterDef, ...] = (
     _simple(
         "investigation-categories", "Investigation categories", CLINICAL_GROUP, InvestigationCategory, _ALL
     ),
+    # F-07-T1: the concerns (primary reason, secondary concerns) and areas of an initial assessment
+    # (PRD #70 req. 3; VR-012, VR-013). No locked values and no seeded list (decision 7).
+    _simple("concerns", "Concerns", CLINICAL_GROUP, Concern, _ALL),
+    _simple("areas-of-concern", "Areas of concern", CLINICAL_GROUP, AreaOfConcern, _ALL),
     MasterDef(
         key="investigations", title="Investigations", group=CLINICAL_GROUP, model=Investigation,
         kind="rich",

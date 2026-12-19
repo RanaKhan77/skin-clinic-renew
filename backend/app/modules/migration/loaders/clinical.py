@@ -1,7 +1,7 @@
 """Clinical masters (A.1 9.13.9; F-05-T04; PRD #36 req. 5; tech spec #36 §Architecture, masters
 table): vitals (clinical fields), diagnosis keywords, document types, investigation categories and
-investigations. ``Tbl_Questionnaire`` is kept in ``legacy_record`` only: its home is built by F-07
-(tech spec #36 Open architecture decision 2; ``archive_only``).
+investigations. ``Tbl_Questionnaire`` becomes the reception intake checklist in the next section
+(F-07-T3, ``loaders/questionnaire.py``).
 
 An investigation's category is linked by its code; a code with no category becomes an inactive
 legacy category (REQ-MIG-106). The creation time (``doneon``) is local time, stored in UTC; the

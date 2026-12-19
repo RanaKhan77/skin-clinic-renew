@@ -115,8 +115,8 @@ _ENTRIES: list[SettingDef] = [
          "(Later stage).",
          "choice", "warn",
          choices=("warn", "off"), **_later("F-06")),
-    _org("registration.intake_checklist_version", "registration", "Reception intake checklist version",
-         "Checklist version used at reception.", "int", 1, minimum=1, maximum=1000, **_later("F-07")),
+    # F-07 (#70, decision 6): ``registration.intake_checklist_version`` is retired. The reception intake
+    # checklist is the template on Settings › Checklists; its highest version number is the current one.
     _org("registration.close_duplicates", "registration", "Close duplicate patients",
          "Close a duplicate patient record into the kept one (the current application has no such "
          "action). Records closed earlier can still be reopened when this is off.", "bool", True),

@@ -11,15 +11,30 @@ from app.modules.access.models import (
     UserRole,
 )
 from app.modules.appointments.models import Appointment, AppointmentStatusEvent, DoctorLeave, Holiday
+from app.modules.assessments.models import (
+    Assessment,
+    AssessmentAnswer,
+    AssessmentAnswerOption,
+    AssessmentSelection,
+    AssessmentVersion,
+)
 from app.modules.audit.models import AuditLog
 from app.modules.auth.models import AuthSession, IdempotencyRequest
+from app.modules.checklists.models import (
+    ChecklistOption,
+    ChecklistQuestion,
+    ChecklistTemplate,
+    ChecklistTemplateVersion,
+)
 from app.modules.files.models import StoredFile
 from app.modules.journeys.models import JourneyEvent, JourneyNote, JourneySession, TreatmentJourney
 from app.modules.masters.models import (
     AppointmentType,
+    AreaOfConcern,
     BillCategory,
     City,
     ClinicalField,
+    Concern,
     CorporateDiscount,
     Country,
     DiagnosisKeyword,
@@ -64,6 +79,17 @@ from app.modules.settings.models import NumberSeries, NumberSeriesCounter, Setti
 
 __all__ = [
     "AppUser",
+    "AreaOfConcern",
+    "Assessment",
+    "AssessmentAnswer",
+    "AssessmentAnswerOption",
+    "AssessmentSelection",
+    "AssessmentVersion",
+    "ChecklistOption",
+    "ChecklistQuestion",
+    "ChecklistTemplate",
+    "ChecklistTemplateVersion",
+    "Concern",
     "Appointment",
     "AppointmentStatusEvent",
     "AppointmentType",

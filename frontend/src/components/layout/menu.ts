@@ -45,6 +45,8 @@ export const MENU: MenuGroup[] = [
       { to: '/admin/locations', label: 'Branches & locations', icon: 'pin', permission: 'admin.branches.view' },
       { to: '/admin/activity', label: 'Activity history', icon: 'shield', permission: 'audit.view' },
       { to: '/admin/settings', label: 'Settings', icon: 'gear', permission: 'admin.settings.view' },
+      // F-07: Settings › Checklists, the intake checklist builder (no prototype screen; built from the Masters and Settings patterns).
+      { to: '/admin/settings/checklists', label: 'Checklists', icon: 'list', permission: ['checklists.manage', 'admin.settings.view'] },
       // F-05: the master review of the migration (no prototype screen; built from the Masters and Settings patterns).
       { to: '/admin/migration/review', label: 'Migration', icon: 'upload', permission: 'migration.view' },
     ],

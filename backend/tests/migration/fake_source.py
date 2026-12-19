@@ -430,7 +430,111 @@ HISTORY_ROWS: dict[str, list[dict[str, Any]]] = {
             start=1,
         )
     ],  # fmt: skip
+    # 9.14.12 (F-22 loads the answers; F-07-T3 reads only the question key and the answer value of the
+    # choice questions, as the options of version 1). The patient and user columns hold sentinels
+    # that must never be selected.
+    "Tbl_QuestionnaireAnswers": [
+        {
+            "id": 1,
+            "patientid": "SENTINEL-PATIENT-4410",
+            "qid": 1,
+            "answer": "Invented Yes",
+            "addedby": ADDED_BY,
+        },
+        {
+            "id": 2,
+            "patientid": "SENTINEL-PATIENT-4410",
+            "qid": 1,
+            "answer": "Invented No",
+            "addedby": ADDED_BY,
+        },
+    ],  # fmt: skip
 }
+
+
+# --- The invented questionnaire (F-07-T3; tech spec #70 §Testing T3) ---------------------------------
+# 25 invented questions: 17 ``Selective`` (single choice; one with an empty text) and 8 free text
+# (7 ``descriptive`` and one with a type the loader does not know). The keys are not contiguous and
+# not in order, so the order of the keys (numeric) decides the order of the questions. Type values
+# carry odd spacing and case, which the loader normalises.
+FREE_TEXT_SENTINEL = "SENTINEL-FREE-TEXT-9931"
+PATIENT_SENTINEL = "SENTINEL-PATIENT-4410"
+Q_MERGED, Q_LONG, Q_CAPPED, Q_NO_ANSWERS, Q_EMPTY_TEXT = 3, 5, 8, 12, 20
+Q_DESCRIPTIVE, Q_UNKNOWN = 40, 41
+LONG_VALUE = "Invented " + "x" * 200  # over the 200-character option cap
+_SELECTIVE = (
+    1,
+    2,
+    Q_MERGED,
+    4,
+    Q_LONG,
+    6,
+    7,
+    Q_CAPPED,
+    9,
+    10,
+    11,
+    Q_NO_ANSWERS,
+    13,
+    14,
+    15,
+    16,
+    Q_EMPTY_TEXT,
+)
+_DESCRIPTIVE = (Q_DESCRIPTIVE, 42, 43, 44, 45, 46, 47)
+QUESTIONNAIRE_ROWS: list[dict[str, Any]] = sorted(
+    [
+        {
+            "qid": qid,
+            "question": "" if qid == Q_EMPTY_TEXT else f"Invented choice question {qid}?",
+            "type": (" selective ", "SELECTIVE", "Selective")[qid % 3],
+        }
+        for qid in _SELECTIVE
+    ]
+    + [
+        {
+            "qid": qid,
+            "question": f"Invented free-text question {qid}?",
+            "type": ("descriptive", "Descriptive ")[qid % 2],
+        }
+        for qid in _DESCRIPTIVE
+    ]
+    + [{"qid": Q_UNKNOWN, "question": "Invented scale question?", "type": "Invented Scale"}],
+    key=lambda row: str(row["qid"]),  # stored in text order: the loader orders the keys as numbers
+)  # fmt: skip
+
+
+def _answers() -> list[dict[str, Any]]:
+    values: list[tuple[int, Any]] = []
+    for qid in _SELECTIVE:
+        if qid in (Q_NO_ANSWERS, Q_EMPTY_TEXT):
+            continue
+        values += [(qid, "Invented Often"), (qid, "Invented Never"), (qid, "Invented Never")]
+    # Spellings equal after trimming and case-folding are one option (the most frequent spelling
+    # is kept); empty values are skipped.
+    values += [
+        (Q_MERGED, v)
+        for v in (
+            "Invented  Rarely",
+            "Invented Rarely",
+            " invented rarely ",
+            "INVENTED RARELY",
+            "",
+            "   ",
+            None,
+        )
+    ]
+    values += [(Q_LONG, LONG_VALUE)]
+    values += [(Q_CAPPED, f"Invented Value {n:02d}") for n in range(1, 56)]  # 57 distinct with the two above
+    values += [(qid, f"{FREE_TEXT_SENTINEL} invented text {qid}") for qid in (*_DESCRIPTIVE, Q_UNKNOWN)]
+    return [
+        {"id": i, "patientid": PATIENT_SENTINEL, "qid": qid, "answer": value, "addedby": ADDED_BY}
+        for i, (qid, value) in enumerate(values, start=1)
+    ]
+
+
+QUESTIONNAIRE_ANSWERS: list[dict[str, Any]] = _answers()
+QUESTIONNAIRE = {"Tbl_Questionnaire": QUESTIONNAIRE_ROWS, "Tbl_QuestionnaireAnswers": QUESTIONNAIRE_ANSWERS}
 
 
 # Invented rows of a few A.1 tables (column names from Appendix A.1).

@@ -801,7 +801,7 @@ def open_visit(db: Session, actor: Actor, patient_id: int, body: VisitIn) -> dic
     branch = active_clinic_branch(db, actor)
     # Locked and read afresh before it is checked and charged: a close, or another visit with the
     # same doctor, racing this one waits for it, and this one waits for them (Verify R1).
-    patient = _locked(db, actor, {patient_id}).get(patient_id)
+    patient = lock_patients(db, actor, {patient_id}).get(patient_id)
     if patient is None:
         raise NotFound("Record not found.")
     check_open(patient)
@@ -1004,7 +1004,7 @@ def close_duplicates_on(db: Session, organisation_id: int) -> bool:
     return bool(get_setting(CLOSE_SWITCH, organisation_id=organisation_id, db=db))
 
 
-def _locked(db: Session, actor: Actor, ids: set[int]) -> dict[int, Patient]:
+def lock_patients(db: Session, actor: Actor, ids: set[int]) -> dict[int, Patient]:
     """Visible clinic patients by id, read afresh and locked for this transaction in id order."""
     rows = db.scalars(
         clinic_patients(actor)
@@ -1037,7 +1037,7 @@ def close(db: Session, actor: Actor, patient_id: int, body: CloseIn) -> dict[str
     closed, inactive or not found among the actor's clinic patients). A patient the actor cannot see
     answers 404 whatever the switch: visibility is checked first (Verify R4)."""
     kept_id = body.kept_patient_id
-    rows = _locked(db, actor, {patient_id} if kept_id is None else {patient_id, kept_id})
+    rows = lock_patients(db, actor, {patient_id} if kept_id is None else {patient_id, kept_id})
     patient = rows.get(patient_id)
     if patient is None:
         raise NotFound("Record not found.")
@@ -1089,7 +1089,7 @@ def close(db: Session, actor: Actor, patient_id: int, body: CloseIn) -> dict[str
 def reopen(db: Session, actor: Actor, patient_id: int, body: ReopenIn) -> dict[str, Any]:
     """Reverse a close: the four close columns are cleared. Allowed when the switch is off, so a
     record closed earlier can always be reversed."""
-    patient = _locked(db, actor, {patient_id}).get(patient_id)
+    patient = lock_patients(db, actor, {patient_id}).get(patient_id)
     if patient is None:
         raise NotFound("Record not found.")
     if patient.closed_into_id is None:

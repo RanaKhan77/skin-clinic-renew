@@ -675,3 +675,59 @@ def test_flush_still_maps_unique_violation_to_409_duplicate_value(db, world):
         service._flush(db)
     assert caught.value.status_code == 409
     assert caught.value.code == "duplicate_value"
+
+
+# --- F-07-T1: Concerns and Areas of concern (PRD #70 req. 3; VR-012, VR-013; inv#19) ----------------
+
+F07_MASTERS = {"concerns": "concern", "areas-of-concern": "area_of_concern"}
+
+
+def test_the_two_f07_masters_are_declared_clinical_lists_with_the_master_rights():
+    from app.modules.masters.catalogue import MASTERS
+
+    for key, table in F07_MASTERS.items():
+        entry = MASTERS[key]
+        assert entry.kind == "simple" and entry.group == "Clinical", key
+        assert entry.model.__tablename__ == table
+        assert entry.view == ("masters.view",) and entry.manage == ("masters.manage",)
+        assert entry.system_values == ()  # no locked values, no seeded list (decision 7)
+    assert MASTERS["concerns"].title == "Concerns"
+    assert MASTERS["areas-of-concern"].title == "Areas of concern"
+
+
+@pytest.mark.parametrize("master", sorted(F07_MASTERS))
+def test_the_f07_masters_create_edit_deactivate_reactivate_and_never_delete(master, client, admin, db):
+    r = _create(client, admin, master, {"name": "Invented Value", "code": "INV1"})
+    assert r.status_code == 201, r.text
+    row = r.json()
+    r = client.patch(
+        f"{API}/{master}/{row['id']}",
+        headers=admin,
+        json={"version": row["version"], "name": "Invented Value Two"},
+    )
+    assert r.status_code == 200, r.text
+    r = client.post(
+        f"{API}/{master}/{row['id']}/deactivate", headers=admin, json={"version": r.json()["version"]}
+    )
+    assert r.status_code == 200 and r.json()["is_active"] is False
+    # A deactivated value is kept and listed with every status.
+    listed = client.get(f"{API}/{master}?status=all", headers=admin).json()["items"]
+    assert [i["values"]["name"] for i in listed if i["id"] == row["id"]] == ["Invented Value Two"]
+    r = client.post(
+        f"{API}/{master}/{row['id']}/reactivate", headers=admin, json={"version": r.json()["version"]}
+    )
+    assert r.status_code == 200 and r.json()["is_active"] is True
+    assert client.delete(f"{API}/{master}/{row['id']}", headers=admin).status_code == 405
+    assert client.get(f"{API}/{master}/{row['id']}", headers=admin).status_code == 200
+    assert _create(client, admin, master, {"name": "invented value two"}).status_code == 409
+
+
+def test_used_in_counts_the_f07_masters_from_the_assessment_foreign_keys():
+    from app.modules.masters.usage import referencing_columns
+
+    def names(table: str) -> set[str]:
+        return {f"{c.table.name}.{c.name}" for c in referencing_columns(table)}
+
+    assert {"assessment_version.primary_concern_id", "assessment_selection.concern_id"} <= names("concern")
+    assert "assessment_selection.area_id" in names("area_of_concern")
+    assert "assessment_selection.treatment_category_id" in names("treatment_category")

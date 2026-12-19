@@ -74,7 +74,7 @@ export function AppShell() {
               <NavLink
                 key={item.to}
                 to={item.to}
-                end={item.to === '/'}
+                end={item.to === '/' || item.to === '/admin/settings'}
                 title={item.label}
                 onClick={close}
                 className={({ isActive }) =>

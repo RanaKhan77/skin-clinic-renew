@@ -13,6 +13,10 @@ import { SignInPage } from '../features/auth/SignInPage'
 import { HomePage } from '../features/home/HomePage'
 import { NotFoundPage } from '../features/home/NotFoundPage'
 import { AppointmentsPage } from '../features/appointments/AppointmentsPage'
+import { AssessmentFormPage } from '../features/assessments/AssessmentFormPage'
+import { AssessmentViewPage } from '../features/assessments/AssessmentViewPage'
+import { ChecklistPage } from '../features/checklists/ChecklistPage'
+import { ChecklistsPage } from '../features/checklists/ChecklistsPage'
 import { JourneyPage } from '../features/journeys/JourneyPage'
 import { TreatmentsPage } from '../features/journeys/TreatmentsPage'
 import { MasterReviewPage } from '../features/migration/MasterReviewPage'
@@ -108,6 +112,38 @@ export function AppRoutes() {
           element={
             <RequirePermission permission="journeys.view">
               <JourneyPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="reception/patients/:patientId/assessment"
+          element={
+            <RequirePermission permission="assessments.view">
+              <AssessmentFormPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="reception/assessments/:assessmentId"
+          element={
+            <RequirePermission permission="assessments.view">
+              <AssessmentViewPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="admin/settings/checklists"
+          element={
+            <RequirePermission permission={['checklists.manage', 'admin.settings.view']}>
+              <ChecklistsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="admin/settings/checklists/:templateId"
+          element={
+            <RequirePermission permission={['checklists.manage', 'admin.settings.view']}>
+              <ChecklistPage />
             </RequirePermission>
           }
         />

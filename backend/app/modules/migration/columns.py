@@ -201,10 +201,11 @@ COLUMNS: dict[str, dict[str, Disposition]] = {
         "doctype": mapped("document_type.name"),
         "typefor": mapped("document_type.applies_to"),
     },
+    # Version 1 of the reception intake checklist (F-07-T3; tech spec #70 §Contracts, decision 5).
     "Tbl_Questionnaire": {
-        "qid": archived("checklist question: home built by F-07 (decision 2)"),
-        "question": archived("checklist question: home built by F-07 (decision 2)"),
-        "type": archived("checklist question: home built by F-07 (decision 2)"),
+        "qid": mapped("checklist_question.legacy_id (order of the keys: sort_order)"),
+        "question": mapped("checklist_question.text"),
+        "type": mapped("checklist_question.kind (Selective -> single choice; descriptive -> free text)"),
     },
     "tbl_LabCategory": {
         "id": mapped("investigation_category.legacy_id"),
@@ -372,6 +373,13 @@ _VM = "the value map {kind} (distinct values with counts only)"
 _DELETED = "procedure_master of a deleted treatment (distinct values with counts only)"
 HISTORY_COLUMNS: dict[str, dict[str, Disposition]] = {
     "Tbl_PaymentDetails": {"mode": mapped(_VM.format(kind="payment_mode"))},
+    # F-07-T3 (decision 5): the options of the choice questions of version 1 of the reception intake
+    # checklist, read as distinct values for the choice questions' keys only; a free-text answer, the
+    # patient, visit and user columns are never read. The table itself is F-22's to load.
+    "Tbl_QuestionnaireAnswers": {
+        "qid": mapped("checklist_question (the choice question the value answers)"),
+        "answer": mapped("checklist_option.label (distinct values of choice questions only)"),
+    },
     "Tbl_Patient": {
         "gender": mapped(_VM.format(kind="gender")),
         "reference": mapped(_VM.format(kind="referral_source")),

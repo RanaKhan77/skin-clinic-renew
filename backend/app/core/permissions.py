@@ -105,13 +105,31 @@ PERMISSIONS: dict[str, tuple[str, str]] = {
     "journeys.notes.create": ("journeys", "Add a note to a journey"),
     "journeys.sessions.view": ("journeys", "See a journey's session records"),
     "journeys.sessions.complete": ("journeys", "Mark an attended session completed"),
+    # F-07: initial assessment and the checklist templates (PRD #70 req. 11; tech spec #70 Open
+    # architecture decisions 1 and 3, Product Owner 2026-12-19). Differs from Master PRD §3.2 on purpose:
+    # the administrator holds every code and reception does not update by default.
+    "assessments.view": (
+        "assessments",
+        'See assessments, their versions and the "Assessment not done" status',
+    ),
+    "assessments.fill": (
+        "assessments",
+        "Fill a new assessment, Update (a new one pre-filled) and No change (carry forward)",
+    ),
+    "assessments.update": ("assessments", "Save a new version of a saved assessment"),
+    "checklists.manage": (
+        "checklists",
+        "Create and rename checklist templates and edit their questions and options",
+    ),
 }
 
 # module -> title shown above its permissions in the matrix editor.
 MODULE_TITLES: dict[str, str] = {
     "admin": "Branches, users, roles, settings",
     "appointments": "Appointments",
+    "assessments": "Initial assessment",
     "audit": "Activity history",
+    "checklists": "Checklist templates",
     "files": "Files",
     "journeys": "Treatment journeys",
     "masters": "Masters",
@@ -162,6 +180,10 @@ DEFAULT_ROLES: dict[str, tuple[str, ...]] = {
     "journeys.notes.create": ("admin", "doctor", "procedure_staff"),
     "journeys.sessions.view": ("admin", "manager", "doctor", "procedure_staff"),
     "journeys.sessions.complete": ("admin", "doctor", "procedure_staff"),
+    "assessments.view": ("admin", "manager", "reception", "doctor", "procedure_staff"),
+    "assessments.fill": ("admin", "reception", "doctor"),
+    "assessments.update": ("admin", "doctor"),
+    "checklists.manage": ("admin",),
 }
 
 ACCESS_ATTR = "__access_rule__"

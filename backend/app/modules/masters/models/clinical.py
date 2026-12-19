@@ -1,8 +1,9 @@
 """Clinical masters (F-04-T2; Master PRD F-04-T05; PRD #25 req. 6; Appendix A.1 9.13.9; tech spec #25
-§Contracts tables 11 to 15).
+§Contracts tables 11 to 15; F-07-T1: Concerns and Areas of concern, tech spec #70 §Contracts table 1).
 
-Diagnosis keywords, document types and investigation categories are simple lists; investigations
-and clinical fields (vitals) have their own columns. Money is ``numeric(12,2)`` (inv#10).
+Diagnosis keywords, document types, investigation categories, concerns and areas of concern are
+simple lists; investigations and clinical fields (vitals) have their own columns. Money is
+``numeric(12,2)`` (inv#10).
 """
 
 from decimal import Decimal
@@ -88,7 +89,26 @@ class ClinicalField(CoreColumns, OrgScoped, LegacyTrace, Base):
     )
 
 
-for _model in (DiagnosisKeyword, DocumentType, InvestigationCategory):
+class Concern(SimpleList, Base):
+    """A concern a patient comes with (F-07-T1): the primary reason and the secondary concerns of an
+    initial assessment."""
+
+    __tablename__ = "concern"
+    __table_args__ = table_args(
+        "concern", "No source table: concerns are new (A.1 9.13.13); the clinic enters its own (EXT-70-2)"
+    )
+
+
+class AreaOfConcern(SimpleList, Base):
+    """An area of the body a patient is concerned about (F-07-T1), chosen on an initial assessment."""
+
+    __tablename__ = "area_of_concern"
+    __table_args__ = table_args(
+        "area_of_concern", "No source table: added by F-07; the clinic enters its own (EXT-70-2)"
+    )
+
+
+for _model in (DiagnosisKeyword, DocumentType, InvestigationCategory, Concern, AreaOfConcern):
     unique_indexes(_model)
 unique_indexes(Investigation, code=False, system_code=False)
 Index("uq_clinical_field_label", ClinicalField.organisation_id, func.lower(ClinicalField.label), unique=True)
@@ -106,3 +126,5 @@ sources(
     reference_range="tbl_Labtest.normalvalue",
 )
 sources(ClinicalField, label="Tbl_VitalMaster.vital", unit="Tbl_VitalMaster.uom")
+for _model in (Concern, AreaOfConcern):
+    sources(_model, name="(added)", code="(added)", sort_order="(added)", system_code="(added)")

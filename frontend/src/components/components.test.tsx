@@ -6,11 +6,15 @@ import { GalleryPage } from '../features/dev/GalleryPage'
 import { initials } from '../lib/format'
 import { visibleMenu } from './layout/menu'
 import { Button } from './ui/Button'
+import { CheckGrid } from './ui/CheckGrid'
 import { JourneyCard } from './ui/JourneyCard'
 import { DayGrid, type DayGridCell } from './ui/DayGrid'
 import { FilterBar } from './ui/FilterBar'
 import { Note } from './ui/Misc'
 import { PrintSheet } from './ui/PrintSheet'
+import { QuestionField } from './ui/QuestionField'
+import { NO_ANSWER, type QuestionDefinition } from './ui/questionTypes'
+import { VersionList } from './ui/VersionList'
 import { ProgressBar } from './ui/ProgressBar'
 import { EmptyState, ErrorState, LoadingState } from './ui/States'
 import { TextField } from './ui/TextField'
@@ -474,5 +478,114 @@ describe('shared components added in F-10 (ProgressBar, JourneyCard, Timeline)',
     expect(screen.getByRole('progressbar', { name: 'Sample progress' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Open sample journey' })).toBeInTheDocument()
     expect(screen.getByRole('list', { name: 'Sample journey timeline' })).toBeInTheDocument()
+  })
+})
+
+describe('shared components added in F-07 (CheckGrid, QuestionField, VersionList)', () => {
+  const OPTIONS = [
+    { id: 1, label: 'Test Acne' },
+    { id: 2, label: 'Test Pigmentation' },
+    { id: 3, label: 'Test Old Concern', inactive: true },
+  ]
+
+  it('the check grid is a named group of checkboxes and reports the chosen ids', async () => {
+    const onChange = vi.fn()
+    render(<CheckGrid legend="Other concerns" options={OPTIONS} selected={[2]} onChange={onChange} />)
+    const group = screen.getByRole('group', { name: 'Other concerns' })
+    expect(within(group).getAllByRole('checkbox')).toHaveLength(3)
+    expect(within(group).getByRole('checkbox', { name: 'Test Pigmentation' })).toBeChecked()
+    await userEvent.click(within(group).getByRole('checkbox', { name: 'Test Acne' }))
+    expect(onChange).toHaveBeenLastCalledWith([2, 1])
+    await userEvent.click(within(group).getByRole('checkbox', { name: 'Test Pigmentation' }))
+    expect(onChange).toHaveBeenLastCalledWith([])
+  })
+
+  it('the check grid marks an inactive value, shows an error and can be disabled', () => {
+    render(<CheckGrid legend="Areas" options={OPTIONS} selected={[3]} error="Choose from the list" disabled />)
+    expect(screen.getByRole('checkbox', { name: 'Test Old Concern (inactive)' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Test Acne' })).toBeDisabled()
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose from the list')
+    expect(screen.getByRole('group', { name: 'Areas' })).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  const question = (over: Partial<QuestionDefinition>): QuestionDefinition => ({
+    id: 5, text: 'Any allergies?', kind: 'free_text', required: false, is_active: true, options: [], ...over,
+  })
+  const CHOICES = [
+    { id: 11, label: 'Test Penicillin', is_active: true },
+    { id: 12, label: 'Test Latex', is_active: true },
+    { id: 13, label: 'Test Dust', is_active: false },
+  ]
+
+  it('a free-text question is a labelled text box that reports what is typed', async () => {
+    const onChange = vi.fn()
+    render(<QuestionField question={question({ required: true })} value={NO_ANSWER} onChange={onChange} />)
+    const box = screen.getByRole('textbox', { name: /Any allergies\?/ })
+    expect(box).toHaveAttribute('aria-required', 'true')
+    await userEvent.type(box, 'a')
+    expect(onChange).toHaveBeenLastCalledWith({ text_value: 'a', yes_no: null, option_ids: [] })
+  })
+
+  it('a yes/no question is a radio group of Yes and No', async () => {
+    const onChange = vi.fn()
+    render(<QuestionField question={question({ kind: 'yes_no', text: 'On any medicine?' })} value={{ ...NO_ANSWER, yes_no: false }} onChange={onChange} />)
+    const group = screen.getByRole('radiogroup', { name: /On any medicine\?/ })
+    expect(within(group).getByRole('radio', { name: 'No' })).toBeChecked()
+    await userEvent.click(within(group).getByRole('radio', { name: 'Yes' }))
+    expect(onChange).toHaveBeenLastCalledWith({ text_value: '', yes_no: true, option_ids: [] })
+  })
+
+  it('a single-choice question is a radio group of its options and marks an inactive one', async () => {
+    const onChange = vi.fn()
+    render(<QuestionField question={question({ kind: 'single_choice', options: CHOICES })} value={{ ...NO_ANSWER, option_ids: [11] }} onChange={onChange} />)
+    const group = screen.getByRole('radiogroup', { name: /Any allergies\?/ })
+    expect(within(group).getByRole('radio', { name: 'Test Penicillin' })).toBeChecked()
+    expect(within(group).getByRole('radio', { name: 'Test Dust (inactive)' })).toBeInTheDocument()
+    await userEvent.click(within(group).getByRole('radio', { name: 'Test Latex' }))
+    expect(onChange).toHaveBeenLastCalledWith({ text_value: '', yes_no: null, option_ids: [12] })
+  })
+
+  it('a multiple-choice question is a check grid, and an error and a disabled state are shown', async () => {
+    const onChange = vi.fn()
+    const { rerender } = render(
+      <QuestionField question={question({ kind: 'multiple_choice', options: CHOICES.slice(0, 2) })} value={{ ...NO_ANSWER, option_ids: [11] }} onChange={onChange} error="Answer this question" />,
+    )
+    const group = screen.getByRole('group', { name: /Any allergies\?/ })
+    await userEvent.click(within(group).getByRole('checkbox', { name: 'Test Latex' }))
+    expect(onChange).toHaveBeenLastCalledWith({ text_value: '', yes_no: null, option_ids: [11, 12] })
+    expect(screen.getByRole('alert')).toHaveTextContent('Answer this question')
+    rerender(<QuestionField question={question({ kind: 'multiple_choice', options: CHOICES.slice(0, 2) })} value={NO_ANSWER} disabled />)
+    expect(screen.getByRole('checkbox', { name: 'Test Latex' })).toBeDisabled()
+  })
+
+  it('the version list selects one version with a click and marks the selected one', async () => {
+    const onSelect = vi.fn()
+    render(
+      <VersionList
+        label="Versions"
+        selected={2}
+        onSelect={onSelect}
+        items={[
+          { key: 2, title: 'Version 2', sub: 'by Test Admin', badge: 'Current' },
+          { key: 1, title: 'Version 1', sub: 'by Test Doctor' },
+        ]}
+      />,
+    )
+    const list = screen.getByRole('list', { name: 'Versions' })
+    const buttons = within(list).getAllByRole('button')
+    expect(buttons).toHaveLength(2)
+    expect(buttons[0]).toHaveAttribute('aria-current', 'true')
+    expect(buttons[0]).toHaveTextContent('Current')
+    expect(buttons[1]).not.toHaveAttribute('aria-current')
+    await userEvent.click(buttons[1]!)
+    expect(onSelect).toHaveBeenCalledWith(1)
+  })
+
+  it('the gallery shows all three', () => {
+    renderGallery()
+    expect(screen.getByRole('heading', { name: 'Check grid, question field and version list' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Sample areas' })).toBeInTheDocument()
+    expect(screen.getByRole('radiogroup', { name: /Sample yes or no question/ })).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Sample versions' })).toBeInTheDocument()
   })
 })

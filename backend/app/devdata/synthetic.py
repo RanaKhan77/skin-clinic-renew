@@ -3,7 +3,8 @@ application. Names come from Faker; mobile numbers use the 90000 prefix so they 
 test numbers.
 
 Later features add their own generators here (bills F-11, stock F-14); F-06 adds patients, F-08
-appointments, holidays and leave, F-10 treatment journeys.
+appointments, holidays and leave, F-10 treatment journeys, F-07 concerns, areas of concern, a
+reception-intake checklist and assessments.
 """
 
 from dataclasses import dataclass, field
@@ -183,6 +184,9 @@ class Synthetic:
             ("appointment-types", ("Invented Review",)),
             ("enquiry-sources", ("Invented Flyer",)),
             ("item-categories", ("Invented Creams",)),
+            # F-07-T1: no starting list is seeded (decision 7); development data invents its own.
+            ("concerns", ("Invented Breakouts", "Invented Dull Skin", "Invented Hair Thinning")),
+            ("areas-of-concern", ("Invented Face", "Invented Scalp", "Invented Hands")),
         ):
             for name in names:
                 add(key, {"name": name})
@@ -520,6 +524,143 @@ class Synthetic:
                 journeys.change_status(self.db, actor, journey_id, "complete", body)
             row = self.db.get(TreatmentJourney, journey_id)
             made["journeys"].append(row)
+        self.db.flush()
+        return made
+
+    def checklists(self, world: SyntheticWorld) -> dict[str, Any]:
+        """An invented reception-intake checklist (F-07-T1): a template whose version 1 holds a question
+        of each kind, the choice ones with options, so it can be filled. Written through the checklists
+        service as the administrator, so every rule and the audit apply. Returns the service's answer
+        for the template."""
+        from app.core.request_context import Actor
+        from app.modules.checklists import rules, service
+        from app.modules.checklists.schemas import CreateIn, SaveIn
+
+        org = world.organisation
+        actor = Actor(
+            user_id=world.users["admin"].id,
+            organisation_id=org.id,
+            branch_ids=frozenset(b.id for b in world.branches),
+            all_branches=True,
+            permissions=frozenset(PERMISSIONS),
+        )
+        made = service.create(
+            self.db, actor, CreateIn(name="Invented Reception Intake", use=rules.RECEPTION_INTAKE)
+        )
+        questions = [
+            {"text": "Invented: skin type", "kind": rules.SINGLE_CHOICE, "required": True,
+             "options": [{"label": "Invented Dry"}, {"label": "Invented Oily"}, {"label": "Invented Mixed"}]},
+            {"text": "Invented: conditions in the past", "kind": rules.MULTIPLE_CHOICE,
+             "options": [{"label": "Invented Eczema"}, {"label": "Invented Asthma"}]},
+            {"text": "Invented: known allergies", "kind": rules.FREE_TEXT},
+            {"text": "Invented: taking any medicines", "kind": rules.YES_NO, "required": True},
+        ]  # fmt: skip
+        body = SaveIn.model_validate({"version": made["current"]["version"], "questions": questions})
+        service.save_current(self.db, actor, made["template"]["id"], body)
+        self.db.flush()
+        return made
+
+    def assessments(self, world: SyntheticWorld) -> dict[str, list[Any]]:
+        """Invented initial assessments (F-07-T2; run after ``masters``, ``checklists`` and ``patients``):
+        the first two patients of the first branch get a visit today; the first is assessed and then
+        updated (version 2), the second is assessed once. Written through the assessments service as the
+        administrator, so every rule and the audit apply. Returns the visits and assessments made."""
+        from datetime import UTC, datetime
+
+        from app.core.request_context import Actor
+        from app.modules.assessments import service as assessments
+        from app.modules.assessments.schemas import FillIn, UpdateIn
+        from app.modules.checklists import rules as checklist_rules
+        from app.modules.checklists.service import current_version
+        from app.modules.masters.models.clinical import AreaOfConcern, Concern
+        from app.modules.masters.models.doctors import Doctor, DoctorBranch
+        from app.modules.masters.models.treatments import TreatmentCategory
+        from app.modules.patients.models import Patient, Visit
+        from app.modules.settings.numbering import next_number
+
+        org = world.organisation
+        branch = world.branches[0]
+        actor = Actor(
+            user_id=world.users["admin"].id,
+            organisation_id=org.id,
+            branch_ids=frozenset(b.id for b in world.branches),
+            all_branches=True,
+            active_branch_id=branch.id,
+            permissions=frozenset(PERMISSIONS),
+        )
+        made: dict[str, list[Any]] = {"visits": [], "assessments": []}
+        version = current_version(self.db, org.id, checklist_rules.RECEPTION_INTAKE)
+
+        def first(model: Any, count: int = 1) -> list[int]:
+            return list(
+                self.db.scalars(
+                    select(model.id)
+                    .where(model.organisation_id == org.id, model.is_active.is_(True))
+                    .order_by(model.id)
+                    .limit(count)
+                )
+            )
+
+        concerns, areas, categories = first(Concern, 2), first(AreaOfConcern), first(TreatmentCategory)
+        doctor = self.db.scalars(
+            select(Doctor)
+            .join(DoctorBranch, DoctorBranch.doctor_id == Doctor.id)
+            .where(DoctorBranch.branch_id == branch.id, DoctorBranch.is_active.is_(True))
+            .order_by(Doctor.id)
+        ).first()
+        people = self.db.scalars(
+            select(Patient)
+            .where(
+                Patient.branch_id == branch.id, Patient.closed_into_id.is_(None), Patient.is_active.is_(True)
+            )
+            .order_by(Patient.id)
+            .limit(2)
+        ).all()
+        if version is None or doctor is None or len(concerns) < 2 or not people:
+            return made
+        answers: list[dict[str, Any]] = []
+        for q in assessments.questions_of(self.db, version.id):
+            if not q.is_active:
+                continue
+            if q.kind == checklist_rules.FREE_TEXT:
+                answers.append({"question_id": q.id, "text_value": "Invented: none known"})
+            elif q.kind == checklist_rules.YES_NO:
+                answers.append({"question_id": q.id, "yes_no": False})
+            elif active := [o.id for o in q.options if o.is_active]:
+                answers.append({"question_id": q.id, "option_ids": active[:1]})
+        content = {
+            "primary_concern_id": concerns[0],
+            "secondary_concern_ids": concerns[1:],
+            "treatment_interest_ids": categories,
+            "area_ids": areas,
+            "observations": "Invented observation: arrived on time",
+            "answers": answers,
+        }
+        for index, person in enumerate(people):
+            visit = Visit(
+                organisation_id=org.id,
+                branch_id=branch.id,
+                patient_id=person.id,
+                visit_number=next_number(self.db, organisation_id=org.id, branch_id=branch.id, key="visit"),
+                visited_at=datetime.now(UTC),
+                doctor_id=doctor.id,
+                department_id=doctor.department_id,
+            )
+            self.db.add(visit)
+            self.db.flush()
+            made["visits"].append(visit)
+            body = FillIn.model_validate(
+                {**content, "visit_id": visit.id, "template_version_id": version.id,
+                 "template_version": version.version}
+            )  # fmt: skip
+            answer = assessments.fill(self.db, actor, body)["assessment"]
+            if index == 0:
+                update = UpdateIn.model_validate(
+                    {**content, "observations": "Invented observation: reviewed by the doctor",
+                     "version": answer["version"]}
+                )  # fmt: skip
+                answer = assessments.add_version(self.db, actor, answer["id"], update)["assessment"]
+            made["assessments"].append(answer)
         self.db.flush()
         return made
 

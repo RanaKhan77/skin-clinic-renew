@@ -9,9 +9,11 @@ from app.core.logging import configure_logging, install_request_logging
 from app.models import registry  # noqa: F401 - registers every model
 from app.modules.access.routes import router as access_router
 from app.modules.appointments.routes import router as appointments_router
+from app.modules.assessments.routes import router as assessments_router
 from app.modules.audit import service as _audit  # noqa: F401 - installs the audit hook
 from app.modules.audit.routes import router as activity_router
 from app.modules.auth.routes import router as auth_router
+from app.modules.checklists.routes import router as checklists_router
 from app.modules.files.routes import router as files_router
 from app.modules.health.routes import router as health_router
 from app.modules.journeys.routes import router as journeys_router
@@ -52,5 +54,7 @@ def create_app() -> FastAPI:
     api.include_router(patients_router)
     api.include_router(appointments_router)
     api.include_router(journeys_router)
+    api.include_router(checklists_router)
+    api.include_router(assessments_router)
     app.include_router(api)
     return app

@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Card, CardBody, CardHead } from '../../components/ui/Card'
 import { Hint, PageHeader } from '../../components/ui/Misc'
 import { Select } from '../../components/ui/Select'
@@ -82,6 +82,17 @@ function AreaTab({ area }: { area: SettingArea }) {
         </>
       ) : null}
       {area.code === 'numbering' ? <NumberSeriesTable canEdit={manage} /> : null}
+      {area.code === 'registration' ? (
+        <Card aria-labelledby="registration-checklists">
+          <CardHead id="registration-checklists" title="Intake checklist" />
+          <CardBody>
+            <p className="m-0">
+              The questions reception asks every new patient are kept in versions, not here. Edit them in{' '}
+              <Link to="/admin/settings/checklists">Reception intake checklist</Link>.
+            </p>
+          </CardBody>
+        </Card>
+      ) : null}
     </>
   )
 }

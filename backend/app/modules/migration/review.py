@@ -11,6 +11,9 @@ and the old free-text values of the value maps are shown because reviewing them 
 the screen; a patient's name, phone number or clinical text is never read by a run and never
 returned here.
 
+The reception intake checklist (F-07-T3) is an entry too: its required added field lists the active
+choice questions of the current version without an option, so the sign-off waits for them.
+
 A run that inserts or updates a master clears the sign-off (``engine.run_migration``); a value-map
 change made here clears it too (``clear_for_user``). A dry run and a run that changes nothing keep
 it.
@@ -32,6 +35,9 @@ from app.core.request_context import Actor
 from app.core.scoping import ensure_visible, scoped
 from app.core.versioning import check_version
 from app.modules.access.models import AppUser, Role
+from app.modules.checklists import rules as checklist_rules
+from app.modules.checklists.models import ChecklistOption, ChecklistQuestion
+from app.modules.checklists.service import current_version
 from app.modules.masters.catalogue import MASTERS
 from app.modules.masters.models.treatments import ProcedureMaster, TreatmentCategory
 from app.modules.migration.engine import LOCK_NAMESPACE
@@ -48,6 +54,7 @@ from app.modules.migration.value_maps import normalise
 from app.modules.org.models import Department
 
 REVIEWED_KINDS = ("trial", "final")
+CHECKLIST = "reception-intake-checklist"
 MAX_LISTED = 500  # a technical limit on the lists of one response, not a business value
 INACTIVE_IN_SOURCE = "inactive_in_source"
 KIND_TITLES = {
@@ -79,6 +86,9 @@ def _entries() -> list[Entry]:
         Entry("departments", "Departments", Department, None),
         Entry("roles", "Roles", Role, None),
         Entry("users", "Users", AppUser, None),
+        # F-07-T3: version 1 of the reception intake checklist, from Tbl_Questionnaire; its kinds and
+        # options are reviewed and completed on Settings › Checklists (decision 5).
+        Entry(CHECKLIST, "Reception intake checklist", ChecklistQuestion, None),
     ]
     return [e for e in found if hasattr(e.model, "legacy_id")]
 
@@ -89,7 +99,7 @@ BY_TABLE = {e.model.__tablename__: e for e in ENTRIES}
 
 
 def _display(record: Any) -> str:
-    for name in ("name", "full_name", "code", "username"):
+    for name in ("name", "full_name", "code", "username", "text"):
         value = getattr(record, name, None)
         if value:
             return str(value)
@@ -277,7 +287,46 @@ def _consent_to_confirm(db: Session, actor: Actor) -> list[Any]:
     )
 
 
+def _questions_without_options(db: Session, actor: Actor) -> list[Any]:
+    """The active choice questions of the current reception-intake version without an active option
+    (a migrated question with no recorded answers): ``checklists.rules.not_ready``, the one readiness
+    rule. The clinic enters their options on Settings › Checklists (tech spec #70 decision 5)."""
+    version = current_version(db, actor.organisation_id, checklist_rules.RECEPTION_INTAKE)
+    if version is None:
+        return []
+    questions = list(
+        db.scalars(
+            scoped(select(ChecklistQuestion), ChecklistQuestion, actor)
+            .where(ChecklistQuestion.template_version_id == version.id)
+            .order_by(ChecklistQuestion.sort_order, ChecklistQuestion.id)
+        )
+    )
+    active_options: dict[int, list[int]] = {}
+    if questions:
+        for question_id, option_key in db.execute(
+            select(ChecklistOption.question_id, ChecklistOption.option_key).where(
+                ChecklistOption.question_id.in_([q.id for q in questions]),
+                ChecklistOption.is_active.is_(True),
+            )
+        ):
+            active_options.setdefault(question_id, []).append(option_key)
+    state = [
+        checklist_rules.Question(
+            key=q.question_key,
+            text=q.text,
+            kind=q.kind,
+            is_active=q.is_active,
+            sort_order=q.sort_order,
+            options=tuple(checklist_rules.Option(k, "") for k in active_options.get(q.id, [])),
+        )
+        for q in questions
+    ]
+    waiting = set(checklist_rules.not_ready(state))
+    return [q for q in questions if q.question_key in waiting]
+
+
 ADDED_FIELDS: dict[str, tuple[AddedField, ...]] = {
+    CHECKLIST: (AddedField("options", "Kind and options", True, _questions_without_options),),
     "treatments": (
         AddedField("treatment_category_id", "Category", True, _category_missing, _category_proposal),
         AddedField(
@@ -288,7 +337,7 @@ ADDED_FIELDS: dict[str, tuple[AddedField, ...]] = {
             lambda db, actor, record: "Off",
         ),
         AddedField("consent_required", "Consent required", False, _consent_to_confirm, lambda *_: "Yes"),
-    )
+    ),
 }
 
 

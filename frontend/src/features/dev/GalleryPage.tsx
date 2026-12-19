@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Banner, Card, CardBody, CardFoot, CardHead, Panel } from '../../components/ui/Card'
 import { Checkbox } from '../../components/ui/Checkbox'
+import { CheckGrid } from '../../components/ui/CheckGrid'
 import { ChoiceGroup } from '../../components/ui/ChoiceGroup'
 import { DayGrid } from '../../components/ui/DayGrid'
 import { DataTable, GrantMark, GroupRow, HoverRow, NameCell, RowActions, SubText, TableScroll, tableClass, tdClass, thClass } from '../../components/ui/DataTable'
@@ -11,6 +12,9 @@ import { FilterBar } from '../../components/ui/FilterBar'
 import { CountDot, NotificationList, type NotificationItem } from '../../components/ui/NotificationList'
 import { JourneyCard } from '../../components/ui/JourneyCard'
 import { Pager } from '../../components/ui/Pager'
+import { QuestionField } from '../../components/ui/QuestionField'
+import { NO_ANSWER, type AnswerValue } from '../../components/ui/questionTypes'
+import { VersionList } from '../../components/ui/VersionList'
 import { ProgressBar } from '../../components/ui/ProgressBar'
 import { Timeline } from '../../components/ui/Timeline'
 import { PrintSheet, SheetHeader, SheetSection } from '../../components/ui/PrintSheet'
@@ -47,6 +51,10 @@ export function GalleryPage() {
   const [dialog, setDialog] = useState(false)
   const [fullDialog, setFullDialog] = useState(false)
   const [cover, setCover] = useState(false)
+  const [areas, setAreas] = useState<number[]>([2])
+  const [yesNo, setYesNo] = useState<AnswerValue>(NO_ANSWER)
+  const [single, setSingle] = useState<AnswerValue>(NO_ANSWER)
+  const [version, setVersion] = useState<string | number>(2)
   const [notes, setNotes] = useState(SAMPLE_NOTES)
   const [samplePage, setSamplePage] = useState(1)
   const [shownValues, setShownValues] = useState(false)
@@ -445,6 +453,51 @@ export function GalleryPage() {
             return []
           }}
         />
+      </Card>
+      <Card>
+        <CardHead title="Check grid, question field and version list" />
+        <CardBody className="grid gap-5 md:grid-cols-2">
+          <CheckGrid
+            legend="Sample areas"
+            options={[
+              { id: 1, label: 'Sample forehead' },
+              { id: 2, label: 'Sample cheeks' },
+              { id: 3, label: 'Sample old area', inactive: true },
+            ]}
+            selected={areas}
+            onChange={setAreas}
+          />
+          <QuestionField
+            question={{ id: 1, text: 'Sample yes or no question', kind: 'yes_no', required: true, is_active: true, options: [] }}
+            value={yesNo}
+            onChange={setYesNo}
+          />
+          <QuestionField
+            question={{
+              id: 2,
+              text: 'Sample single choice question',
+              kind: 'single_choice',
+              required: false,
+              is_active: true,
+              options: [
+                { id: 1, label: 'Sample first', is_active: true },
+                { id: 2, label: 'Sample second', is_active: true },
+                { id: 3, label: 'Sample retired', is_active: false },
+              ],
+            }}
+            value={single}
+            onChange={setSingle}
+          />
+          <VersionList
+            label="Sample versions"
+            selected={version}
+            onSelect={setVersion}
+            items={[
+              { key: 2, title: 'Version 2', sub: 'by Sample Doctor · 19 Dec 2026', badge: 'Current' },
+              { key: 1, title: 'Version 1', sub: 'by Sample Reception · 18 Dec 2026' },
+            ]}
+          />
+        </CardBody>
       </Card>
       {cover ? (
         <ScreenCover labelledBy="gallery-cover-title">

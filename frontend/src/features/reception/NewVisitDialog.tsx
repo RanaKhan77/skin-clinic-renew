@@ -5,6 +5,7 @@ import { Dialog } from '../../components/ui/Dialog'
 import { Note } from '../../components/ui/Misc'
 import { ErrorState, LoadingState } from '../../components/ui/States'
 import { api, ApiError } from '../../lib/api'
+import { keys as assessmentKeys } from '../assessments/assessmentsApi'
 import { useRequestId } from './idempotency'
 import { ChargesPreview, VisitFields } from './VisitFields'
 import { useVisitChoice, visitBody, visitFieldOf, type VisitErrors } from './visitChoice'
@@ -54,6 +55,8 @@ function VisitForm({
       request.forget()
       // The visits panel and the Last visit column show the new visit.
       void queryClient.invalidateQueries({ queryKey: keys.all })
+      // The Assessment section of the panel offers the new visit's assessment (F-07).
+      void queryClient.invalidateQueries({ queryKey: assessmentKeys.all })
       onOpened(out.slip)
     },
     onError: (err) => {

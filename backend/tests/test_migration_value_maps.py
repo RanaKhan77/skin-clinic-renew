@@ -315,7 +315,9 @@ def test_archive_only_sections_are_kept_without_secret_columns(db, world, source
     assert "apikey" not in {k.lower() for k in kept[("Tbl_ApiSettings", "1")]}
     assert kept[("tbl_CommunicationSettings", "5")]["value"] == "INV-TEMPLATE-1"
     waiting = run.counts["tables"]
-    assert waiting["Tbl_Questionnaire"].get("waiting_F-07") == 1
+    # F-07-T3: the questionnaire has its home (the reception intake checklist); still archived whole.
+    assert "waiting_F-07" not in waiting["Tbl_Questionnaire"]
+    assert waiting["Tbl_Questionnaire"].get("added") == 1
     assert waiting["tbl_ExpenseHead"].get("waiting_F-11") == 1
     assert waiting["Tbl_ApiSettings"].get("waiting_F-24") == 1
     assert waiting["tbl_CommunicationSettings"].get("waiting_F-24") == 1

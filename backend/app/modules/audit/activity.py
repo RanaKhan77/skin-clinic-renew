@@ -112,6 +112,16 @@ TABLE_LABELS: dict[str, str] = {
     "journey_note": "Journey note",
     "journey_session": "Journey session",
     "journey_event": "Journey history",
+    # F-07: checklist templates and initial assessments.
+    "checklist_template": "Checklist template",
+    "checklist_template_version": "Checklist version",
+    "checklist_question": "Checklist question",
+    "checklist_option": "Checklist option",
+    "assessment": "Initial assessment",
+    "assessment_version": "Assessment version",
+    "assessment_selection": "Assessment choice",
+    "assessment_answer": "Assessment answer",
+    "assessment_answer_option": "Assessment answer option",
 }
 
 

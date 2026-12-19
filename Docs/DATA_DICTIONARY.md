@@ -125,6 +125,146 @@ A kind of appointment. Locked value: consultation. Two flags (F-10; PRD #62 req.
 | legacy_table | VARCHAR(60) | yes |  |  |  |
 | legacy_id | VARCHAR(64) | yes |  |  |  |
 
+## area_of_concern
+
+An area of the body a patient is concerned about (F-07-T1), chosen on an initial assessment.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| code | VARCHAR(30) | yes |  | Optional short code | (added) |
+| name | VARCHAR(150) | no |  |  | (added) |
+| sort_order | INTEGER | yes |  | Order in pickers; empty sorts last | (added) |
+| system_code | VARCHAR(30) | yes |  | Set on a value the system needs: locked | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## assessment
+
+An initial assessment of a patient on one visit, against one template version (fixed).
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| patient_id | BIGINT | no | patient.id |  | Tbl_QuestionnaireAnswers (A.2 9.14.12; loaded by F-22) |
+| visit_id | BIGINT | yes | visit.id | Empty only for an assessment loaded by the migration | Tbl_QuestionnaireAnswers (A.2 9.14.12; loaded by F-22) where the source allows |
+| template_version_id | BIGINT | no | checklist_template_version.id | Fixed for life | (added) |
+| origin | VARCHAR(20) | no |  | new, update, carry_forward or migration | (added) |
+| carried_from_id | BIGINT | yes | assessment.id | The assessment an Update or a No change came from | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | (added) |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## assessment_answer
+
+The answer of a version to one question of its template version (free text, yes/no, or the
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| assessment_version_id | BIGINT | no | assessment_version.id |  | (added) |
+| question_id | BIGINT | no | checklist_question.id |  | Tbl_QuestionnaireAnswers (A.2 9.14.12; loaded by F-22) question key |
+| text_value | TEXT | yes |  | A free-text answer (clinical text) | Tbl_QuestionnaireAnswers (A.2 9.14.12; loaded by F-22) answer value |
+| yes_no | BOOLEAN | yes |  | A yes/no answer | Tbl_QuestionnaireAnswers (A.2 9.14.12; loaded by F-22) answer value |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | (added) |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## assessment_answer_option
+
+An option chosen in a choice answer.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| answer_id | BIGINT | no | assessment_answer.id |  | (added) |
+| option_id | BIGINT | no | checklist_option.id |  | Tbl_QuestionnaireAnswers (A.2 9.14.12; loaded by F-22) answer value |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | (added) |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## assessment_selection
+
+One multiple choice of a version: a secondary concern, a treatment interest or an area.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| assessment_version_id | BIGINT | no | assessment_version.id |  | (added) |
+| kind | VARCHAR(20) | no |  | secondary_concern, treatment_interest or area | (added) |
+| concern_id | BIGINT | yes | concern.id |  | (added) |
+| treatment_category_id | BIGINT | yes | treatment_category.id |  | (added) |
+| area_id | BIGINT | yes | area_of_concern.id |  | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | (added) |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## assessment_version
+
+One version of an assessment: a full snapshot of its fixed fields, selections and answers, with
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| assessment_id | BIGINT | no | assessment.id |  | (added) |
+| number | INTEGER | no |  | 1, 2, 3 ... within the assessment | (added) |
+| kind | VARCHAR(20) | no |  | filled, carried_forward, updated or migrated | (added) |
+| primary_concern_id | BIGINT | yes | concern.id | The primary reason; empty only on a migrated version | (added) |
+| observations | TEXT | yes |  | Reception observations (clinical text) | (added) |
+| filled_by | BIGINT | yes | app_user.id |  | Tbl_QuestionnaireAnswers (A.2 9.14.12; loaded by F-22) |
+| filled_at | TIMESTAMP WITH TIME ZONE | no |  |  | Tbl_QuestionnaireAnswers (A.2 9.14.12; loaded by F-22) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | (added) |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
 ## audit_log
 
 | Column | Type | Null | Links to | Meaning | Source |
@@ -220,6 +360,92 @@ A bill category; each has the number series ``bill.<code>`` on every active bran
 | legacy_table | VARCHAR(60) | yes |  |  |  |
 | legacy_id | VARCHAR(64) | yes |  |  |  |
 
+## checklist_option
+
+An option of a choice question, in order.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| question_id | BIGINT | no | checklist_question.id |  | (added) |
+| option_key | BIGINT | no |  | The same in every version of the template; a new option gets a new key | (added) |
+| label | VARCHAR(200) | no |  |  | Tbl_QuestionnaireAnswers answer value (distinct values per question) |
+| sort_order | INTEGER | no |  |  | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## checklist_question
+
+A question of a template version: its text, kind, whether it is required and its order.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| template_version_id | BIGINT | no | checklist_template_version.id |  | (added) |
+| question_key | BIGINT | no |  | The same in every version of the template; a new question gets a new key | (added) |
+| text | VARCHAR(500) | no |  |  | Tbl_Questionnaire.question |
+| kind | VARCHAR(20) | no |  | single_choice, multiple_choice, free_text or yes_no | Tbl_Questionnaire.type (Selective -> single choice; descriptive -> free text) |
+| required | BOOLEAN | no |  |  | (added) |
+| sort_order | INTEGER | no |  |  | Tbl_Questionnaire.qid (order of the keys) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## checklist_template
+
+A checklist template: a name and a use (reception intake; consultation from F-09).
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| name | VARCHAR(120) | no |  |  | (added) |
+| use | VARCHAR(30) | no |  | reception_intake (F-07) or consultation (F-09) | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## checklist_template_version
+
+A numbered version of a template; the highest number is the current one. A version used by an
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| template_id | BIGINT | no | checklist_template.id |  | (added) |
+| number | INTEGER | no |  | 1, 2, 3 ...; the highest is current | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
 ## city
 
 A city (the current application's lookup city).
@@ -254,6 +480,28 @@ A clinical field recorded on the consultation (a vital such as weight or pulse).
 | normal_range | VARCHAR(60) | yes |  | Shown beside the value (added) |  |
 | sort_order | INTEGER | yes |  | Order on the form (added) |  |
 | required | BOOLEAN | no |  | Must be filled in (added) |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## concern
+
+A concern a patient comes with (F-07-T1): the primary reason and the secondary concerns of an
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| code | VARCHAR(30) | yes |  | Optional short code | (added) |
+| name | VARCHAR(150) | no |  |  | (added) |
+| sort_order | INTEGER | yes |  | Order in pickers; empty sorts last | (added) |
+| system_code | VARCHAR(30) | yes |  | Set on a value the system needs: locked | (added) |
 | id | BIGINT | no |  |  |  |
 | created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
 | updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |

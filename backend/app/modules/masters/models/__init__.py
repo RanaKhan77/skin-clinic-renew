@@ -2,7 +2,9 @@
 
 from app.modules.masters.models.billing import CorporateDiscount, GstRate, ReferralAgent, TaxRate
 from app.modules.masters.models.clinical import (
+    AreaOfConcern,
     ClinicalField,
+    Concern,
     DiagnosisKeyword,
     DocumentType,
     Investigation,
@@ -38,6 +40,8 @@ from app.modules.masters.models.treatments import (
 )
 
 __all__ = [
+    "AreaOfConcern",
+    "Concern",
     "TreatmentCategory",
     "ProcedureRequirement",
     "ProcedureRate",

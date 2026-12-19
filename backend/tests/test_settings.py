@@ -131,7 +131,8 @@ SECTION_11: dict[str, list[str] | str] = {
     "Bill cancellation window; refund time limit": ["billing.cancel_window", "billing.refund_limit_days"],
     "Registration fee and validity; free revisit days": "doctor master (F-04)",
     "Duplicate check on mobile number": ["registration.mobile_duplicate_check"],
-    "Reception intake checklist": ["registration.intake_checklist_version"],
+    # F-07 (#70, decision 6): the intake checklist is the template on Settings › Checklists, not a setting.
+    "Reception intake checklist": "checklist templates (F-07, Settings › Checklists)",
     "Slot length; doctor timings by day": ["appointments.slot_minutes"],
     "Overbooking with permission": ["appointments.overbooking"],
     "Missed cut-off": ["appointments.missed_cutoff"],
@@ -199,7 +200,6 @@ SECTION_11_DEFAULTS: dict[str, Any] = {
     "billing.cancel_window": "same_day",
     "billing.refund_limit_days": None,
     "registration.mobile_duplicate_check": "warn",
-    "registration.intake_checklist_version": 1,
     "appointments.slot_minutes": 15,
     "appointments.overbooking": False,
     "appointments.missed_cutoff": "end_of_day",  # re-declared as a choice (F-08-T3, D-31)
@@ -315,7 +315,6 @@ def test_later_stage_entries_name_their_owning_feature():
     expected = {
         "billing.cancel_window": "F-11",
         "registration.mobile_duplicate_check": "F-06",
-        "registration.intake_checklist_version": "F-07",
         "consultation.speech_service": "F-25",
         "procedures.discount_limit_percent": "F-12",
         "procedures.consent_methods": "F-13",
@@ -532,7 +531,6 @@ def test_valid_values_of_each_type_are_stored(client, admin, db, world, test_ent
 
 def test_later_stage_and_secret_settings_answer_409(client, admin):
     for key, value in (
-        ("registration.intake_checklist_version", 2),  # slot_minutes is built (F-08-T3)
         ("billing.payment_head_required", True),
         ("messages.whatsapp_api_key", "invented-key"),
     ):
