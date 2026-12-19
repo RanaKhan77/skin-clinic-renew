@@ -56,7 +56,7 @@ A patient booked with a doctor at a clinic branch for one slot.
 | visit_id | BIGINT | yes | visit.id | The visit opened on arrival | (added) |
 | missed_at | TIMESTAMP WITH TIME ZONE | yes |  |  | (added) |
 | rebooked_from_id | BIGINT | yes | appointment.id | The missed appointment this one rebooks | (added) |
-| journey_id | BIGINT | yes |  | STUB(F-10): the treatment journey; no foreign key until journeys exist | (added) |
+| journey_id | BIGINT | yes | treatment_journey.id | The treatment journey (F-10); required for a type that needs a journey | (added) |
 | id | BIGINT | no |  |  |  |
 | created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
 | updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
@@ -103,10 +103,12 @@ One booking, move, cancellation, arrival or missed-marking of an appointment (ap
 
 ## appointment_type
 
-A kind of appointment. Locked value: consultation.
+A kind of appointment. Locked value: consultation. Two flags (F-10; PRD #62 req. 8), never
 
 | Column | Type | Null | Links to | Meaning | Source |
 |---|---|---|---|---|---|
+| needs_journey | BOOLEAN | no |  | Appointments of this type must be linked to an Active treatment journey | (added) |
+| counts_as_session | BOOLEAN | no |  | An arrival of an appointment of this type, linked to a journey, creates an attended session on that journey | (added) |
 | code | VARCHAR(30) | yes |  | Optional short code |  |
 | name | VARCHAR(150) | no |  |  |  |
 | sort_order | INTEGER | yes |  | Order in pickers; empty sorts last |  |
@@ -690,6 +692,85 @@ A category of pharmacy items.
 | version | INTEGER | no |  |  |  |
 | created_by | BIGINT | yes | app_user.id |  |  |
 | updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## journey_event
+
+One change of a journey, its notes or its sessions (append-only): the timeline's own items.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| journey_id | BIGINT | no | treatment_journey.id |  | (added) |
+| kind | VARCHAR(20) | no |  |  | (added) |
+| at | TIMESTAMP WITH TIME ZONE | no |  |  | (added) |
+| user_id | BIGINT | yes | app_user.id |  | (added) |
+| from_status | VARCHAR(20) | yes |  |  | (added) |
+| to_status | VARCHAR(20) | yes |  |  | (added) |
+| note_id | BIGINT | yes | journey_note.id |  | (added) |
+| session_id | BIGINT | yes | journey_session.id |  | (added) |
+| fields | VARCHAR(200) | yes |  | The names of the fields an edit changed, never their values | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | (added) |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## journey_note
+
+A note on a journey: a plain note, an outcome, a reopen reason or a session-undo reason
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| journey_id | BIGINT | no | treatment_journey.id |  | (added) |
+| kind | VARCHAR(20) | no |  |  | (added) |
+| text | TEXT | no |  |  | (added) |
+| author_id | BIGINT | yes | app_user.id |  | (added) |
+| written_at | TIMESTAMP WITH TIME ZONE | no |  |  | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | (added) |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## journey_session
+
+One session of a journey: attended (from an arrival), completed, or undone (never deleted).
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| journey_id | BIGINT | no | treatment_journey.id |  | (added) |
+| appointment_id | BIGINT | yes | appointment.id | Empty for a session recorded without an appointment | (added) |
+| session_date | DATE | no |  | The branch's calendar date | (added) |
+| status | VARCHAR(20) | no |  |  | (added) |
+| source | VARCHAR(20) | no |  |  | (added) |
+| attended_at | TIMESTAMP WITH TIME ZONE | yes |  | Set when created by an arrival | (added) |
+| completed_at | TIMESTAMP WITH TIME ZONE | yes |  |  | (added) |
+| completed_by | BIGINT | yes | app_user.id |  | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | (added) |
 | organisation_id | BIGINT | no | organisation.id |  |  |
 | legacy_source | VARCHAR(30) | yes |  |  |  |
 | legacy_table | VARCHAR(60) | yes |  |  |  |
@@ -1432,6 +1513,35 @@ A group of treatments chosen, consented, reported and followed up in the same wa
 | version | INTEGER | no |  |  |  |
 | created_by | BIGINT | yes | app_user.id |  |  |
 | updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## treatment_journey
+
+A patient's course of treatment for one concern, at one branch, with a treating doctor.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| patient_id | BIGINT | no | patient.id |  | (added) |
+| treatment_category_id | BIGINT | no | treatment_category.id |  | (added) |
+| treatment_id | BIGINT | yes | procedure_master.id | Empty only while journeys.require_treatment is off | (added) |
+| doctor_id | BIGINT | no | doctor.id | The treating doctor | (added) |
+| start_date | DATE | no |  | The branch's calendar date | (added) |
+| planned_sessions | INTEGER | yes |  | Empty: no session plan | (added) |
+| status | VARCHAR(20) | no |  |  | (added) |
+| origin | VARCHAR(20) | no |  | patient or consultation | (added) |
+| closed_at | TIMESTAMP WITH TIME ZONE | yes |  | Set when Completed or Discontinued | (added) |
+| closed_by | BIGINT | yes | app_user.id |  | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | (added) |
 | organisation_id | BIGINT | no | organisation.id |  |  |
 | legacy_source | VARCHAR(30) | yes |  |  |  |
 | legacy_table | VARCHAR(60) | yes |  |  |  |

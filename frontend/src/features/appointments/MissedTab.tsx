@@ -79,6 +79,7 @@ export function MissedTab({
                           branchId: a.branch_id,
                           doctorId: a.doctor_id,
                           typeId: a.appointment_type_id,
+                          journeyId: a.journey_id ?? undefined,
                           rebook: {
                             appointmentId: a.id,
                             patient: { id: a.patient_id!, patient_number: a.patient_number ?? '', full_name: a.patient_name ?? '', mobile: null },

@@ -13,6 +13,8 @@ import { SignInPage } from '../features/auth/SignInPage'
 import { HomePage } from '../features/home/HomePage'
 import { NotFoundPage } from '../features/home/NotFoundPage'
 import { AppointmentsPage } from '../features/appointments/AppointmentsPage'
+import { JourneyPage } from '../features/journeys/JourneyPage'
+import { TreatmentsPage } from '../features/journeys/TreatmentsPage'
 import { MasterReviewPage } from '../features/migration/MasterReviewPage'
 import { PatientsPage } from '../features/reception/PatientsPage'
 import { RegisterPage } from '../features/reception/RegisterPage'
@@ -90,6 +92,22 @@ export function AppRoutes() {
           element={
             <RequirePermission permission="appointments.view">
               <AppointmentsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="reception/treatments"
+          element={
+            <RequirePermission permission="journeys.view">
+              <TreatmentsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="reception/treatments/:journeyId"
+          element={
+            <RequirePermission permission="journeys.view">
+              <JourneyPage />
             </RequirePermission>
           }
         />

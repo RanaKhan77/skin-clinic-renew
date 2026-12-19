@@ -8,7 +8,7 @@ are unique per organisation without regard to case; a system code once per organ
 
 from typing import Any
 
-from sqlalchemy import CheckConstraint, Index, Integer, String, func
+from sqlalchemy import Boolean, CheckConstraint, Index, Integer, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import CODE_LEN, NAME_LEN, Base, CoreColumns, LegacyTrace, OrgScoped, legacy_index
@@ -86,9 +86,25 @@ class BillCategory(SimpleList, Base):
 
 
 class AppointmentType(SimpleList, Base):
-    """A kind of appointment. Locked value: consultation."""
+    """A kind of appointment. Locked value: consultation. Two flags (F-10; PRD #62 req. 8), never
+    matched by name: whether the type must be linked to a journey, and whether its arrival records an
+    attended session on the linked journey."""
 
     __tablename__ = "appointment_type"
+
+    needs_journey: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        server_default="false",
+        comment="Appointments of this type must be linked to an Active treatment journey",
+    )
+    counts_as_session: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        server_default="false",
+        comment="An arrival of an appointment of this type, linked to a journey, creates an attended "
+        "session on that journey",
+    )
     __table_args__ = table_args("appointment_type", _SHARED_9_13_13)
 
 
@@ -118,3 +134,4 @@ for _model in (PaymentMode, BillCategory, AppointmentType, Gender, PurchaseType,
 
 sources(PaymentMode, name="Tbl_PaymentDetails.mode (distinct values)")
 sources(EnquirySource, name="tbl_Enqsource.enqsourcename")
+sources(AppointmentType, needs_journey="(added)", counts_as_session="(added)")

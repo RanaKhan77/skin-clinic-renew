@@ -32,6 +32,8 @@ export const MENU: MenuGroup[] = [
       { to: '/reception/patients', label: 'Patients', icon: 'users', permission: 'patients.view' },
       // F-08: the day diary, the lists that go with it, and holidays and leave; the server checks every action again.
       { to: '/reception/appointments', label: 'Appointments', icon: 'cal', permission: 'appointments.view' },
+      // F-10: the clinic-wide list of treatment journeys; the server checks every action again.
+      { to: '/reception/treatments', label: 'Treatments', icon: 'list', permission: 'journeys.view' },
     ],
   },
   {

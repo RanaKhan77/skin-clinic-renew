@@ -9,7 +9,10 @@ import { AmountList, AmountRow, Detail, DetailList, SummaryBox } from '../../com
 import { Dialog, ScreenCover } from '../../components/ui/Dialog'
 import { FilterBar } from '../../components/ui/FilterBar'
 import { CountDot, NotificationList, type NotificationItem } from '../../components/ui/NotificationList'
+import { JourneyCard } from '../../components/ui/JourneyCard'
 import { Pager } from '../../components/ui/Pager'
+import { ProgressBar } from '../../components/ui/ProgressBar'
+import { Timeline } from '../../components/ui/Timeline'
 import { PrintSheet, SheetHeader, SheetSection } from '../../components/ui/PrintSheet'
 import { ValueChanges } from '../../components/ui/ValueChanges'
 import { Icon } from '../../components/ui/Icon'
@@ -277,6 +280,28 @@ export function GalleryPage() {
             ]}
           />
           <Pager page={samplePage} pageSize={50} total={120} onPage={setSamplePage} />
+        </Card>
+        <Card>
+          <CardHead title="Journey card, progress bar and timeline" />
+          <CardBody className="flex flex-col gap-4">
+            <JourneyCard
+              label="Open sample journey"
+              title="Sample treatment"
+              subtitle="Sample category"
+              status={<Badge tone="green">Active</Badge>}
+              progress={<ProgressBar name="Sample progress" value={3} max={6} label="3 of 6 sessions" />}
+              lines={['Dr. Sample', 'Next 22 Dec 2026 09:00']}
+              onOpen={() => {}}
+            />
+            <JourneyCard label="Open selected sample journey" title="Selected sample" status={<Badge tone="amber">On hold</Badge>} selected onOpen={() => {}} />
+            <Timeline
+              label="Sample journey timeline"
+              items={[
+                { key: 1, time: '12 Dec 2026, 10:30 am', label: 'Session completed', detail: 'Sample Person' },
+                { key: 2, time: '05 Nov 2026, 09:00 am', label: 'Journey started' },
+              ]}
+            />
+          </CardBody>
         </Card>
         <Card>
           <CardHead title="Switch and tabs" />

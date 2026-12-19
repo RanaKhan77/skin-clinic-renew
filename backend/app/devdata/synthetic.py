@@ -3,7 +3,7 @@ application. Names come from Faker; mobile numbers use the 90000 prefix so they 
 test numbers.
 
 Later features add their own generators here (bills F-11, stock F-14); F-06 adds patients, F-08
-appointments, holidays and leave.
+appointments, holidays and leave, F-10 treatment journeys.
 """
 
 from dataclasses import dataclass, field
@@ -426,6 +426,100 @@ class Synthetic:
             )  # fmt: skip
             self.db.add(holiday)
             made["holidays"].append(holiday)
+        self.db.flush()
+        return made
+
+    def journeys(self, world: SyntheticWorld) -> dict[str, list[Any]]:
+        """Invented treatment journeys (F-10-T1; run after ``masters`` and ``patients``): two invented
+        appointment types with the journey flags set (a follow-up that needs a journey, and a session
+        that also counts as a session), and journeys of the first patients of the first branch with
+        the first doctor there: two Active journeys of one patient, one On hold, and one Completed with
+        its outcome. Written through the journeys service as the administrator, so every rule, event
+        and audit row apply. Returns the rows made, by kind."""
+        from datetime import timedelta
+
+        from app.core.request_context import Actor
+        from app.modules.journeys import service as journeys
+        from app.modules.journeys.models import TreatmentJourney
+        from app.modules.journeys.schemas import CloseIn, NoteIn, StartIn, VersionIn
+        from app.modules.masters import service as masters
+        from app.modules.masters.models.doctors import Doctor, DoctorBranch
+        from app.modules.masters.models.treatments import ProcedureMaster
+        from app.modules.patients.models import Patient
+        from app.modules.patients.service import branch_today
+
+        org = world.organisation
+        branch = world.branches[0]
+        actor = Actor(
+            user_id=world.users["admin"].id,
+            organisation_id=org.id,
+            branch_ids=frozenset(b.id for b in world.branches),
+            all_branches=True,
+            active_branch_id=branch.id,
+            permissions=frozenset(PERMISSIONS),
+        )
+        made: dict[str, list[Any]] = {"types": [], "journeys": []}
+        for values in (
+            {"name": "Invented Follow-up", "needs_journey": True},
+            {"name": "Invented Treatment Session", "needs_journey": True, "counts_as_session": True},
+        ):
+            made["types"].append(masters.create(self.db, actor, "appointment-types", values))
+        doctor = self.db.scalars(
+            select(Doctor)
+            .join(DoctorBranch, DoctorBranch.doctor_id == Doctor.id)
+            .where(DoctorBranch.branch_id == branch.id, DoctorBranch.is_active.is_(True))
+            .order_by(Doctor.id)
+        ).first()
+        treatment = self.db.scalars(
+            select(ProcedureMaster)
+            .where(
+                ProcedureMaster.organisation_id == org.id,
+                ProcedureMaster.is_active.is_(True),
+                ProcedureMaster.is_clinical.is_(True),
+                ProcedureMaster.treatment_category_id.isnot(None),
+            )
+            .order_by(ProcedureMaster.id)
+        ).first()
+        people = self.db.scalars(
+            select(Patient)
+            .where(
+                Patient.branch_id == branch.id, Patient.closed_into_id.is_(None), Patient.is_active.is_(True)
+            )
+            .order_by(Patient.id)
+            .limit(3)
+        ).all()
+        if doctor is None or treatment is None or treatment.treatment_category_id is None or not people:
+            return made
+        started = branch_today(self.db, org.id, branch.id) - timedelta(days=30)
+        plan = [(0, None), (0, None), (1, "hold"), (2, "complete")]
+        for index, action in plan:
+            if index >= len(people):
+                continue
+            answer = journeys.start(
+                self.db,
+                actor,
+                StartIn(
+                    patient_id=people[index].id,
+                    treatment_category_id=treatment.treatment_category_id,
+                    treatment_id=treatment.id,
+                    doctor_id=doctor.id,
+                    start_date=started,
+                    planned_sessions=6,
+                ),
+            )
+            journey_id = answer["journey"]["id"]
+            journeys.add_note(self.db, actor, journey_id, NoteIn(text="Invented note: plan explained"))
+            if action == "hold":
+                journeys.change_status(
+                    self.db, actor, journey_id, "hold", VersionIn(version=answer["journey"]["version"])
+                )
+            elif action == "complete":
+                body = CloseIn(
+                    notes="Invented outcome: course finished", version=answer["journey"]["version"]
+                )
+                journeys.change_status(self.db, actor, journey_id, "complete", body)
+            row = self.db.get(TreatmentJourney, journey_id)
+            made["journeys"].append(row)
         self.db.flush()
         return made
 

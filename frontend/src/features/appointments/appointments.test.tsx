@@ -18,19 +18,20 @@ const TODAY = '2026-12-18'
 const OPTIONS = {
   branches: [
     {
-      id: 11, code: 'TB1', name: 'Test Branch One',
+      id: 11, code: 'TB1', name: 'Test Branch One', journeys_enabled: true,
       doctors: [
         { id: 21, name: 'Dr. Test Doctor' },
         { id: 22, name: 'Dr. Other Doctor' },
       ],
     },
-    { id: 12, code: 'TB2', name: 'Test Branch Two', doctors: [{ id: 23, name: 'Dr. Second Branch' }] },
+    { id: 12, code: 'TB2', name: 'Test Branch Two', journeys_enabled: true, doctors: [{ id: 23, name: 'Dr. Second Branch' }] },
   ],
   active_branch_id: 11,
+  journeys_enabled: true,
   today: TODAY,
   appointment_types: [
-    { id: 7, name: 'Consultation', system_code: 'consultation' },
-    { id: 8, name: 'Follow-up', system_code: null },
+    { id: 7, name: 'Consultation', system_code: 'consultation', needs_journey: false, counts_as_session: false },
+    { id: 8, name: 'Follow-up', system_code: null, needs_journey: true, counts_as_session: true },
   ],
   default_appointment_type_id: 7,
   sources: [
@@ -63,7 +64,7 @@ const appt = (over: Record<string, unknown> = {}) => ({
   patient_number: 'RA-000101', appointment_type_id: 7, appointment_type: 'Consultation', local_date: TODAY, start: '09:00',
   end: '09:15', starts_at: '2026-12-18T03:30:00Z', ends_at: '2026-12-18T03:45:00Z', status: 'scheduled', missed_pending: false,
   source: 'phone', overbooked: false, note: null, version: 1, clash: null, rebooked_from_id: null, visit_id: null,
-  arrived_at: null, missed_at: null, journey_id: null, ...over,
+  arrived_at: null, missed_at: null, journey_id: null, journey: null, ...over,
 })
 const slot = (start: string, end: string, state: string, ids: number[] = [], block: unknown = null) => ({
   start, end, minutes: 15, state, appointment_ids: ids, block,
@@ -131,6 +132,7 @@ function apptApi(permissions: string[], ...overrides: Route[]) {
     at('GET', '/appointments/attention', () => json(200, { items: [] })),
     at('GET', '/appointments/holidays', () => json(200, { items: [] })),
     at('GET', '/appointments/leave', () => json(200, { items: [] })),
+    at('GET', '/journeys/active', () => json(200, { items: [] })),
     on('GET', '/appointments/301', () => json(200, { appointment: appt(), events: EVENTS })),
     on('GET', '/reception/options', () => json(200, REG_OPTIONS)),
     on('POST', '/patients/search', () => json(200, { items: [PATIENT_ROW], total: 1, page: 1, page_size: 20 })),
@@ -1144,5 +1146,214 @@ describe('Verify R13b: Close retries with the reloaded row after a stale refusal
     expect(first?.body).toEqual({ reason: 'Invented reason', version: 3 })
     expect(second?.body).toEqual({ reason: 'Invented reason', version: 4 })
     expect(second?.headers['Idempotency-Key']).not.toBe(first?.headers['Idempotency-Key'])
+  })
+})
+
+// F-10-T5 (PRD #62 req. 11, 12, 15): the Journey field of the booking and reschedule dialogs.
+const JOURNEY_LABEL = 'Test Acne Course · Dr. Test Doctor · since 05 Nov 2026'
+const ACTIVE_JOURNEYS = {
+  items: [
+    { id: 7, label: 'Test Acne Course', doctor: 'Dr. Test Doctor', start_date: '2026-11-05', branch_id: 11 },
+    { id: 8, label: 'Test Hair Course', doctor: 'Dr. Other Doctor', start_date: '2026-12-01', branch_id: 11 },
+  ],
+}
+const withJourneys = (...more: Route[]) => [at('GET', '/journeys/active', () => json(200, ACTIVE_JOURNEYS)), ...more]
+const POSTED = on('POST', '/appointments', () => json(201, { appointment: appt({ id: 310, start: '09:15' }), visit: null, slip: null, patient: null }))
+const JOURNEYS_OFF = { ...OPTIONS, journeys_enabled: false, branches: OPTIONS.branches.map((b) => ({ ...b, journeys_enabled: false })) }
+
+describe('the Journey field of the booking dialog', () => {
+  it('lists the patient active journeys once a patient is chosen, with No journey for an optional type', async () => {
+    const fetch = apptApi(DESK, ...withJourneys(POSTED))
+    renderApp('/reception/appointments')
+    const dialog = await openBooking()
+    expect(within(dialog).queryByLabelText(/Journey/)).not.toBeInTheDocument()
+    await choosePatient(dialog)
+    const field = await within(dialog).findByLabelText('Journey')
+    expect(within(field).getByRole('option', { name: 'No journey' })).toBeInTheDocument()
+    expect(within(field).getByRole('option', { name: JOURNEY_LABEL })).toBeInTheDocument()
+    expect(fetch.mock.calls.some(([u]) => String(u) === '/api/v1/journeys/active?patient_id=101&branch_id=11')).toBe(true)
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Book' }))
+    await waitFor(() => expect(callsTo(fetch, 'POST', '/appointments')).toHaveLength(1))
+    expect(callsTo(fetch, 'POST', '/appointments')[0]!.body).not.toHaveProperty('journey_id')
+  })
+
+  it('links the chosen journey in the booking', async () => {
+    const fetch = apptApi(DESK, ...withJourneys(POSTED))
+    renderApp('/reception/appointments')
+    const dialog = await openBooking()
+    await choosePatient(dialog)
+    await userEvent.selectOptions(await within(dialog).findByLabelText('Journey'), JOURNEY_LABEL)
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Book' }))
+    await waitFor(() => expect(callsTo(fetch, 'POST', '/appointments')).toHaveLength(1))
+    expect(callsTo(fetch, 'POST', '/appointments')[0]!.body).toMatchObject({ patient_id: 101, journey_id: 7 })
+  })
+
+  it('requires a journey for a needs-journey type: no No journey option, and no request without one', async () => {
+    const fetch = apptApi(DESK, ...withJourneys(POSTED))
+    renderApp('/reception/appointments')
+    const dialog = await openBooking()
+    await choosePatient(dialog)
+    await userEvent.selectOptions(within(dialog).getByLabelText('Type'), 'Follow-up')
+    const field = await within(dialog).findByLabelText(/Journey/)
+    expect(field).toHaveAttribute('aria-required', 'true')
+    expect(within(field).queryByRole('option', { name: 'No journey' })).not.toBeInTheDocument()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Book' }))
+    expect(await within(dialog).findByText("Choose the patient's treatment journey for this appointment type.")).toBeInTheDocument()
+    expect(callsTo(fetch, 'POST', '/appointments')).toHaveLength(0)
+    await userEvent.selectOptions(field, 'Test Hair Course · Dr. Other Doctor · since 01 Dec 2026')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Book' }))
+    await waitFor(() => expect(callsTo(fetch, 'POST', '/appointments')).toHaveLength(1))
+    expect(callsTo(fetch, 'POST', '/appointments')[0]!.body).toMatchObject({ appointment_type_id: 8, journey_id: 8 })
+  })
+
+  it('says so when the patient has no active journey for a needs-journey type', async () => {
+    apptApi(DESK)
+    renderApp('/reception/appointments')
+    const dialog = await openBooking()
+    await choosePatient(dialog)
+    await userEvent.selectOptions(within(dialog).getByLabelText('Type'), 'Follow-up')
+    expect(await within(dialog).findByText(/no active treatment journey/)).toBeInTheDocument()
+  })
+
+  it('is hidden for a new patient', async () => {
+    apptApi(DESK, ...withJourneys())
+    renderApp('/reception/appointments')
+    const dialog = await openBooking()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'New patient' }))
+    expect(within(dialog).queryByLabelText(/Journey/)).not.toBeInTheDocument()
+  })
+
+  it('is hidden, and not asked for, while journeys are switched off at the booking branch', async () => {
+    const fetch = apptApi(DESK, at('GET', '/appointments/options', () => json(200, JOURNEYS_OFF)), ...withJourneys())
+    renderApp('/reception/appointments')
+    const dialog = await openBooking()
+    await choosePatient(dialog)
+    await userEvent.selectOptions(within(dialog).getByLabelText('Type'), 'Follow-up')
+    expect(within(dialog).queryByLabelText(/Journey/)).not.toBeInTheDocument()
+    expect(fetch.mock.calls.some(([u]) => String(u).startsWith('/api/v1/journeys/active'))).toBe(false)
+  })
+
+  it('shows a refusal of the server under the Journey field', async () => {
+    apptApi(DESK, ...withJourneys(on('POST', '/appointments', () => failure(409, 'journey_not_active', 'This journey is on hold.', 'journey_id'))))
+    renderApp('/reception/appointments')
+    const dialog = await openBooking()
+    await choosePatient(dialog)
+    await userEvent.selectOptions(await within(dialog).findByLabelText('Journey'), JOURNEY_LABEL)
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Book' }))
+    await waitFor(() => expect(within(dialog).getByLabelText('Journey')).toHaveAccessibleDescription('This journey is on hold.'))
+  })
+
+  it('pre-fills the missed appointment journey when rebooking', async () => {
+    const missed = appt({ id: 501, status: 'missed', local_date: '2026-12-16', patient_name: 'Test Patient Four', start: '10:00', patient_id: 104, appointment_type_id: 8, journey_id: 7, journey: { id: 7, label: 'Test Acne Course' } })
+    const fetch = apptApi(DESK, ...withJourneys(
+      at('GET', '/appointments/missed', () => json(200, { from: '2026-12-12', to: TODAY, branch_id: 11, items: [missed] })),
+      POSTED,
+    ))
+    renderApp('/reception/appointments?tab=missed')
+    await userEvent.click(await screen.findByRole('button', { name: 'Rebook Test Patient Four' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Book appointment' })
+    await waitFor(() => expect(within(dialog).getByLabelText(/Journey/)).toHaveValue('7'))
+    setValue(within(dialog).getByLabelText('Date'), '2026-12-21')
+    await within(dialog).findByRole('option', { name: '09:15' })
+    await userEvent.selectOptions(within(dialog).getByLabelText('Time'), '09:15')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Book' }))
+    await waitFor(() => expect(callsTo(fetch, 'POST', '/appointments')).toHaveLength(1))
+    expect(callsTo(fetch, 'POST', '/appointments')[0]!.body).toMatchObject({ rebooked_from_id: 501, journey_id: 7 })
+  })
+})
+
+describe('the Journey in the appointment dialog and the reschedule form', () => {
+  const FOLLOW_UP = appt({ appointment_type_id: 8, appointment_type: 'Follow-up' })
+  const LINKED = appt({ appointment_type_id: 8, appointment_type: 'Follow-up', journey_id: 7, journey: { id: 7, label: 'Test Acne Course' } })
+  const detailsOf = (a: ReturnType<typeof appt>) => on('GET', '/appointments/301', () => json(200, { appointment: a, events: EVENTS }))
+  const rescheduling = async () => {
+    renderApp('/reception/appointments')
+    const dialog = await openAppointment()
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Reschedule' }))
+    await waitFor(() => expect(within(dialog).getByLabelText('Time')).toHaveValue('09:00'))
+    return dialog
+  }
+
+  it('shows the journey of a linked appointment in its details, and as text when rescheduling', async () => {
+    const fetch = apptApi(DESK, ...withJourneys(detailsOf(LINKED), on('POST', '/appointments/301/reschedule', () => json(200, { appointment: LINKED }))))
+    const dialog = await rescheduling()
+    expect(within(dialog).getByText('Test Acne Course')).toBeInTheDocument()
+    expect(within(dialog).getByText(/Moving keeps the link to this journey/)).toBeInTheDocument()
+    expect(within(dialog).queryByRole('combobox', { name: /Journey/ })).not.toBeInTheDocument()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Move appointment' }))
+    await waitFor(() => expect(callsTo(fetch, 'POST', '/appointments/301/reschedule')).toHaveLength(1))
+    expect(callsTo(fetch, 'POST', '/appointments/301/reschedule')[0]!.body).not.toHaveProperty('journey_id')
+  })
+
+  it('asks for a journey when rescheduling an unlinked needs-journey appointment, and sends it', async () => {
+    const fetch = apptApi(DESK, ...withJourneys(detailsOf(FOLLOW_UP), on('POST', '/appointments/301/reschedule', () => json(200, { appointment: LINKED }))))
+    const dialog = await rescheduling()
+    const field = await within(dialog).findByLabelText(/Journey/)
+    expect(field).toHaveAttribute('aria-required', 'true')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Move appointment' }))
+    expect(await within(dialog).findByText("Choose the patient's treatment journey for this appointment type.")).toBeInTheDocument()
+    expect(callsTo(fetch, 'POST', '/appointments/301/reschedule')).toHaveLength(0)
+    await userEvent.selectOptions(field, JOURNEY_LABEL)
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Move appointment' }))
+    await waitFor(() => expect(callsTo(fetch, 'POST', '/appointments/301/reschedule')).toHaveLength(1))
+    expect(callsTo(fetch, 'POST', '/appointments/301/reschedule')[0]!.body).toMatchObject({ journey_id: 7, version: 1 })
+  })
+
+  it('asks for no journey for an unlinked appointment of an optional type', async () => {
+    apptApi(DESK, ...withJourneys())
+    const dialog = await rescheduling()
+    expect(within(dialog).queryByLabelText(/Journey/)).not.toBeInTheDocument()
+  })
+
+  it('asks for no journey while journeys are switched off', async () => {
+    apptApi(DESK, at('GET', '/appointments/options', () => json(200, JOURNEYS_OFF)), detailsOf(FOLLOW_UP), ...withJourneys())
+    const dialog = await rescheduling()
+    expect(within(dialog).queryByLabelText(/Journey/)).not.toBeInTheDocument()
+  })
+
+  it('names a refusal of the server on the Journey field when rescheduling', async () => {
+    apptApi(DESK, ...withJourneys(detailsOf(FOLLOW_UP), on('POST', '/appointments/301/reschedule', () => failure(422, 'journey_other_patient', 'This journey belongs to another patient.', 'journey_id'))))
+    const dialog = await rescheduling()
+    await userEvent.selectOptions(await within(dialog).findByLabelText(/Journey/), JOURNEY_LABEL)
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Move appointment' }))
+    await waitFor(() => expect(within(dialog).getByLabelText(/Journey/)).toHaveAccessibleDescription('This journey belongs to another patient.'))
+  })
+})
+
+describe('Verify F1: a rebook whose missed appointment journey is no longer active', () => {
+  const STALE = appt({ id: 501, status: 'missed', local_date: '2026-12-16', patient_name: 'Test Patient Four', start: '10:00', patient_id: 104, appointment_type_id: 7, journey_id: 7, journey: { id: 7, label: 'Test Acne Course' } })
+  const rebook = async (active: unknown[], ...more: Route[]) => {
+    const fetch = apptApi(DESK,
+      at('GET', '/journeys/active', () => json(200, { items: active })),
+      at('GET', '/appointments/missed', () => json(200, { from: '2026-12-12', to: TODAY, branch_id: 11, items: [STALE] })),
+      ...more)
+    renderApp('/reception/appointments?tab=missed')
+    await userEvent.click(await screen.findByRole('button', { name: 'Rebook Test Patient Four' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Book appointment' })
+    setValue(within(dialog).getByLabelText('Date'), '2026-12-21')
+    await within(dialog).findByRole('option', { name: '09:15' })
+    await userEvent.selectOptions(within(dialog).getByLabelText('Time'), '09:15')
+    return { fetch, dialog }
+  }
+
+  it('does not send the stale journey when the picker is empty', async () => {
+    const { fetch, dialog } = await rebook([], POSTED)
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Book' }))
+    await waitFor(() => expect(callsTo(fetch, 'POST', '/appointments')).toHaveLength(1))
+    expect(callsTo(fetch, 'POST', '/appointments')[0]!.body).not.toHaveProperty('journey_id')
+  })
+
+  it('does not send the stale journey when the picker lists other journeys', async () => {
+    const { fetch, dialog } = await rebook([ACTIVE_JOURNEYS.items[1]], POSTED)
+    await waitFor(() => expect(within(dialog).getByLabelText('Journey')).toHaveValue(''))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Book' }))
+    await waitFor(() => expect(callsTo(fetch, 'POST', '/appointments')).toHaveLength(1))
+    expect(callsTo(fetch, 'POST', '/appointments')[0]!.body).not.toHaveProperty('journey_id')
+  })
+
+  it('shows a Journey refusal even when the field is not shown', async () => {
+    const { dialog } = await rebook([], on('POST', '/appointments', () => failure(409, 'journey_not_active', 'This journey is on hold.', 'journey_id')))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Book' }))
+    expect(await within(dialog).findByText('This journey is on hold.')).toBeInTheDocument()
   })
 })

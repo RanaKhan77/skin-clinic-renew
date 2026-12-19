@@ -16,6 +16,7 @@ import {
   keys, PERMISSION, slotFieldOf, STATUS_TONE, statusLabel, useApptOptions, useDetails,
   type ApptEvent, type Appointment, type ApptOptions,
 } from './appointmentsApi'
+import { JOURNEY_REQUIRED_TEXT, JourneyField } from './JourneyField'
 import { OverbookWarning, SlotFields, type SlotErrors } from './SlotFields'
 
 // The appointment dialog (prototype action "apptMenu"; PRD #55 req. 6 to 9, 12; tech spec D7, D8):
@@ -120,7 +121,13 @@ function Body({
   const [slotErrors, setSlotErrors] = useState<SlotErrors>({})
   const [why, setWhy] = useState('')
   const [reasonError, setReasonError] = useState<string | undefined>()
+  const [journeyId, setJourneyId] = useState('')
+  const [journeyError, setJourneyError] = useState<string | undefined>()
   const branch = options.branches.find((b) => b.id === current.branch_id)
+  // F-10 (AC-APT-03): moving an appointment of a type that needs a journey, saved before F-10 without one,
+  // asks for an Active journey of the patient; a linked appointment keeps its link.
+  const needsJourney = options.appointment_types.find((t) => t.id === current.appointment_type_id)?.needs_journey === true
+  const askJourney = current.journey_id === null && needsJourney && branch?.journeys_enabled === true && current.patient_id !== null
 
   const refresh = () => void queryClient.invalidateQueries({ queryKey: keys.all })
   // Passed its cut-off meanwhile (409 appointment_missed): say so and load the day and this
@@ -151,6 +158,7 @@ function Body({
         start_time: slot.time || undefined,
         ...(why.trim() ? { reason: why.trim() } : {}),
         ...(overbook ? { overbook: true } : {}),
+        ...(askJourney && journeyId ? { journey_id: Number(journeyId) } : {}),
         version: current.version,
       }
       return api<{ appointment: Appointment }>(`/appointments/${current.id}/reschedule`, { json: body, idempotencyKey: request.idFor(body) })
@@ -169,6 +177,7 @@ function Body({
         if (err.details?.can_overbook === true) return setWarn(true)
         return setSlotErrors({ start_time: err.message })
       }
+      if (err.field === 'journey_id') return setJourneyError(err.message)
       const field = slotFieldOf(err.field)
       if (field) return setSlotErrors({ [field]: err.message })
       setError(err.message)
@@ -215,6 +224,7 @@ function Body({
     setWarn(false)
     setSlotErrors({})
     setReasonError(undefined)
+    setJourneyError(undefined)
     setWhy('')
   }
   const submitCancel = () => {
@@ -226,6 +236,8 @@ function Body({
   const submitMove = (overbook: boolean) => {
     setError(null)
     setSlotErrors({})
+    setJourneyError(undefined)
+    if (askJourney && !journeyId) return setJourneyError(JOURNEY_REQUIRED_TEXT)
     move.mutate(overbook)
   }
 
@@ -297,6 +309,7 @@ function Body({
             {current.overbooked ? <Badge tone="blue">Overbooked</Badge> : null}
           </Detail>
           <Detail label="Type">{current.appointment_type}</Detail>
+          {current.journey ? <Detail label="Journey">{current.journey.label}</Detail> : null}
           <Detail label="Doctor">{current.doctor}</Detail>
           <Detail label="When">{`${formatDate(current.local_date)} · ${current.start} to ${current.end}`}</Detail>
           <Detail label="Source">{options.sources.find((s) => s.value === current.source)?.label ?? current.source}</Detail>
@@ -320,6 +333,14 @@ function Body({
                 setWarn(false)
               }}
             />
+            {askJourney ? (
+              <JourneyField patientId={current.patient_id!} branchId={current.branch_id} needs value={journeyId} error={journeyError} onChange={(v) => { setJourneyId(v); setJourneyError(undefined) }} />
+            ) : null}
+            {current.journey ? (
+              <div className="md:col-span-2">
+                <Hint>Moving keeps the link to this journey.</Hint>
+              </div>
+            ) : null}
             <TextField label="Reason (optional)" className="md:col-span-2" maxLength={200} value={why} onChange={(e) => setWhy(e.target.value)} />
             {warn ? (
               <div className="md:col-span-2">

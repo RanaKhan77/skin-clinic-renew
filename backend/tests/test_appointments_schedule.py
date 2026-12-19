@@ -225,7 +225,7 @@ def test_the_migration_creates_the_four_tables_with_their_keys_and_indexes(engin
         ("visit_id", "visit"),
         ("rebooked_from_id", "appointment"),
     } <= fks
-    assert not any(col == "journey_id" for col, _ in fks)  # STUB(F-10): no key until journeys exist
+    assert ("journey_id", "treatment_journey") in fks  # F-10: the key to the journey (task #63)
     with engine.connect() as conn:
         index = conn.execute(
             text("SELECT indexdef FROM pg_indexes WHERE indexname = 'uq_appointment_doctor_slot'")

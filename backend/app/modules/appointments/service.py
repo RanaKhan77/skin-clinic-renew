@@ -56,6 +56,10 @@ from app.modules.appointments.schemas import (
     RescheduleIn,
 )
 from app.modules.audit.service import record_event
+from app.modules.journeys import sessions as journey_sessions
+from app.modules.journeys.access import enabled as journeys_enabled
+from app.modules.journeys.link import check_link
+from app.modules.journeys.reads import labels as journey_labels
 from app.modules.masters.models.doctors import Doctor, DoctorBranch, DoctorSchedule
 from app.modules.masters.models.lists import AppointmentType
 from app.modules.masters.service import active_options
@@ -413,6 +417,8 @@ def _appointment_rows(
         }
     doctors = _names(db, Doctor, (r.doctor_id for r in rows))
     types = _names(db, AppointmentType, (r.appointment_type_id for r in rows))
+    # The label only of a journey the actor may see; another's keeps its id and has ``journey`` null.
+    journeys = journey_labels(db, actor, {r.journey_id for r in rows if r.journey_id is not None})
     out = []
     for r in rows:
         start, end = _times(r, zone)
@@ -442,6 +448,12 @@ def _appointment_rows(
                 "version": r.version,
                 "clash": _block_out(_clash(r, zone, holidays, leave)),
                 "rebooked_from_id": r.rebooked_from_id,
+                "journey_id": r.journey_id,
+                "journey": (
+                    {"id": r.journey_id, "label": journeys[r.journey_id]}
+                    if r.journey_id in journeys
+                    else None
+                ),
             }
         )
     return out
@@ -486,13 +498,24 @@ def options(db: Session, actor: Actor) -> dict[str, Any]:
                 "code": b.code,
                 "name": b.name,
                 "doctors": [{"id": d.id, "name": d.name} for d in _branch_doctors(db, actor, b, visible)],
+                "journeys_enabled": journeys_enabled(db, actor.organisation_id, b.id),
             }
             for b in held
         ],
         "active_branch_id": active,
+        "journeys_enabled": journeys_enabled(db, actor.organisation_id, active)
+        if active is not None
+        else False,
         "today": today,
         "appointment_types": [
-            {"id": t.id, "name": t.name, "system_code": getattr(t, "system_code", None)} for t in types
+            {
+                "id": t.id,
+                "name": t.name,
+                "system_code": getattr(t, "system_code", None),
+                "needs_journey": bool(t.needs_journey),
+                "counts_as_session": bool(t.counts_as_session),
+            }
+            for t in types
         ],
         "default_appointment_type_id": default,
         "sources": [{"value": v, "label": SOURCE_LABELS[v]} for v in SOURCES],
@@ -1292,6 +1315,13 @@ def book(db: Session, actor: Actor, body: AppointmentIn) -> dict[str, Any]:
             raise _invalid("Book and arrive is for today only.", "arrive_today_only", "date")
         if branch.id != actor.active_branch_id:
             raise Conflict(SWITCH_BRANCH, code="switch_branch")
+    # F-10 (AC-APT-03): after the type and the patient lock, before the slot; the journey row is held
+    # FOR SHARE until commit (lock order appointment, patient, journey, doctor-day, holiday, leave).
+    # A new patient has no journey yet, so a refusal here takes no patient number.
+    journey_id = check_link(
+        db, actor, patient_id=patient.id if patient is not None else None, branch_id=branch.id,
+        type_id=type_id, journey_id=body.journey_id,
+    )  # fmt: skip
     with db.begin_nested():
         taken = _take_slot(db, actor, branch, doctor, body.date, body.start_time, overbook=body.overbook)
         if prepared is not None and body.new_patient is not None:
@@ -1313,7 +1343,7 @@ def book(db: Session, actor: Actor, body: AppointmentIn) -> dict[str, Any]:
             source=source,
             note=(body.note or "").strip() or None,
             overbooked=taken.overbooked,
-            journey_id=None,  # PRD req. 18: the journey link stays empty until F-10
+            journey_id=journey_id,
             rebooked_from_id=rebooked.id if rebooked is not None else None,
         )
         if rebooked is not None:
@@ -1499,10 +1529,17 @@ def reschedule(db: Session, actor: Actor, appointment_id: int, body: RescheduleI
     _not_missed(db, row)
     branch = diary_branch(db, actor, row.branch_id)
     doctor = doctor_at(db, actor, branch, body.doctor_id or row.doctor_id)
+    # F-10 (PRD #62 req. 12): a linked appointment keeps its link (still Active when its type needs
+    # one); an unlinked one of a needs-journey type is linked with the move. Before the slot lock.
+    journey_id = check_link(
+        db, actor, patient_id=row.patient_id, branch_id=row.branch_id, type_id=row.appointment_type_id,
+        journey_id=body.journey_id, current_journey_id=row.journey_id,
+    )  # fmt: skip
     with db.begin_nested():
         taken = _take_slot(
             db, actor, branch, doctor, body.date, body.start_time, overbook=body.overbook, exclude_id=row.id
         )
+        row.journey_id = journey_id
         old_start, old_doctor = row.starts_at, row.doctor_id
         row.local_date, row.starts_at, row.ends_at = taken.day, taken.starts_at, taken.ends_at
         row.doctor_id, row.overbooked = doctor.id, taken.overbooked
@@ -1584,6 +1621,9 @@ def _arrive_row(db: Session, actor: Actor, row: Appointment) -> dict[str, Any]:
     row.status, row.arrived_at, row.visit_id = ARRIVED, _now(), visit["id"]
     db.flush()
     _event(db, actor, row, "arrived", visit_id=visit["id"])
+    # F-10 (PRD #62 req. 22): a linked appointment of a counting type records an attended session on
+    # its journey, in this transaction; it never refuses the arrival.
+    journey_sessions.on_arrival(db, actor, row)
     _notify_doctor(db, row, visit)
     return {"visit": visit, "slip": opened["slip"]}
 

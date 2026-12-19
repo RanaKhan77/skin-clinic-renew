@@ -6,12 +6,15 @@ import { GalleryPage } from '../features/dev/GalleryPage'
 import { initials } from '../lib/format'
 import { visibleMenu } from './layout/menu'
 import { Button } from './ui/Button'
+import { JourneyCard } from './ui/JourneyCard'
 import { DayGrid, type DayGridCell } from './ui/DayGrid'
 import { FilterBar } from './ui/FilterBar'
 import { Note } from './ui/Misc'
 import { PrintSheet } from './ui/PrintSheet'
+import { ProgressBar } from './ui/ProgressBar'
 import { EmptyState, ErrorState, LoadingState } from './ui/States'
 import { TextField } from './ui/TextField'
+import { Timeline } from './ui/Timeline'
 
 // The gallery shows the bell's list, whose lines link to records: it needs a router.
 const renderGallery = () =>
@@ -383,5 +386,93 @@ describe('gallery: the day grid (F-08-T4)', () => {
     expect(within(grid).getByRole('button', { name: 'Book Dr. Sample at 09:15' })).toBeInTheDocument()
     expect(within(grid).getByRole('button', { name: /^Appointment 09:00, Scheduled/ })).toBeInTheDocument()
     expect(within(grid).getByLabelText(/blocked/)).toBeInTheDocument()
+  })
+})
+
+describe('shared components added in F-10 (ProgressBar, JourneyCard, Timeline)', () => {
+  it('the progress bar is a progressbar with its value, its maximum and a text label', () => {
+    render(<ProgressBar name="Acne progress" value={3} max={6} label="3 of 6 sessions" />)
+    const bar = screen.getByRole('progressbar', { name: 'Acne progress' })
+    expect(bar).toHaveAttribute('aria-valuenow', '3')
+    expect(bar).toHaveAttribute('aria-valuemin', '0')
+    expect(bar).toHaveAttribute('aria-valuemax', '6')
+    expect(bar).toHaveAttribute('aria-valuetext', '3 of 6 sessions')
+    expect(screen.getByText('3 of 6 sessions')).toBeInTheDocument()
+  })
+
+  it('the progress bar keeps a count above the plan in its text but never overfills', () => {
+    render(<ProgressBar name="Over" value={7} max={6} label="7 of 6 sessions" />)
+    const bar = screen.getByRole('progressbar', { name: 'Over' })
+    expect(bar).toHaveAttribute('aria-valuenow', '6')
+    expect(screen.getByText('7 of 6 sessions')).toBeInTheDocument()
+  })
+
+  it('the journey card is one keyboard-focusable button that opens', async () => {
+    const onOpen = vi.fn()
+    render(
+      <JourneyCard
+        label="Open Acne journey"
+        title="Acne"
+        subtitle="Skin"
+        status={<span>Active</span>}
+        lines={['Dr. Test', 'Next 22 Dec 2026']}
+        progress={<ProgressBar name="p" value={1} max={2} label="1 of 2 sessions" />}
+        onOpen={onOpen}
+      />,
+    )
+    const card = screen.getByRole('button', { name: 'Open Acne journey' })
+    expect(card).toHaveTextContent('Acne')
+    expect(card).toHaveTextContent('Skin')
+    expect(card).toHaveTextContent('Next 22 Dec 2026')
+    card.focus()
+    await userEvent.keyboard('{Enter}')
+    expect(onOpen).toHaveBeenCalledTimes(1)
+  })
+
+  it('the journey card describes its status, progress and lines to screen readers (review #67 F2)', () => {
+    render(
+      <JourneyCard
+        label="Open Acne journey"
+        title="Acne"
+        status={<span>Active</span>}
+        lines={['Dr. Test', 'Next 22 Dec 2026']}
+        progress={<ProgressBar name="p" value={1} max={2} label="1 of 2 sessions" />}
+        onOpen={() => {}}
+      />,
+    )
+    const card = screen.getByRole('button', { name: 'Open Acne journey' })
+    expect(card).toHaveAccessibleDescription(/Active.*1 of 2 sessions.*Dr\. Test.*Next 22 Dec 2026/)
+  })
+
+  it('the journey card marks the selected one', () => {
+    render(<JourneyCard label="Open one" title="One" status={<span>Active</span>} selected onOpen={() => {}} />)
+    expect(screen.getByRole('button', { name: 'Open one' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('the timeline is an ordered list with a time and a label per item', () => {
+    render(
+      <Timeline
+        label="Sample timeline"
+        items={[
+          { key: 1, time: '12 Dec 2026', label: 'Completed', detail: 'Test Admin' },
+          { key: 2, time: '05 Nov 2026', label: 'Journey started' },
+        ]}
+      />,
+    )
+    const list = screen.getByRole('list', { name: 'Sample timeline' })
+    expect(list.tagName).toBe('OL')
+    const items = within(list).getAllByRole('listitem')
+    expect(items).toHaveLength(2)
+    expect(items[0]).toHaveTextContent('12 Dec 2026')
+    expect(items[0]).toHaveTextContent('Completed')
+    expect(items[0]).toHaveTextContent('Test Admin')
+  })
+
+  it('the gallery shows all three', async () => {
+    renderGallery()
+    expect(screen.getByRole('heading', { name: 'Journey card, progress bar and timeline' })).toBeInTheDocument()
+    expect(screen.getByRole('progressbar', { name: 'Sample progress' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Open sample journey' })).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Sample journey timeline' })).toBeInTheDocument()
   })
 })

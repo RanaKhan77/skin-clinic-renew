@@ -25,18 +25,17 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import NAME_LEN, Base, BranchScoped, CoreColumns, LegacyTrace
+
+# The statuses live in a plain module (inv#9: pure rule modules import them without the ORM); re-exported.
+from app.modules.appointments.statuses import ARRIVED as ARRIVED
+from app.modules.appointments.statuses import CANCELLED as CANCELLED
+from app.modules.appointments.statuses import COMPLETED as COMPLETED
+from app.modules.appointments.statuses import HOLDING as HOLDING
+from app.modules.appointments.statuses import MISSED as MISSED
+from app.modules.appointments.statuses import SCHEDULED as SCHEDULED
+from app.modules.appointments.statuses import STATUSES as STATUSES
 from app.modules.masters.models.lists import sources, table_args
 
-# Statuses (PRD req. 6; REQ-APT-008, BR-APT-015). ``completed`` is set by the consultation (F-09);
-# no F-08 code path writes it, the check constraint only keeps room for it.
-SCHEDULED = "scheduled"
-ARRIVED = "arrived"
-CANCELLED = "cancelled"
-MISSED = "missed"
-COMPLETED = "completed"
-STATUSES = (SCHEDULED, ARRIVED, CANCELLED, MISSED, COMPLETED)
-# The statuses that hold a slot (the "taken" test and the double-booking index).
-HOLDING = (SCHEDULED, ARRIVED)
 # Where the booking came from (PRD req. 13): a plain fixed list, no integration.
 SOURCES = ("walk_in", "phone", "website", "whatsapp", "other")
 # Status event kinds (PRD req. 7, 15; REQ-APT-006, BR-APT-013).
@@ -84,7 +83,9 @@ class Appointment(CoreColumns, BranchScoped, LegacyTrace, Base):
         BigInteger, _fk("appointment"), comment="The missed appointment this one rebooks"
     )
     journey_id: Mapped[int | None] = mapped_column(
-        BigInteger, comment="STUB(F-10): the treatment journey; no foreign key until journeys exist"
+        BigInteger,
+        _fk("treatment_journey"),
+        comment="The treatment journey (F-10); required for a type that needs a journey",
     )
 
     __table_args__ = table_args(
@@ -186,6 +187,7 @@ Index(
     postgresql_where=text("visit_id IS NOT NULL"),
 )
 Index("ix_appointment_rebooked_from_id", Appointment.rebooked_from_id)
+Index("ix_appointment_journey_id", Appointment.journey_id, postgresql_where=text("journey_id IS NOT NULL"))
 Index(
     "ix_appointment_status_event_appointment_at",
     AppointmentStatusEvent.appointment_id,

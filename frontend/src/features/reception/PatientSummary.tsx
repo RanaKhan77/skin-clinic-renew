@@ -10,6 +10,7 @@ import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States
 import { api, ApiError } from '../../lib/api'
 import { useAuth } from '../../lib/authContext'
 import { formatDate, formatDateTime } from '../../lib/format'
+import { JourneysSection } from '../journeys/JourneysSection'
 import { money } from '../masters/mastersApi'
 import type { DialogState } from './ReceptionDialogs'
 import {
@@ -18,8 +19,8 @@ import {
 } from './receptionApi'
 
 // What reception sees of one patient from a search result or the list: the details, the opening
-// balance, the documents and the past visits (REQ-REG-005). Treatments and consultations join
-// this panel when F-09 and F-10 add them; the full profile is F-18.
+// balance, the treatment journeys (F-10), the documents and the past visits (REQ-REG-005).
+// Consultations join this panel when F-09 adds them; the full profile is F-18.
 
 const ageText = (p: PatientDetails) =>
   p.age === null ? '—' : `${p.age} ${p.age === 1 ? 'year' : 'years'}${p.dob_is_estimated ? ' (estimated)' : ''}`
@@ -88,6 +89,7 @@ export function PatientSummary({ patientId, onOpen }: { patientId: number; onOpe
         <Detail label="Registered">{formatDate(p.registered_at)}</Detail>
         <Detail label="Opening balance">{p.opening_balance === null ? null : money(p.opening_balance)}</Detail>
       </DetailList>
+      {can('journeys.view') ? <JourneysSection patientId={p.id} patientClosed={closed} /> : null}
       <Documents patientId={p.id} documents={p.documents} />
       <Visits patientId={p.id} />
     </div>

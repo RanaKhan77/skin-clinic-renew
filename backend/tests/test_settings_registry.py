@@ -224,3 +224,27 @@ def test_a_decimal_json_number_outside_the_range_is_refused(value):
 def test_a_decimal_setting_refuses_bool_nan_and_infinity(value):
     with pytest.raises(_registry().InvalidValue):
         _registry().validate_value(_decimal_entry(), value)
+
+
+# --- The first branch-scoped entry (F-10-T1; PRD #62 req. 15) ------------------------------------
+
+
+def test_a_branch_scoped_setting_takes_the_branch_value_else_the_organisation_value_else_the_default(
+    db, world, set_setting
+):
+    """``journeys.enabled`` is declared for the organisation with a per-branch override."""
+    assert "journeys.enabled" in _catalogue(), "journeys.enabled is not declared"
+    assert _catalogue()["journeys.enabled"].scope == "branch"
+    from app.modules.settings.service import get_setting
+
+    org = world.organisation.id
+    a1, a2 = world.branches
+
+    def value(branch) -> bool:
+        return get_setting("journeys.enabled", organisation_id=org, branch_id=branch.id, db=db)
+
+    assert (value(a1), value(a2)) == (True, True)  # the default
+    set_setting("journeys.enabled", False, organisation_id=org)
+    assert (value(a1), value(a2)) == (False, False)  # the organisation value
+    set_setting("journeys.enabled", True, organisation_id=org, branch_id=a2.id)
+    assert (value(a1), value(a2)) == (False, True)  # the branch override

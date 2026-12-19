@@ -137,7 +137,7 @@ def _rows(db: Session, actor: Actor, patients: Sequence[Patient]) -> list[dict[s
 # --- Search (PRD req. 1; REQ-REG-001, BR-REG-005) -------------------------------------------------
 
 
-def _text_condition(text: str) -> tuple[ColumnElement[bool], list[ColumnElement[int]]]:
+def text_condition(text: str) -> tuple[ColumnElement[bool], list[ColumnElement[int]]]:
     """The match condition for the typed text and its ordering keys: the exact patient number
     first, then names that start with the text."""
     digits = _SEARCH_SPACING.sub("", text)
@@ -171,7 +171,7 @@ def search(db: Session, actor: Actor, *, q: str, filter: str = "all", page: int 
     text = q.strip()
     order: list[ColumnElement[int]] = []
     if text:
-        condition, order = _text_condition(text)
+        condition, order = text_condition(text)
         query = query.where(condition)
     total = int(db.scalar(select(func.count()).select_from(query.order_by(None).subquery())) or 0)
     last = (
@@ -643,7 +643,7 @@ class VisitPlan:
     appointment_type_id: int | None
 
 
-def _doctor_at(db: Session, actor: Actor, branch: Branch, doctor_id: int, field: str) -> Doctor:
+def doctor_at_branch(db: Session, actor: Actor, branch: Branch, doctor_id: int, field: str) -> Doctor:
     """An active doctor of the organisation with an active link to ``branch``."""
     doctor = db.scalar(
         select(Doctor)
@@ -680,7 +680,7 @@ def plan_visit(db: Session, actor: Actor, branch: Branch, body: VisitIn, *, pref
     """Check the visit's doctor, department and visit type at ``branch`` before anything is written."""
     if body.doctor_id is None:
         raise _required(f"{prefix}doctor_id", "Doctor")
-    doctor = _doctor_at(db, actor, branch, body.doctor_id, f"{prefix}doctor_id")
+    doctor = doctor_at_branch(db, actor, branch, body.doctor_id, f"{prefix}doctor_id")
     if body.department_id is not None:
         if not _branch_department(db, actor, branch, body.department_id):
             raise _invalid("Choose a department of this branch.", f"{prefix}department_id")
@@ -817,7 +817,7 @@ def charges_preview(db: Session, actor: Actor, body: ChargesIn) -> dict[str, Any
     patient = get_visible(db, actor, body.patient_id) if body.patient_id is not None else None
     if body.doctor_id is None:
         raise _required("doctor_id", "Doctor")
-    doctor = _doctor_at(db, actor, branch, body.doctor_id, "doctor_id")
+    doctor = doctor_at_branch(db, actor, branch, body.doctor_id, "doctor_id")
     charges = charges_for(db, actor, branch, patient.id if patient else None, doctor, datetime.now(UTC))
     return {
         "doctor_id": doctor.id,

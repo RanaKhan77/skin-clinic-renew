@@ -80,6 +80,31 @@ PERMISSIONS: dict[str, tuple[str, str]] = {
         "appointments",
         "Add, edit, deactivate and reactivate clinic holidays and doctors' leave",
     ),
+    # F-10: treatment journeys (PRD #62 req. 16; Product Owner decisions of 2026-12-19, which differ
+    # from Master PRD §3.2 on purpose: the administrator holds every code and doctors and
+    # administrators close, discontinue and reopen).
+    "journeys.view": (
+        "journeys",
+        "See journeys, their status and progress, the timeline and the Treatments list",
+    ),
+    "journeys.view_all": (
+        "journeys",
+        "See and act on every journey at the user's branches (without it: only journeys whose doctor "
+        "is linked to the user)",
+    ),
+    "journeys.create": ("journeys", "Start a journey"),
+    "journeys.edit": (
+        "journeys",
+        "Edit a journey, put it on hold or resume it, record a completed session without an "
+        "appointment, undo a session completion",
+    ),
+    "journeys.close": ("journeys", "Mark a journey Completed"),
+    "journeys.cancel": ("journeys", "Mark a journey Discontinued"),
+    "journeys.reopen": ("journeys", "Reopen a Completed or Discontinued journey"),
+    "journeys.notes.view": ("journeys", "Read journey notes, outcome notes and reasons"),
+    "journeys.notes.create": ("journeys", "Add a note to a journey"),
+    "journeys.sessions.view": ("journeys", "See a journey's session records"),
+    "journeys.sessions.complete": ("journeys", "Mark an attended session completed"),
 }
 
 # module -> title shown above its permissions in the matrix editor.
@@ -88,6 +113,7 @@ MODULE_TITLES: dict[str, str] = {
     "appointments": "Appointments",
     "audit": "Activity history",
     "files": "Files",
+    "journeys": "Treatment journeys",
     "masters": "Masters",
     "migration": "Migration",
     "patients": "Registration and patient profile",
@@ -125,6 +151,17 @@ DEFAULT_ROLES: dict[str, tuple[str, ...]] = {
     "appointments.manage": ("admin", "reception"),
     "appointments.overbook": ("admin", "manager"),
     "appointments.schedule.manage": ("admin", "manager"),
+    "journeys.view": ("admin", "manager", "reception", "doctor", "procedure_staff"),
+    "journeys.view_all": ("admin", "manager", "reception", "procedure_staff"),
+    "journeys.create": ("admin", "doctor"),
+    "journeys.edit": ("admin", "doctor"),
+    "journeys.close": ("admin", "doctor"),
+    "journeys.cancel": ("admin", "doctor"),
+    "journeys.reopen": ("admin", "doctor"),
+    "journeys.notes.view": ("admin", "manager", "doctor", "procedure_staff"),
+    "journeys.notes.create": ("admin", "doctor", "procedure_staff"),
+    "journeys.sessions.view": ("admin", "manager", "doctor", "procedure_staff"),
+    "journeys.sessions.complete": ("admin", "doctor", "procedure_staff"),
 }
 
 ACCESS_ATTR = "__access_rule__"

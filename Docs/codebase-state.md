@@ -1,7 +1,7 @@
 # Codebase state
 
 What is built and wired today, as opposed to what is planned. `verify` updates it when a Feature
-changes it. Last updated at Feature #55 (F-08) Verify, on the F-08 branch.
+changes it. Last updated at Feature #62 (F-10) Verify, on the Feature branch `feature/F-10-treatment-journeys`.
 
 ## Built and live
 
@@ -399,7 +399,7 @@ tested with invented data only; real appointments arrive through F-22.
 - **Appointments module (F-08-T01 to T04):** `modules/appointments` (`models.py`, `rules.py`,
   `service.py`, `missed.py`, `routes.py`, `schemas.py`).
   - **Models:** `appointment` (patient, doctor, branch, appointment type, start and end, local date,
-    status, `overbooked`, optional journey link kept as a plain id until F-10, `visit_id` once arrived,
+    status, `overbooked`, optional journey link (a foreign key to `treatment_journey` since F-10), `visit_id` once arrived,
     `rebooked_from_id`, booking source, walk-in and unregistered-caller details), `appointment_status_event`
     (append-only history: booked, rescheduled, cancelled, arrived, missed, missed_closed),
     `holiday` (one branch, one date) and `doctor_leave` (whole days or part of one day). All are branch
@@ -445,6 +445,49 @@ tested with invented data only; real appointments arrive through F-22.
 - **Checks at F-08:** full backend suite 1518 passed at Feature head `6d6f178` (code as `88240cc`), before
   the Verify repairs R1 to R14 (each with its own tests); 340 screen tests; desktop browser test passed.
 
+## Built in F-10 (on the Feature branch `feature/F-10-treatment-journeys`, not yet merged into `develop`; Feature #62)
+
+Doctors start and manage treatment journeys, sessions are recorded and completed, and follow-up and session appointments need a journey. Built and tested with invented data only.
+
+- **Journeys module (F-10-T01 to T04):** `modules/journeys` (`models.py`, `rules.py`, `service.py`, `sessions.py`,
+  `link.py`, `reads.py`, `access.py`, `routes.py`, `schemas.py`).
+  - **Models:** `treatment_journey`, `journey_note`, `journey_session` and `journey_event`, all branch owned with the
+    shared columns, `version` and the legacy trace, and audited. `appointment.journey_id` is now a foreign key
+    (restrict) to `treatment_journey`; `appointment_type` has the flags `needs_journey` and `counts_as_session`
+    (default false). Check constraints hold the status, origin, note kind, session status and source, and the
+    attended, undone and completed column rules.
+  - **Rules (`rules.py`, no database):** the status moves with the permission and text each needs, the start-date
+    and planned-session bounds, the treatment-required rule, `progress` (completed sessions only, last and next
+    visit), `number_sessions` and the session moves.
+  - **Service:** start (patient row locked), edit (doctor, start date, planned sessions; a treatment only when none),
+    hold, resume, complete and discontinue (outcome notes), reopen (reason), notes. Sessions: attended on
+    arrival (`on_arrival`, called by F-08's arrival in its own transaction, never refusing it, also with the
+    switch off), complete, record without an appointment, undo with a reason. Every write makes a journey event and
+    honours the request id and `version`.
+  - **F-08 changes:** booking, book and arrive, rebook and reschedule call `check_link` (AC-APT-03; the journey row
+    locked shared after the patient and before the slot); the lock order is appointment, patient, journey, doctor-day,
+    holiday, leave; arrival calls `on_arrival`; F-08 answers carry the journey label and the types' two flags; the
+    options answer carries `journeys_enabled`.
+  - **Routes (`/api/v1`):** `GET /journeys/options`, `/journeys/active`, `/journeys/{id}`, `/journeys/{id}/timeline`,
+    `/journeys/{id}/sessions`, `/patients/{id}/journeys`; `POST /journeys/search`, `POST /journeys`, `PATCH
+    /journeys/{id}`, `POST /journeys/{id}/hold`, `/resume`, `/complete`, `/discontinue`, `/reopen`, `/notes`,
+    `POST /journeys/{id}/sessions` (record) and `POST /journeys/{id}/sessions/{session_id}/complete` and `/undo`.
+- **Permissions (eleven):** `journeys.view` (admin, manager, reception, doctor, procedure staff), `journeys.view_all`
+  (all of those but doctor), `journeys.create`, `journeys.edit`, `journeys.close`, `journeys.cancel` and
+  `journeys.reopen` (admin, doctor), `journeys.notes.view` and `journeys.sessions.view` (admin, manager, doctor,
+  procedure staff), `journeys.notes.create` and `journeys.sessions.complete` (admin, doctor, procedure staff).
+- **Settings:** `journeys.enabled` (organisation value with a branch override; the first branch-scoped entry),
+  `journeys.require_treatment` (default on) and `journeys.max_future_start_days` (default 30, 0 to 365).
+- **Screens (F-10-T05):** `features/journeys`: the Journeys section in the Reception patient details panel (cards,
+  Start journey), the journey view `/reception/treatments/:journeyId`, Reception › Treatments
+  `/reception/treatments` (permission `journeys.view`), the dialogs, and the Journey field of the F-08 booking and
+  reschedule dialogs. Desktop width only; the tablet pass is later.
+- **Migration:** `a3f7c9e1d5b8` (follows F-08's `e8a4d2c6f1b3`). Alembic head: **`a3f7c9e1d5b8`**. No data.
+- **Tests:** `tests/test_journeys.py`, `test_journey_rules.py`, `test_journey_link.py`, `test_journey_sessions.py`,
+  `test_journey_reads.py`, `test_isolation_journeys.py`, plus changes to the F-08 booking, arrival and options tests
+  and the permission and role tests; Vitest `features/journeys/journeys.test.tsx` and the Playwright journeys spec.
+  The task runs recorded in `Docs/features/62/ledger.md`; the full-suite result is recorded in the Verify report.
+
 ## Built, not wired
 
 - Number series: `patient` and `visit` (the OP number) are used by F-06; bills and receipts (F-11) and
@@ -478,8 +521,9 @@ tested with invented data only; real appointments arrive through F-22.
 - The server cron for `mark-missed` (EXT-55-1) comes with F-23. The Windows Task Scheduler entry on the
   development machine (EXT-55-2) is approved and is created after release; until then Missed still shows
   on read and the job can be run by hand.
-- The appointment's journey link is optional until F-10 (AC-APT-03, REQ-APT-007 move there); Completed is
-  set by F-09; the full Doctor queue is F-09; the week view is not built.
+- Completed is set by F-09; the full Doctor queue is F-09; the week view is not built. A journey can be started
+  from the consultation only once F-09 calls the same service function (origin `consultation`); co-treating and
+  visiting doctors are F-19; completion of a session from an executed procedure is F-13.
 
 - The first real SQL Server trial of the migration is still to come. The permission statement, the
   collation and the schema are unproven on a real server, so prove them first in a scratch-database

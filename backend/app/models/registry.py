@@ -14,6 +14,7 @@ from app.modules.appointments.models import Appointment, AppointmentStatusEvent,
 from app.modules.audit.models import AuditLog
 from app.modules.auth.models import AuthSession, IdempotencyRequest
 from app.modules.files.models import StoredFile
+from app.modules.journeys.models import JourneyEvent, JourneyNote, JourneySession, TreatmentJourney
 from app.modules.masters.models import (
     AppointmentType,
     BillCategory,
@@ -78,6 +79,10 @@ __all__ = [
     "GstRate",
     "Holiday",
     "IdempotencyRequest",
+    "JourneyEvent",
+    "JourneyNote",
+    "JourneySession",
+    "TreatmentJourney",
     "PaymentMode",
     "PurchaseType",
     "ReferralAgent",

@@ -121,8 +121,9 @@ _ENTRIES: list[SettingDef] = [
          "Close a duplicate patient record into the kept one (the current application has no such "
          "action). Records closed earlier can still be reopened when this is off.", "bool", True),
     _org("patients.page_size", "registration", "Patients per page",
-         "Patients listed at a time in the search on Reception › Register and Patients, and visits "
-         "at a time in a patient's past visits.", "int", 20, minimum=5, maximum=100),
+         "Patients listed at a time in the search on Reception › Register and Patients, visits at a "
+         "time in a patient's past visits, and journeys on Reception › Treatments.", "int", 20,
+         minimum=5, maximum=100),
     # --- Appointments -----------------------------------------------------------------------------
     _org("appointments.slot_minutes", "appointments", "Slot length (minutes)",
          "Length of one appointment slot.", "int", 15, minimum=5, maximum=120),
@@ -148,6 +149,23 @@ _ENTRIES: list[SettingDef] = [
          choices=("none",), **_later("F-25")),
     _org("consultation.keep_recordings", "consultation", "Keep voice recordings",
          "Keep the audio of dictated notes.", "bool", False, **_later("F-25")),
+    # Treatment journeys (F-10; PRD #62 req. 6, 15, 21). The current application has no journeys, so
+    # they have a switch: the first branch-scoped entry (an organisation value with a per-branch
+    # override), read only through journeys.access.enabled. §11 has no Treatments area.
+    SettingDef(
+        key="journeys.enabled", area="consultation", label="Treatment journeys",
+        help="Doctors start and close treatment journeys, reception links follow-up and session "
+        "appointments to them, and Reception › Treatments lists them (the current application has no "
+        "journeys). Set for the organisation and override it per branch. When off at a branch, its "
+        "journeys stay readable but cannot be started or changed, and appointments there need no "
+        "journey. Nothing is deleted.", scope="branch", type="bool", default=True,
+    ),
+    _org("journeys.require_treatment", "consultation", "Treatment required for a journey",
+         "On: starting or editing a journey needs a treatment category and a treatment. Off: the "
+         "category is enough and the treatment may be left empty.", "bool", True),
+    _org("journeys.max_future_start_days", "consultation", "Journey start date: days ahead",
+         "How many days after today a new journey's start date may be. 0 allows today or earlier "
+         "only.", "int", 30, minimum=0, maximum=365),
     # --- Procedures and packages ------------------------------------------------------------------
     _org("procedures.pay_before_queue", "procedures", "Payment before the procedure queue",
          "A procedure joins the queue only after payment.", "bool", True, **_later("F-12")),

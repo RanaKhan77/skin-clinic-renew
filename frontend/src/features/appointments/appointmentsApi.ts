@@ -14,13 +14,17 @@ export const PERMISSION = {
 } as const
 
 export type DoctorRef = { id: number; name: string }
-export type BranchOption = { id: number; code: string; name: string; doctors: DoctorRef[] }
+export type BranchOption = { id: number; code: string; name: string; doctors: DoctorRef[]; journeys_enabled: boolean }
+/** An appointment type; the two flags come from Admin › Masters (F-10). */
+export type ApptType = Option & { needs_journey: boolean; counts_as_session: boolean }
 export type ApptOptions = {
   branches: BranchOption[]
   active_branch_id: number | null
+  /** Treatment journeys are switched on at the active branch (F-10). */
+  journeys_enabled: boolean
   /** Today on the active branch's clock ("YYYY-MM-DD"). */
   today: string | null
-  appointment_types: Option[]
+  appointment_types: ApptType[]
   default_appointment_type_id: number | null
   sources: { value: string; label: string }[]
   overbooking: boolean
@@ -55,6 +59,9 @@ export type Appointment = {
   /** The holiday or leave a Scheduled appointment falls in. */
   clash: Block | null
   rebooked_from_id: number | null
+  /** The treatment journey it is linked to (F-10). */
+  journey_id: number | null
+  journey: { id: number; label: string } | null
   visit_id?: number | null
   arrived_at?: string | null
   missed_at?: string | null

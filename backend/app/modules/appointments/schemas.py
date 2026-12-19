@@ -44,11 +44,15 @@ class AppointmentIn(BaseModel):
     arrive: bool = False
     # Rebook (F-08-T3): the missed appointment this booking replaces; its patient by default.
     rebooked_from_id: Id = _id()
+    # F-10 (AC-APT-03): the patient's Active treatment journey; required for a needs-journey type
+    # while journeys are switched on at the branch (``journeys.link.check_link``).
+    journey_id: Id = _id()
 
 
 class RescheduleIn(BaseModel):
     """Move a Scheduled appointment to another free slot (default: the same doctor), from the copy
-    of ``version`` (inv#11), with an optional reason."""
+    of ``version`` (inv#11), with an optional reason and, for an unlinked appointment of a needs-journey
+    type, the journey to link."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -58,6 +62,9 @@ class RescheduleIn(BaseModel):
     reason: PlainText | None = Field(default=None, max_length=REASON_LEN)
     overbook: bool = False
     version: int | None = None
+    # F-10: the journey of an appointment saved before F-10 whose type needs one; a linked
+    # appointment keeps its link (``journeys.link.check_link``).
+    journey_id: Id = _id()
 
 
 class CancelIn(BaseModel):

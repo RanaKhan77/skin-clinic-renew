@@ -56,6 +56,19 @@ SPEC_DEFAULTS = {
     "appointments.manage": {"admin", "reception"},
     "appointments.overbook": {"admin", "manager"},
     "appointments.schedule.manage": {"admin", "manager"},
+    # F-10 (PRD #62 req. 16; Product Owner decisions of 2026-12-19, differing from Master PRD §3.2 on
+    # purpose: the administrator holds every code; doctors and administrators close and reopen).
+    "journeys.view": {"admin", "manager", "reception", "doctor", "procedure_staff"},
+    "journeys.view_all": {"admin", "manager", "reception", "procedure_staff"},
+    "journeys.create": {"admin", "doctor"},
+    "journeys.edit": {"admin", "doctor"},
+    "journeys.close": {"admin", "doctor"},
+    "journeys.cancel": {"admin", "doctor"},
+    "journeys.reopen": {"admin", "doctor"},
+    "journeys.notes.view": {"admin", "manager", "doctor", "procedure_staff"},
+    "journeys.notes.create": {"admin", "doctor", "procedure_staff"},
+    "journeys.sessions.view": {"admin", "manager", "doctor", "procedure_staff"},
+    "journeys.sessions.complete": {"admin", "doctor", "procedure_staff"},
 }
 SEEDED = {
     "admin": "Organisation admin",

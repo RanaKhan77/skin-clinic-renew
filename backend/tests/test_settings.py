@@ -135,6 +135,10 @@ SECTION_11: dict[str, list[str] | str] = {
     "Slot length; doctor timings by day": ["appointments.slot_minutes"],
     "Overbooking with permission": ["appointments.overbooking"],
     "Missed cut-off": ["appointments.missed_cutoff"],
+    # F-10 (#62): the journeys switch with its branch override, treatment required and the start-date bound.
+    "Journeys switch (with a branch override); treatment required; start date days ahead": [
+        "journeys.enabled", "journeys.require_treatment", "journeys.max_future_start_days",
+    ],
     "Speech-to-text service; keep voice recordings": [
         "consultation.speech_service", "consultation.keep_recordings",
     ],
@@ -178,6 +182,9 @@ SECTION_11: dict[str, list[str] | str] = {
 
 # The §11 starting values (the current application's values arrive with migration F-05, inv#8).
 SECTION_11_DEFAULTS: dict[str, Any] = {
+    "journeys.enabled": True,
+    "journeys.require_treatment": True,
+    "journeys.max_future_start_days": 30,
     "org.clinic_type": "Clinic",
     "org.time_zone": "Asia/Kolkata",
     "print.paper.pharmacy_bill": "A4",

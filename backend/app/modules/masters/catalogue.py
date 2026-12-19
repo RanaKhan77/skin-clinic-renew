@@ -234,6 +234,11 @@ _ENTRIES: tuple[MasterDef, ...] = (
     ),
     _simple(
         "appointment-types", "Appointment types", FRONT_DESK, AppointmentType, _ALL,
+        fields=(
+            # F-10 (PRD #62 req. 8): set by the clinic administrator, never matched by name.
+            FieldDef("needs_journey", "Needs a journey", "bool", default=False),
+            FieldDef("counts_as_session", "Counts as a session", "bool", default=False),
+        ),
         system_values=(("consultation", "Consultation"),),
     ),
     _simple("genders", "Genders", FRONT_DESK, Gender, _ALL),

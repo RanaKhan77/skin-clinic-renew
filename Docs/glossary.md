@@ -62,6 +62,13 @@ the same thing. One entry per line, `**Term**: definition.`
 - **Overbooking**: adding a patient to a slot that is already taken. It needs the setting `appointments.overbooking` on and the permission `appointments.overbook`, allows up to `appointments.overbook_max_per_slot` extra patients, shows a warning and is audited.
 - **Arrived today**: the Reception › Appointments list of today's appointments the patient has arrived for; arrival opens the visit (F-06) and notifies the doctor. The full Doctor queue is F-09.
 - **Needs attention**: the Reception › Appointments list of clashes with holidays or leave and of missed appointments still open.
+- **Treatment journey**: one course of care for one patient and one concern, with a treatment category, optionally a treatment, the treating doctor, a start date, planned sessions and a status (Active, On hold, Completed, Discontinued). A patient may have several, and several may be Active at once. Started from the patient's details panel in Reception (from the consultation with F-09).
+- **Session**: a record of one treatment session on a journey: attended, completed or undone, from an appointment or recorded without one. Sessions are numbered per journey in date order ("Session 3 of 6") on read.
+- **Attended**: a session made when the patient arrives for a journey-linked appointment of a type that counts as a session; it does not count toward progress until it is completed.
+- **Completed session**: an attended session that a doctor or procedure staff marked completed, or one recorded without an appointment by a user who may edit the journey. Only completed sessions count toward progress; an undo returns it to attended (with an appointment) or to undone (without one).
+- **Progress**: the completed sessions of a journey against its planned sessions ("3 of 6"; the count alone when no plan), with the last visit (latest arrived linked appointment or completed session) and the next visit (earliest upcoming Scheduled linked appointment).
+- **Needs a journey**: a flag on an appointment type; a booking or move of such an appointment is refused without an Active journey of the patient (set in Admin › Masters, off by default).
+- **Counts as a session**: a flag on an appointment type; an arrival of a journey-linked appointment of this type creates an attended session (off by default).
 - **Scoped query**: a database query limited to the actor's organisation and branches by `core/scoping.py`.
 - **Deactivate**: clear `is_active` instead of deleting a record; the record stays for history and audit.
 - **Audit log**: the record of every create, change, cancel and sign-in, with user, time, branch, record and before and after values.

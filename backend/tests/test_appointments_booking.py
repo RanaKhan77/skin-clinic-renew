@@ -129,8 +129,12 @@ def test_an_inactive_appointment_type_is_refused_naming_the_field(db, scene):
     assert counts(db)[2] == 0
 
 
-def test_a_follow_up_type_without_a_journey_is_accepted(db, scene):
-    follow_up = AppointmentType(organisation_id=scene.org, name="Invented Follow-up", is_active=True)
+def test_a_type_without_the_needs_journey_flag_books_without_a_journey(db, scene):
+    # F-10 (task #64): the rule reads the type's flag; a flagged type is refused without a journey
+    # in tests/test_journey_link.py.
+    follow_up = AppointmentType(
+        organisation_id=scene.org, name="Invented Follow-up", is_active=True, needs_journey=False
+    )
     db.add(follow_up)
     db.flush()
     row = ok(scene.book(appointment_type_id=follow_up.id), 201)["appointment"]
