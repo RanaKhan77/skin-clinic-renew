@@ -1,7 +1,7 @@
 # Codebase state
 
 What is built and wired today, as opposed to what is planned. `verify` updates it when a Feature
-changes it. Last updated at Feature #70 (F-07) Verify, on the Feature branch `feature/F-07-initial-assessment`.
+changes it. Last updated at Feature #78 (F-09) Verify, on the Feature branch `feature/F-09-consultation`.
 
 ## Built and live
 
@@ -553,12 +553,60 @@ Reception fills an initial assessment for a patient's visit of today; the clinic
   and `features/checklists/checklists.test.tsx`, and the Playwright `e2e/assessments.spec.ts`. The task runs are
   recorded in `Docs/features/70/ledger.md`; the full-suite result is recorded in the Verify report.
 
+## Built in F-09 (on the Feature branch `feature/F-09-consultation`, not yet merged into `develop`; Feature #78)
+
+The doctor sees today's patients, records the consultation under one or more journeys and prints the case sheet. Built and tested with invented data only. The consultation branch is built on `develop` at F-07, so it holds F-07, F-08 and F-10.
+
+- **Consultations module (F-09-T01 to T05):** `modules/consultations` (`models.py`, `rules.py`, `access.py`, `service.py`,
+  `notes.py`, `lifecycle.py`, `reads.py`, `routes.py`, `schemas.py`).
+  - **Models (twelve tables):** `consultation`, `consultation_version`, `consultation_journey`, `consultation_vital`,
+    `consultation_diagnosis`, `consultation_procedure`, `prescription`, `prescription_line`, `investigation_order`,
+    `follow_up`, `voice_note`, `voice_note_text`; branch owned, audited; the snapshot, the notes text and the reopen
+    reason are masked in the audit row.
+  - **Rules (`rules.py`, no database):** statuses, queue status and order, the tag check, the unlink check, the
+    follow-up interval turned into a date, the whole-draft save plan (keep, change, add, deactivate), the acted-on
+    check, the linkable-journey rule and the submit problems.
+  - **Access (`access.py`):** the own rule (the linked doctor writes; `consultations.amend_all` also edits a reopened
+    one), read all within the organisation and branches, the write lock order (patient, then consultation).
+  - **Service, notes and lifecycle:** start (from today's visit of an arrived patient), the whole-draft save, link,
+    start from the consultation (F-10's `journeys.start`, origin `consultation`; 409 `branch_mismatch` when the active
+    branch is not the consultation's), unlink, submit, reopen with a reason; notes with versions and the Reviewed mark
+    (typed). Lock order: patient row, consultation row, linked journeys `FOR SHARE`, note row. Every write honours the
+    request id and `version`.
+  - **Reads (`reads.py`):** options, the queue, the detail (editors the live content, other readers the latest submitted
+    snapshot), versions, the patient's earlier consultations, a journey's consultations, and the case sheet print data.
+  - **Routes (`/api/v1`):** `GET /consultations/options`, `/consultations/queue`, `/consultations/{id}`,
+    `/consultations/{id}/versions/{number}`, `/consultations/{id}/print`, `/patients/{id}/consultations` and
+    `/journeys/{id}/consultations`; `POST /consultations`, `/consultations/medicines/search`,
+    `/consultations/diagnosis-keywords`, `/consultations/{id}/journeys`, `/journeys/start`, `/journeys/{journey_id}/unlink`,
+    `/submit` and `/reopen`; `PUT /consultations/{id}`; and the notes routes on `notes.notes_router`.
+- **Other modules touched:** `masters/service.add_inline` (a diagnosis keyword added from the consultation);
+  `journeys/rules.py` and `journeys/reads.py` (a third timeline source, the submitted versions of consultations linking the
+  journey, with `can_consultations`); `patients/service` (`lock_patients` reused).
+- **Permissions (four):** `consultations.view` (admin, manager, doctor, procedure staff), `consultations.write` (admin,
+  doctor), `consultations.amend` (admin, doctor) and `consultations.amend_all` (admin), module Doctor consultation.
+- **Settings:** none new. `consultation.speech_service` and `consultation.keep_recordings` stay Later stage (F-25) and are not read.
+- **Screens (F-09-T06):** `features/consultations` (Doctor › My patients (the queue) `/doctor/patients`, the Consultation screen
+  `/doctor/consultations/:consultationId` with the editor, the profile beside it with the F-07 assessment, notes fields
+  with their versions and the reopen dialog, and the case sheet print page `/doctor/consultations/:consultationId/print`);
+  the Consultations section of the journey view; shared `NoteField` and `ChipGroup` components in the UI gallery. Desktop
+  width only; the tablet pass is later.
+- **Development data:** `seed-synthetic` adds an invented doctor user and consultations (one submitted with a linked
+  Active journey).
+- **Migration:** `5b2e9c7d4a1f` (follows F-07's `17952f8a08c1`). Alembic head: **`5b2e9c7d4a1f`**. No data. The 12 tables are
+  listed above.
+- **Tests:** `tests/test_consultations.py`, `test_consultation_content.py`, `test_consultation_notes.py`,
+  `test_consultation_lifecycle.py`, `test_consultation_reads.py`, `test_consultation_rules.py`,
+  `test_isolation_consultations.py` (with `consultations_support.py`), plus changes to the permission, role, masters and
+  journey tests; Vitest `features/consultations/consultations.test.tsx` and the Playwright `e2e/consultations.spec.ts`.
+  The task runs are recorded in `Docs/features/78/ledger.md`; the full-suite result is recorded in the Verify report.
+
 ## Built, not wired
 
 - Number series: `patient` and `visit` (the OP number) are used by F-06; bills and receipts (F-11) and
   the other series take their numbers from `next_number` when their features are built.
-- Print header, paper size and footer texts have no print to use them until F-09, F-11 and later
-  print features; each provides an A5 layout for the prints it owns.
+- Print header, paper size and footer texts are used by the OP slip (F-06) and the case sheet (F-09); F-11 and later
+  print features use them for the prints they own.
 - Installation-only settings stay at their catalogue default until server configuration (F-23).
 - `secret` settings (for example the WhatsApp API key) cannot be stored until encryption (F-24).
 - Masters have no record using them yet: `service.active_options(db, actor, key)` gives the
@@ -586,10 +634,18 @@ Reception fills an initial assessment for a patient's visit of today; the clinic
 - The server cron for `mark-missed` (EXT-55-1) comes with F-23. The Windows Task Scheduler entry on the
   development machine (EXT-55-2) is approved and is created after release; until then Missed still shows
   on read and the job can be run by hand.
-- The consultation screen's assessment panel and the consultation use of the checklist builder are F-09 (the doctor
-  uses the Reception patient panel until then); the past answers are loaded by F-22. Completed is set by F-09; the full Doctor queue is F-09; the week view is not built. A journey can be started
-  from the consultation only once F-09 calls the same service function (origin `consultation`); co-treating and
-  visiting doctors are F-19; completion of a session from an executed procedure is F-13.
+- The consultation screen shows the F-07 assessment; the consultation use of the checklist builder stays disabled; the
+  past answers are loaded by F-22. The week view is not built. Co-treating and visiting doctors are F-19; completion of a
+  session from an executed procedure is F-13.
+- **F-09 (Feature #78):** the appointment's Completed status is still not set: F-09 does not mark the appointment
+  Completed when the consultation is submitted (the status stays reserved; a decision for a later feature).
+- One follow-up per consultation; an optional follow-up per journey is a to-do after phase 2.
+- The case sheet reads the patient through the patient's home branch: a user who holds only the consultation's branch
+  cannot print a patient registered at another branch.
+- The case sheet reprints an earlier version with the patient's current demographics, not those of the submit.
+- Reception's Procedures to confirm list is F-12 and the pharmacy queue is F-15; until then the recommendations and
+  prescription lines are recorded and printed only (AC-CON-01 completes then). The case sheet is a browser print page
+  until F-11's PDF engine.
 
 - The first real SQL Server trial of the migration is still to come. The permission statement, the
   collation and the schema are unproven on a real server, so prove them first in a scratch-database

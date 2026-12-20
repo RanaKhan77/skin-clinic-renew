@@ -128,3 +128,56 @@ def test_the_synthetic_world_gets_invented_patients_and_visits(db, world):
     visits = db.scalars(select(Visit).where(Visit.organisation_id == org)).all()
     assert visits and {v.patient_id for v in visits} <= {p.id for p in rows}
     assert all(v.doctor_id == made["doctors"][0]["id"] and v.branch_id == branch.id for v in visits)
+
+
+def test_the_synthetic_world_gets_invented_consultations(db, world):
+    """F-09-T5 (task #83): invented consultations on today's visits, written through the consultation
+    services by an invented doctor user linked to the doctor: one submitted with its journey, items and
+    notes, one a draft in consultation (inv#8)."""
+    from sqlalchemy import select
+
+    from app.devdata.synthetic import Synthetic
+    from app.modules.access.models import AppUser
+    from app.modules.consultations.models import (
+        Consultation,
+        ConsultationDiagnosis,
+        ConsultationJourney,
+        ConsultationVersion,
+        VoiceNote,
+        VoiceNoteText,
+    )
+    from tests.conftest import PASSWORD
+
+    gen = Synthetic(db, seed=3)  # its doctor user takes mobiles of its own seed (the world is seed 1)
+    gen.masters(world)
+    gen.checklists(world)
+    gen.patients(world, count=3)
+    gen.journeys(world)
+    gen.assessments(world)
+    made = gen.consultations(world, password=PASSWORD)
+    assert len(made["consultations"]) == 2
+    doctor_user = made["doctor_user"]
+    assert isinstance(doctor_user, AppUser) and doctor_user.doctor_id is not None
+    rows = db.scalars(
+        select(Consultation)
+        .where(Consultation.organisation_id == world.organisation.id)
+        .order_by(Consultation.id)
+    ).all()
+    assert [(r.status, r.submitted_version) for r in rows] == [("submitted", 1), ("draft", 0)]
+    assert all(r.doctor_id == doctor_user.doctor_id for r in rows)
+    submitted = rows[0]
+    assert db.scalars(
+        select(ConsultationVersion).where(ConsultationVersion.consultation_id == submitted.id)
+    ).one()
+    assert db.scalars(
+        select(ConsultationJourney).where(ConsultationJourney.consultation_id == submitted.id)
+    ).all()
+    diagnoses = db.scalars(
+        select(ConsultationDiagnosis).where(ConsultationDiagnosis.consultation_id == submitted.id)
+    ).all()
+    assert diagnoses and all(d.journey_id is not None for d in diagnoses)
+    texts = db.scalars(
+        select(VoiceNoteText.text).join(VoiceNote).where(VoiceNote.consultation_id == submitted.id)
+    ).all()
+    assert texts and all(t.startswith("Invented") for t in texts)
+    assert submitted.allergies is None or submitted.allergies.startswith("Invented")

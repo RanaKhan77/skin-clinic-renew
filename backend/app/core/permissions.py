@@ -121,6 +121,24 @@ PERMISSIONS: dict[str, tuple[str, str]] = {
         "checklists",
         "Create and rename checklist templates and edit their questions and options",
     ),
+    # F-09: doctor consultations (PRD #78 req. 13; tech spec #78 Open architecture decision 1, Product
+    # Owner 2026-12-20). Differs from Master PRD §3.2 on purpose: the administrator holds every code, and
+    # reception and the pharmacist see no clinical notes (F-12 and F-15 give them their lists).
+    "consultations.view": (
+        "consultations",
+        "Read the consultations of the user's branches (submitted ones; one's own drafts), their versions, "
+        "a journey's consultations and the case sheet",
+    ),
+    "consultations.write": (
+        "consultations",
+        "See one's own queue; start, edit and submit one's own consultations and their notes; add a "
+        "diagnosis keyword inline",
+    ),
+    "consultations.amend": ("consultations", "Reopen one's own submitted consultation with a reason"),
+    "consultations.amend_all": (
+        "consultations",
+        "Reopen and edit any consultation of the user's branches",
+    ),
 }
 
 # module -> title shown above its permissions in the matrix editor.
@@ -130,6 +148,7 @@ MODULE_TITLES: dict[str, str] = {
     "assessments": "Initial assessment",
     "audit": "Activity history",
     "checklists": "Checklist templates",
+    "consultations": "Doctor consultation",
     "files": "Files",
     "journeys": "Treatment journeys",
     "masters": "Masters",
@@ -184,6 +203,10 @@ DEFAULT_ROLES: dict[str, tuple[str, ...]] = {
     "assessments.fill": ("admin", "reception", "doctor"),
     "assessments.update": ("admin", "doctor"),
     "checklists.manage": ("admin",),
+    "consultations.view": ("admin", "manager", "doctor", "procedure_staff"),
+    "consultations.write": ("admin", "doctor"),
+    "consultations.amend": ("admin", "doctor"),
+    "consultations.amend_all": ("admin",),
 }
 
 ACCESS_ATTR = "__access_rule__"

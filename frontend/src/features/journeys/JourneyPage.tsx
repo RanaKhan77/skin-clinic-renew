@@ -10,6 +10,8 @@ import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States
 import { Timeline } from '../../components/ui/Timeline'
 import { useAuth } from '../../lib/authContext'
 import { formatDate, formatDateTime } from '../../lib/format'
+import { JourneyConsultations } from '../consultations/JourneyConsultations'
+import { PERMISSION as CONSULTATION } from '../consultations/consultationsApi'
 import { ActionDialog } from './ActionDialog'
 import { JourneyFormDialog } from './JourneyFormDialog'
 import { AwaitingLine, StatusBadge } from './journeyParts'
@@ -100,6 +102,7 @@ function JourneyView({ id, detail }: { id: number; detail: JourneyDetail }) {
       </Card>
       {can(PERMISSION.sessionsView) ? <Sessions id={id} actions={a} onMark={(s) => setDialog({ kind: 'mark', session: s })} onUndo={(s) => setDialog({ kind: 'undo', session: s })} /> : null}
       {detail.notes ? <Notes notes={detail.notes} /> : null}
+      {can(CONSULTATION.view) ? <JourneyConsultations journeyId={id} /> : null}
       <TimelineCard id={id} />
       {dialog ? <Dialogs dialog={dialog} id={id} detail={detail} today={options.data?.today ?? null} options={options.data} onClose={() => setDialog(null)} onDone={done} /> : null}
     </>
@@ -187,6 +190,7 @@ function Notes({ notes }: { notes: NonNullable<JourneyDetail['notes']> }) {
 }
 
 function timelineLabel(i: TimelineItem) {
+  if (i.source === 'consultation' && i.consultation_id) return <Link to={`/doctor/consultations/${i.consultation_id}`}>{i.label}</Link>
   if (i.appointment) return `${i.label} · ${formatDate(i.appointment.date)} ${i.appointment.time}${i.appointment.type ? ` · ${i.appointment.type}` : ''}`
   return i.label
 }

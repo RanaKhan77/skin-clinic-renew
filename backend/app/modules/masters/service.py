@@ -263,6 +263,56 @@ def create(db: Session, actor: Actor, key: str, data: Mapping[str, Any]) -> dict
     return serialize(mdef, record)
 
 
+def _same_name(db: Session, actor: Actor, mdef: MasterDef, name: str) -> Any:
+    """The row of the actor's organisation whose name equals ``name`` without regard to case, if any."""
+    model = mdef.model
+    return db.scalar(
+        scoped(select(model), model, actor).where(func.lower(model.name) == name.strip().lower()).limit(1)
+    )
+
+
+def add_inline(db: Session, actor: Actor, key: str, data: Mapping[str, Any]) -> tuple[dict[str, Any], bool]:
+    """Add a value to a simple master from another feature's screen (F-09: a diagnosis keyword typed on
+    the consultation, AC-CON-04). The calling route checked its own rule, so there is no
+    ``masters.manage`` check here; the master's own validation and insert run unchanged. A name equal to
+    an active value (case ignored) returns that value; equal to an inactive one answers 409
+    ``value_inactive`` (inv#19: the administrator reactivates it). Answers ``(row, created)``. Nothing
+    is renamed, deactivated or reactivated; the insert is audited like any master row."""
+    mdef = get_master(key)
+    name = data.get("name")
+    if isinstance(name, str) and name.strip():
+        existing = _same_name(db, actor, mdef, name)
+        if existing is not None:
+            return _existing_or_inactive(mdef, existing), False
+    values = _validated(db, actor, mdef, data)
+    record = mdef.model(organisation_id=actor.organisation_id, is_active=True, **values)
+    try:
+        # Added inside the savepoint: begin_nested() flushes pending objects before the SAVEPOINT, so a
+        # unique violation of an object added outside it would abort the whole transaction (review F1).
+        with db.begin_nested():
+            db.add(record)
+            db.flush()
+    except IntegrityError as exc:
+        # A parallel add of the same name committed first: answer with that value.
+        existing = _same_name(db, actor, mdef, str(values.get("name", "")))
+        if existing is None or getattr(exc.orig, "sqlstate", None) != UNIQUE_VIOLATION:
+            raise _integrity_error(
+                exc, Conflict("This value is already in use.", code="duplicate_value")
+            ) from None
+        return _existing_or_inactive(mdef, existing), False
+    return serialize(mdef, record), True
+
+
+def _existing_or_inactive(mdef: MasterDef, existing: Any) -> dict[str, Any]:
+    if not existing.is_active:
+        raise Conflict(
+            "This value exists but is inactive. Ask an administrator to reactivate it.",
+            code="value_inactive",
+            field="name",
+        )
+    return serialize(mdef, existing)
+
+
 def update(db: Session, actor: Actor, key: str, record_id: int, data: Mapping[str, Any]) -> dict[str, Any]:
     mdef = _manageable(actor, key)
     record = _fetch(db, actor, mdef, record_id)

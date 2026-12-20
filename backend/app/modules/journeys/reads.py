@@ -28,6 +28,7 @@ from app.core.request_context import Actor
 from app.core.scoping import scoped
 from app.modules.access.models import AppUser
 from app.modules.appointments.models import Appointment, AppointmentStatusEvent
+from app.modules.consultations.models import Consultation, ConsultationVersion
 from app.modules.journeys import access, rules, service
 from app.modules.journeys.models import JourneyEvent, JourneyNote, JourneySession, TreatmentJourney
 from app.modules.journeys.schemas import SearchIn
@@ -40,6 +41,7 @@ from app.modules.settings.service import get_setting
 
 PATIENTS_VIEW = "patients.view"
 NOTES_VIEW = "journeys.notes.view"
+CONSULTATIONS_VIEW = "consultations.view"
 SESSIONS_VIEW = "journeys.sessions.view"
 JOURNEY_CODES = tuple(code for code in PERMISSIONS if code.startswith("journeys."))
 
@@ -456,7 +458,9 @@ def session_list(db: Session, actor: Actor, journey_id: int) -> dict[str, Any]:
 
 
 def timeline(db: Session, actor: Actor, journey_id: int, page: int) -> dict[str, Any]:
-    """The journey's own events and its linked appointments' events, newest first, one page at a time."""
+    """The journey's own events, its linked appointments' events and, for a user holding
+    ``consultations.view``, the submitted versions of the consultations linking it (F-09; ids and labels
+    only), newest first, one page at a time."""
     row = _visible_journey(db, actor, journey_id)
     org = row.organisation_id
     events = db.scalars(
@@ -480,9 +484,38 @@ def timeline(db: Session, actor: Actor, journey_id: int, page: int) -> dict[str,
         .tuples()
         .all()
     )
-    users = _users(db, actor, [e.user_id for e in events] + [e.user_id for e, _ in linked])
+    # The third source (F-09): each submitted version of a consultation whose snapshot links the journey.
+    consulted = (
+        db.execute(
+            select(
+                ConsultationVersion.id,
+                ConsultationVersion.number,
+                ConsultationVersion.submitted_at,
+                ConsultationVersion.submitted_by,
+                Consultation.id,
+                Consultation.doctor_id,
+            )
+            .join(Consultation, Consultation.id == ConsultationVersion.consultation_id)
+            .where(
+                Consultation.organisation_id == org,
+                Consultation.is_active.is_(True),
+                ConsultationVersion.organisation_id == org,
+                ConsultationVersion.is_active.is_(True),
+                ConsultationVersion.snapshot.contains({"journeys": [{"journey_id": row.id}]}),
+            )
+        )
+        .tuples()
+        .all()
+        if actor.can(CONSULTATIONS_VIEW)
+        else []
+    )
+    users = _users(
+        db,
+        actor,
+        [e.user_id for e in events] + [e.user_id for e, _ in linked] + [c[3] for c in consulted],
+    )
     zone = ZoneInfo(patients.branch_zone(db, org, row.branch_id))
-    doctors = _names(db, Doctor, {a.doctor_id for _, a in linked})
+    doctors = _names(db, Doctor, {a.doctor_id for _, a in linked} | {c[5] for c in consulted if c[5]})
     types = _names(db, AppointmentType, {a.appointment_type_id for _, a in linked})
     items = [
         rules.TimelineItem(
@@ -517,8 +550,30 @@ def timeline(db: Session, actor: Actor, journey_id: int, page: int) -> dict[str,
         )
         for e, a in linked
     ]
+    for version_id, number, submitted_at, submitted_by, consultation_id, doctor_id in consulted:
+        kind, label = rules.consultation_event(number)
+        items.append(
+            rules.TimelineItem(
+                source=rules.CONSULTATION_SOURCE,
+                event_id=version_id,
+                kind=kind,
+                label=label,
+                at=submitted_at,
+                user=users.get(submitted_by) if submitted_by is not None else None,
+                consultation_id=consultation_id,
+                consultation={
+                    "number": number,
+                    "doctor": doctors.get(doctor_id) if doctor_id is not None else None,
+                },
+            )
+        )
     shown = rules.merge_timeline(
-        rules.filter_timeline(items, actor.can(NOTES_VIEW), actor.can(SESSIONS_VIEW))
+        rules.filter_timeline(
+            items,
+            actor.can(NOTES_VIEW),
+            actor.can(SESSIONS_VIEW),
+            can_consultations=actor.can(CONSULTATIONS_VIEW),
+        )
     )
     size = patients.page_size(db, actor)
     return {

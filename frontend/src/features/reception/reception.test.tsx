@@ -335,6 +335,8 @@ describe('Register: the new patient form', () => {
     await save()
     const slip = await screen.findByRole('dialog', { name: 'OP slip' })
     expect(slip).toHaveTextContent('OP000013')
+    // The A5 OP slip prints no 'Page x of y' counter; only the case sheet does (F-09-V R2).
+    expect(within(slip).getByRole('article', { name: 'OP slip' })).not.toHaveAttribute('data-page-numbers')
     expect(slip).toHaveTextContent('RA-000101')
     const [call] = callsTo(f, 'POST', '/patients')
     expect(call!.body).toMatchObject({

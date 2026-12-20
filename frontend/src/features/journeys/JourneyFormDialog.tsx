@@ -18,7 +18,12 @@ type Field = 'treatment_category_id' | 'treatment_id' | 'doctor_id' | 'start_dat
 type Errors = Partial<Record<Field, string>>
 const FIELDS: Field[] = ['treatment_category_id', 'treatment_id', 'doctor_id', 'start_date', 'planned_sessions']
 
-export type FormTarget = { kind: 'start'; patientId: number } | { kind: 'edit'; journey: Journey }
+/** ``consultation``: a journey started from a consultation (F-09; PRD #78 req. 5): the consultation names the patient,
+ *  so the body has no patient and carries the consultation's ``version``. */
+export type FormTarget =
+  | { kind: 'start'; patientId: number }
+  | { kind: 'edit'; journey: Journey }
+  | { kind: 'consultation'; consultationId: number; version: number | null }
 
 export function JourneyFormDialog({
   target,
@@ -29,7 +34,8 @@ export function JourneyFormDialog({
   target: FormTarget
   options: JourneyOptions
   onClose: () => void
-  onDone: () => void
+  /** Called with the server's answer after a save. */
+  onDone: (result?: unknown) => void
 }) {
   const { can } = useAuth()
   const queryClient = useQueryClient()
@@ -73,23 +79,24 @@ export function JourneyFormDialog({
 
   const save = useMutation({
     mutationFn: () => {
-      if (target.kind === 'start') {
+      if (target.kind === 'start' || target.kind === 'consultation') {
         const body = {
-          patient_id: target.patientId,
+          ...(target.kind === 'start' ? { patient_id: target.patientId } : { version: target.version }),
           treatment_category_id: Number(category),
           ...(treatment ? { treatment_id: Number(treatment) } : {}),
           doctor_id: Number(doctor),
           start_date: startDate,
           ...(planned ? { planned_sessions: Number(planned) } : {}),
         }
-        return api<unknown>('/journeys', { json: body, idempotencyKey: request.idFor(body) })
+        const path = target.kind === 'start' ? '/journeys' : `/consultations/${target.consultationId}/journeys/start`
+        return api<unknown>(path, { json: body, idempotencyKey: request.idFor(body) })
       }
       return api<unknown>(`/journeys/${target.journey.id}`, { method: 'PATCH', json: { ...changes, version: target.journey.version } })
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
       request.forget()
       void queryClient.invalidateQueries({ queryKey: keys.all })
-      onDone()
+      onDone(result)
     },
     onError: (err) => {
       if (!(err instanceof ApiError)) return setError(String(err))

@@ -4,7 +4,7 @@ test numbers.
 
 Later features add their own generators here (bills F-11, stock F-14); F-06 adds patients, F-08
 appointments, holidays and leave, F-10 treatment journeys, F-07 concerns, areas of concern, a
-reception-intake checklist and assessments.
+reception-intake checklist and assessments, F-09 a doctor user and consultations.
 """
 
 from dataclasses import dataclass, field
@@ -661,6 +661,162 @@ class Synthetic:
                 )  # fmt: skip
                 answer = assessments.add_version(self.db, actor, answer["id"], update)["assessment"]
             made["assessments"].append(answer)
+        self.db.flush()
+        return made
+
+    def consultations(self, world: SyntheticWorld, *, password: str) -> dict[str, Any]:
+        """Invented consultations (F-09-T5; run after ``masters``, ``patients``, ``journeys`` and
+        ``assessments``): invented diagnosis keywords, a clinical field and an investigation; a doctor user
+        (role Doctor) linked to the first doctor of the first branch; on that doctor's visits of today, a
+        consultation submitted with a linked Active journey (started from the consultation when the patient
+        has none), items tagged to it and typed notes, and a second one left as a draft. Written through
+        the consultation services as that doctor, so every rule, version and audit row apply. Returns the
+        consultations made and the doctor user."""
+        from datetime import UTC, datetime
+        from zoneinfo import ZoneInfo
+
+        from app.core.request_context import Actor
+        from app.modules.consultations import lifecycle, notes, service
+        from app.modules.consultations.schemas import LinkIn, SaveIn, StartIn, StartJourneyIn, VersionIn
+        from app.modules.journeys import rules as journey_rules
+        from app.modules.journeys.models import TreatmentJourney
+        from app.modules.masters import service as masters
+        from app.modules.masters.models.doctors import Doctor, DoctorBranch
+        from app.modules.masters.models.pharmacy import Medicine
+        from app.modules.masters.models.treatments import ProcedureMaster
+        from app.modules.patients.models import Patient, Visit
+        from app.modules.patients.service import branch_today, branch_zone
+
+        org = world.organisation
+        branch = world.branches[0]
+        made: dict[str, Any] = {"consultations": [], "doctor_user": None}
+        admin = Actor(
+            user_id=world.users["admin"].id,
+            organisation_id=org.id,
+            branch_ids=frozenset(b.id for b in world.branches),
+            all_branches=True,
+            active_branch_id=branch.id,
+            permissions=frozenset(PERMISSIONS),
+        )
+        keywords = [
+            masters.create(self.db, admin, "diagnosis-keywords", {"name": name})
+            for name in ("Invented Acne Spots", "Invented Hair Fall")
+        ]
+        field = masters.create(
+            self.db,
+            admin,
+            "clinical-fields",
+            {"label": "Invented Weight", "unit": "kg", "field_type": "number"},
+        )
+        investigation = masters.create(self.db, admin, "investigations", {"name": "Invented Skin Swab"})
+        doctor = self.db.scalars(
+            select(Doctor)
+            .join(DoctorBranch, DoctorBranch.doctor_id == Doctor.id)
+            .where(DoctorBranch.branch_id == branch.id, DoctorBranch.is_active.is_(True))
+            .order_by(Doctor.id)
+        ).first()
+        if doctor is None:
+            return made
+        user = self.user(
+            org, f"{org.code.lower()}.doctor", password, roles=[world.roles["doctor"]], branches=[branch]
+        )
+        user.doctor_id = doctor.id
+        self.db.flush()
+        world.users["doctor"] = user
+        made["doctor_user"] = user
+        actor = Actor(
+            user_id=user.id,
+            organisation_id=org.id,
+            branch_ids=frozenset({branch.id}),
+            all_branches=False,
+            active_branch_id=branch.id,
+            permissions=frozenset(PERMISSIONS),
+        )
+        zone = ZoneInfo(branch_zone(self.db, org.id, branch.id))
+        today = branch_today(self.db, org.id, branch.id)
+        visits = [
+            v
+            for v in self.db.scalars(
+                select(Visit)
+                .join(Patient, Patient.id == Visit.patient_id)
+                .where(
+                    Visit.branch_id == branch.id,
+                    Visit.doctor_id == doctor.id,
+                    Visit.is_active.is_(True),
+                    Patient.is_active.is_(True),
+                    Patient.closed_into_id.is_(None),
+                )
+                .order_by(Visit.id)
+            )
+            if v.visited_at.astimezone(zone).date() == today and v.visited_at <= datetime.now(UTC)
+        ][:2]
+        procedure = self.db.scalars(
+            select(ProcedureMaster)
+            .where(ProcedureMaster.organisation_id == org.id, ProcedureMaster.is_active.is_(True))
+            .order_by(ProcedureMaster.id)
+        ).first()
+        medicine = self.db.scalars(
+            select(Medicine)
+            .where(Medicine.organisation_id == org.id, Medicine.is_active.is_(True))
+            .order_by(Medicine.id)
+        ).first()
+        for index, visit in enumerate(visits):
+            row = service.start(self.db, actor, StartIn(visit_id=visit.id))["consultation"]
+            cid = row["id"]
+            notes.save(self.db, actor, cid, "complaints",
+                       notes.NoteIn(text="Invented complaint: spots on the cheeks", based_on=0))  # fmt: skip
+            if index > 0:  # left as a draft: in consultation
+                made["consultations"].append({"id": cid, "status": row["status"]})
+                continue
+            journey_id = self.db.scalar(
+                select(TreatmentJourney.id)
+                .where(
+                    TreatmentJourney.patient_id == visit.patient_id,
+                    TreatmentJourney.branch_id == branch.id,
+                    TreatmentJourney.status == journey_rules.ACTIVE,
+                    TreatmentJourney.is_active.is_(True),
+                )
+                .order_by(TreatmentJourney.id)
+            )
+            version = row["version"]
+            if journey_id is not None:
+                version = service.link(self.db, actor, cid, LinkIn(journey_id=journey_id, version=version))[
+                    "consultation"
+                ]["version"]
+            elif procedure is not None and procedure.treatment_category_id is not None:
+                started = service.start_journey(
+                    self.db, actor, cid,
+                    StartJourneyIn(treatment_category_id=procedure.treatment_category_id,
+                                   treatment_id=procedure.id, start_date=today, planned_sessions=4,
+                                   version=version),
+                )  # fmt: skip
+                journey_id, version = started["journey"]["id"], started["consultation"]["version"]
+            else:
+                made["consultations"].append({"id": cid, "status": row["status"]})
+                continue
+            content: dict[str, Any] = {
+                "version": version,
+                "vitals": [{"clinical_field_id": field["id"], "value_number": "64.5"}],
+                "diagnoses": [{"diagnosis_keyword_id": keywords[0]["id"], "journey_id": journey_id}],
+                "investigations": [{"investigation_id": investigation["id"], "journey_id": journey_id}],
+                "follow_up": {"kind": "interval", "interval_count": 4, "interval_unit": "weeks",
+                              "journey_id": journey_id},
+                "billing_comment": "Invented: collect the first session fee",
+                "allergies": "Invented: none known",
+            }  # fmt: skip
+            if procedure is not None:
+                content["procedures"] = [{"procedure_master_id": procedure.id, "journey_id": journey_id,
+                                          "instructions": "Invented: avoid the sun for a week"}]  # fmt: skip
+            if medicine is not None:
+                line = {"medicine_id": medicine.id, "journey_id": journey_id, "days": 14}
+                content["prescription"] = {"text": "Invented: use the cream at night", "lines": [line]}
+            version = service.save(self.db, actor, cid, SaveIn.model_validate(content))["version"]
+            notes.save(self.db, actor, cid, "findings",
+                       notes.NoteIn(text="Invented finding: mild comedones", based_on=0))  # fmt: skip
+            notes.save(self.db, actor, cid, "treatment_advised",
+                       notes.NoteIn(text="Invented advice: a course of four peels", based_on=0))  # fmt: skip
+            answer = lifecycle.submit(self.db, actor, cid, VersionIn(version=version))
+            made["consultations"].append({"id": cid, "status": answer["status"]})
         self.db.flush()
         return made
 

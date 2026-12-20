@@ -34,6 +34,8 @@ export const MENU: MenuGroup[] = [
       { to: '/reception/appointments', label: 'Appointments', icon: 'cal', permission: 'appointments.view' },
       // F-10: the clinic-wide list of treatment journeys; the server checks every action again.
       { to: '/reception/treatments', label: 'Treatments', icon: 'list', permission: 'journeys.view' },
+      // F-09: the doctor's queue of today; the server checks every action again (consultations.write and the own rule).
+      { to: '/doctor/patients', label: 'My patients', icon: 'home', permission: 'consultations.write' },
     ],
   },
   {

@@ -105,7 +105,7 @@ export type JourneySession = {
 export type SessionList = { items: JourneySession[]; progress: Progress }
 
 export type TimelineItem = {
-  source: 'journey' | 'appointment'
+  source: 'journey' | 'appointment' | 'consultation'
   event_id: number
   kind: string
   label: string
@@ -113,6 +113,8 @@ export type TimelineItem = {
   user: string | null
   fields: string | null
   appointment: { date: string; time: string; doctor: string | null; type: string | null } | null
+  /** A submitted version of a consultation covering the journey (F-09): its id, for the link. */
+  consultation_id?: number | null
 }
 export type TimelinePage = { items: TimelineItem[]; page: number; page_size: number; total: number; has_more: boolean }
 

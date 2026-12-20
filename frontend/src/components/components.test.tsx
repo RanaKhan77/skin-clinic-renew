@@ -7,16 +7,19 @@ import { initials } from '../lib/format'
 import { visibleMenu } from './layout/menu'
 import { Button } from './ui/Button'
 import { CheckGrid } from './ui/CheckGrid'
+import { ChipGroup } from './ui/ChipGroup'
 import { JourneyCard } from './ui/JourneyCard'
 import { DayGrid, type DayGridCell } from './ui/DayGrid'
 import { FilterBar } from './ui/FilterBar'
 import { Note } from './ui/Misc'
+import { NoteField } from './ui/NoteField'
 import { PrintSheet } from './ui/PrintSheet'
 import { QuestionField } from './ui/QuestionField'
 import { NO_ANSWER, type QuestionDefinition } from './ui/questionTypes'
 import { VersionList } from './ui/VersionList'
 import { ProgressBar } from './ui/ProgressBar'
 import { EmptyState, ErrorState, LoadingState } from './ui/States'
+import { StatCard } from './ui/StatCard'
 import { TextField } from './ui/TextField'
 import { Timeline } from './ui/Timeline'
 
@@ -235,6 +238,16 @@ describe('gallery: components added in F-06', () => {
     const sheet = screen.getByRole('article', { name: 'Slip' })
     expect(sheet).toHaveAttribute('data-paper', 'A4')
     expect(within(sheet).getByText('Inside the sheet')).toBeInTheDocument()
+    expect(sheet).not.toHaveAttribute('data-page-numbers')
+  })
+
+  it('print sheet asks for page numbers only when told to (F-09-V R2)', () => {
+    render(
+      <PrintSheet label="Numbered" pageNumbers>
+        <p>Long sheet</p>
+      </PrintSheet>,
+    )
+    expect(screen.getByRole('article', { name: 'Numbered' })).toHaveAttribute('data-page-numbers')
   })
 
   it('a filter chip without a count shows only its label', () => {
@@ -587,5 +600,117 @@ describe('shared components added in F-07 (CheckGrid, QuestionField, VersionList
     expect(screen.getByRole('group', { name: 'Sample areas' })).toBeInTheDocument()
     expect(screen.getByRole('radiogroup', { name: /Sample yes or no question/ })).toBeInTheDocument()
     expect(screen.getByRole('list', { name: 'Sample versions' })).toBeInTheDocument()
+  })
+})
+
+// F-09-T6 (PRD #78 req. 11, 15; tech spec Screens): the typed notes field, the toggle chips and the count card.
+describe('consultation parts', () => {
+  const OPTIONS = [
+    { id: 1, label: 'Test Acne' },
+    { id: 2, label: 'Test Melasma' },
+    { id: 3, label: 'Test Old Keyword', inactive: true },
+  ]
+
+  it('chips toggle with aria-pressed and report the chosen ids', async () => {
+    const onChange = vi.fn()
+    render(<ChipGroup label="Diagnosis" options={OPTIONS} selected={[2]} onChange={onChange} />)
+    const group = screen.getByRole('group', { name: 'Diagnosis' })
+    const chips = within(group).getAllByRole('button')
+    expect(chips.map((c) => c.textContent)).toEqual(['Test Acne', 'Test Melasma', 'Test Old Keyword (inactive)'])
+    expect(chips[0]).toHaveAttribute('aria-pressed', 'false')
+    expect(chips[1]).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(chips[0]!)
+    expect(onChange).toHaveBeenLastCalledWith([2, 1])
+    await userEvent.click(chips[1]!)
+    expect(onChange).toHaveBeenLastCalledWith([])
+  })
+
+  it('chips are not operable when disabled', async () => {
+    const onChange = vi.fn()
+    render(<ChipGroup label="Investigations" options={OPTIONS} selected={[]} onChange={onChange} disabled />)
+    const chip = screen.getByRole('button', { name: 'Test Acne' })
+    expect(chip).toBeDisabled()
+    await userEvent.click(chip)
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  const note = (over: Partial<Parameters<typeof NoteField>[0]> = {}) => (
+    <NoteField
+      label="Complaints"
+      value="Invented complaint"
+      onChange={() => {}}
+      savedNumber={2}
+      reviewed={false}
+      dirty={false}
+      onSave={() => {}}
+      onReview={() => {}}
+      {...over}
+    />
+  )
+
+  it('the notes field shows the saved version, the reviewed mark and the earlier versions', async () => {
+    const onReview = vi.fn()
+    const onShow = vi.fn()
+    const { rerender } = render(note({ onReview, versionCount: 1, onShowVersions: onShow }))
+    const group = screen.getByRole('group', { name: 'Complaints note' })
+    expect(within(group).getByRole('textbox', { name: 'Complaints' })).toHaveValue('Invented complaint')
+    expect(group).toHaveTextContent('Version 2')
+    expect(group).not.toHaveTextContent('Reviewed')
+    expect(within(group).queryByRole('button', { name: 'Save note' })).not.toBeInTheDocument()
+    await userEvent.click(within(group).getByRole('button', { name: 'Mark reviewed' }))
+    expect(onReview).toHaveBeenCalledTimes(1)
+    await userEvent.click(within(group).getByRole('button', { name: '1 earlier version' }))
+    expect(onShow).toHaveBeenCalledTimes(1)
+    rerender(note({ reviewed: true, versionCount: 3, onShowVersions: onShow }))
+    expect(screen.getByRole('group', { name: 'Complaints note' })).toHaveTextContent('Version 2 · Reviewed')
+    expect(screen.queryByRole('button', { name: 'Mark reviewed' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '3 earlier versions' })).toBeInTheDocument()
+  })
+
+  it('a changed draft is saved only by the explicit Save note, and can be discarded', async () => {
+    const onChange = vi.fn()
+    const onSave = vi.fn()
+    const onDiscard = vi.fn()
+    render(note({ dirty: true, onChange, onSave, onDiscard }))
+    const group = screen.getByRole('group', { name: 'Complaints note' })
+    expect(group).toHaveTextContent('Unsaved change')
+    expect(within(group).queryByRole('button', { name: 'Mark reviewed' })).not.toBeInTheDocument()
+    await userEvent.type(within(group).getByRole('textbox', { name: 'Complaints' }), '!')
+    expect(onChange).toHaveBeenLastCalledWith('Invented complaint!')
+    expect(onSave).not.toHaveBeenCalled()
+    await userEvent.click(within(group).getByRole('button', { name: 'Save note' }))
+    expect(onSave).toHaveBeenCalledTimes(1)
+    await userEvent.click(within(group).getByRole('button', { name: 'Discard change' }))
+    expect(onDiscard).toHaveBeenCalledTimes(1)
+  })
+
+  it('a note never saved says so, shows the refusal and keeps the place for the microphone', () => {
+    render(note({ savedNumber: 0, value: '', dirty: false, error: 'Enter the note.', toolbar: <span>Microphone place</span> }))
+    const group = screen.getByRole('group', { name: 'Complaints note' })
+    expect(group).toHaveTextContent('Not saved yet')
+    expect(within(group).getByRole('alert')).toHaveTextContent('Enter the note.')
+    expect(group).toHaveTextContent('Microphone place')
+    expect(within(group).queryByRole('button', { name: 'Mark reviewed' })).not.toBeInTheDocument()
+  })
+
+  it('a disabled notes field cannot be edited', () => {
+    render(note({ disabled: true, dirty: true }))
+    const group = screen.getByRole('group', { name: 'Complaints note' })
+    expect(within(group).getByRole('textbox', { name: 'Complaints' })).toBeDisabled()
+    expect(within(group).queryByRole('button', { name: 'Save note' })).not.toBeInTheDocument()
+  })
+
+  it('the count card names its label and value', () => {
+    render(<StatCard label="Waiting" value={3} note="Longest 25 min" tone="amber" />)
+    const card = screen.getByRole('group', { name: 'Waiting: 3' })
+    expect(card).toHaveTextContent('Longest 25 min')
+  })
+
+  it('the gallery shows the notes field, the chips and the count card', () => {
+    renderGallery()
+    expect(screen.getByRole('heading', { name: 'Consultation parts' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Sample note note' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Sample chips' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Sample count: 4' })).toBeInTheDocument()
   })
 })

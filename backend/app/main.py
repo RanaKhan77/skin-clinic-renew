@@ -14,6 +14,8 @@ from app.modules.audit import service as _audit  # noqa: F401 - installs the aud
 from app.modules.audit.routes import router as activity_router
 from app.modules.auth.routes import router as auth_router
 from app.modules.checklists.routes import router as checklists_router
+from app.modules.consultations.notes import notes_router as consultation_notes_router
+from app.modules.consultations.routes import router as consultations_router
 from app.modules.files.routes import router as files_router
 from app.modules.health.routes import router as health_router
 from app.modules.journeys.routes import router as journeys_router
@@ -56,5 +58,7 @@ def create_app() -> FastAPI:
     api.include_router(journeys_router)
     api.include_router(checklists_router)
     api.include_router(assessments_router)
+    api.include_router(consultations_router)
+    api.include_router(consultation_notes_router)
     app.include_router(api)
     return app

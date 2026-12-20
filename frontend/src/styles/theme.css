@@ -212,3 +212,56 @@
     padding-bottom: 0;
   }
 }
+
+/* Consultation (F-09; prototype .chips and .chip): toggle chips for diagnosis keywords and investigations
+   (the shared part ChipGroup), and the case sheet's page counter on paper (page x of y, from the browser's
+   page margin boxes, until F-11's PDF engine). */
+@layer components {
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip {
+    height: 34px;
+    padding: 0 14px;
+    border: 1px solid var(--color-line);
+    border-radius: 17px;
+    background: var(--color-card);
+    color: var(--color-grey);
+    font: 500 13px var(--font-sans);
+    cursor: pointer;
+    transition:
+      background 0.15s,
+      color 0.15s,
+      border-color 0.15s;
+  }
+  .chip:hover:not(:disabled) {
+    background: var(--color-row-hover);
+  }
+  .chip[aria-pressed='true'] {
+    border-color: transparent;
+    background: var(--color-accent-soft);
+    color: var(--color-accent-dark);
+    font-weight: 600;
+  }
+  .chip:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+/* The case sheet's 'Page x of y' counter (F-09): a named page that only a print sheet asking for page
+   numbers (PrintSheet pageNumbers) chooses, so the A5 OP slip prints without it. */
+@media print {
+  body:has([data-print-sheet][data-page-numbers]) {
+    page: numbered;
+  }
+  @page numbered {
+    @bottom-right {
+      content: 'Page ' counter(page) ' of ' counter(pages);
+      font: 11px var(--font-sans);
+      color: #56616e;
+    }
+  }
+}

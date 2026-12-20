@@ -3,6 +3,7 @@ import { Button } from '../../components/ui/Button'
 import { Banner, Card, CardBody, CardFoot, CardHead, Panel } from '../../components/ui/Card'
 import { Checkbox } from '../../components/ui/Checkbox'
 import { CheckGrid } from '../../components/ui/CheckGrid'
+import { ChipGroup } from '../../components/ui/ChipGroup'
 import { ChoiceGroup } from '../../components/ui/ChoiceGroup'
 import { DayGrid } from '../../components/ui/DayGrid'
 import { DataTable, GrantMark, GroupRow, HoverRow, NameCell, RowActions, SubText, TableScroll, tableClass, tdClass, thClass } from '../../components/ui/DataTable'
@@ -11,6 +12,8 @@ import { Dialog, ScreenCover } from '../../components/ui/Dialog'
 import { FilterBar } from '../../components/ui/FilterBar'
 import { CountDot, NotificationList, type NotificationItem } from '../../components/ui/NotificationList'
 import { JourneyCard } from '../../components/ui/JourneyCard'
+import { NoteField } from '../../components/ui/NoteField'
+import { StatCard } from '../../components/ui/StatCard'
 import { Pager } from '../../components/ui/Pager'
 import { QuestionField } from '../../components/ui/QuestionField'
 import { NO_ANSWER, type AnswerValue } from '../../components/ui/questionTypes'
@@ -55,6 +58,8 @@ export function GalleryPage() {
   const [yesNo, setYesNo] = useState<AnswerValue>(NO_ANSWER)
   const [single, setSingle] = useState<AnswerValue>(NO_ANSWER)
   const [version, setVersion] = useState<string | number>(2)
+  const [chips, setChips] = useState<number[]>([2])
+  const [draft, setDraft] = useState('Sample note text')
   const [notes, setNotes] = useState(SAMPLE_NOTES)
   const [samplePage, setSamplePage] = useState(1)
   const [shownValues, setShownValues] = useState(false)
@@ -496,6 +501,39 @@ export function GalleryPage() {
               { key: 2, title: 'Version 2', sub: 'by Sample Doctor · 19 Dec 2026', badge: 'Current' },
               { key: 1, title: 'Version 1', sub: 'by Sample Reception · 18 Dec 2026' },
             ]}
+          />
+        </CardBody>
+      </Card>
+      <Card>
+        <CardHead title="Consultation parts" />
+        <CardBody className="flex flex-col gap-5">
+          <div className="grid gap-3 md:grid-cols-4">
+            <StatCard label="Sample count" value={4} note="Longest 25 min" tone="amber" />
+            <StatCard label="Sample seen" value={12} tone="teal" />
+          </div>
+          <ChipGroup
+            label="Sample chips"
+            options={[
+              { id: 1, label: 'Sample acne' },
+              { id: 2, label: 'Sample melasma' },
+              { id: 3, label: 'Sample old keyword', inactive: true },
+            ]}
+            selected={chips}
+            onChange={setChips}
+            hint="Chips toggle; a value no longer in use is marked."
+          />
+          <NoteField
+            label="Sample note"
+            value={draft}
+            onChange={setDraft}
+            savedNumber={2}
+            reviewed={false}
+            dirty={draft !== 'Sample note text'}
+            onSave={() => setDraft('Sample note text')}
+            onDiscard={() => setDraft('Sample note text')}
+            onReview={() => undefined}
+            versionCount={1}
+            onShowVersions={() => undefined}
           />
         </CardBody>
       </Card>

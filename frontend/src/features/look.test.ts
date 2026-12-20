@@ -1,4 +1,10 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs'
+
 import { describe, expect, it } from 'vitest'
+
+// theme.css is read as text from the frontend folder: the tests turn CSS imports off (css: false).
+const theme = readFileSync('src/styles/theme.css', 'utf8')
 
 // The look lives only in theme.css and the shared components (CLAUDE.md UI standard; inv#13).
 // Screens may lay things out (flex, grid, gap, margin, padding, width limits, alignment) but set
@@ -61,5 +67,23 @@ describe('screens carry no look of their own', () => {
 
   it.each(Object.keys(screens))('%s sets no colour, border, radius, shadow, font or size', (path) => {
     expect(lookClasses(screens[path]!)).toEqual([])
+  })
+})
+
+// The case sheet's 'Page x of y' counter is a named page that only a sheet asking for page numbers
+// uses; the default page (the A5 OP slip) carries no counter (F-09-V R2).
+
+describe('the page counter prints on the case sheet only', () => {
+  const pages = [...theme.matchAll(/@page\s*([\w-]*)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g)]
+
+  it('no unnamed page rule carries the counter', () => {
+    expect(pages.length).toBeGreaterThan(0)
+    for (const [, name, body] of pages) if (!name) expect(body).not.toMatch(/counter\(page/)
+  })
+
+  it('the counter lives on a named page chosen only by a sheet with page numbers', () => {
+    const counted = pages.filter(([, , body]) => /counter\(page/.test(body!))
+    expect(counted.map(([, name]) => name)).toEqual(['numbered'])
+    expect(theme).toMatch(/:has\(\[data-print-sheet\]\[data-page-numbers\]\)\s*\{\s*page:\s*numbered;/)
   })
 })

@@ -122,6 +122,19 @@ TABLE_LABELS: dict[str, str] = {
     "assessment_selection": "Assessment choice",
     "assessment_answer": "Assessment answer",
     "assessment_answer_option": "Assessment answer option",
+    # F-09: consultations.
+    "consultation": "Consultation",
+    "consultation_version": "Consultation version",
+    "consultation_journey": "Consultation journey",
+    "consultation_vital": "Consultation vital",
+    "consultation_diagnosis": "Consultation diagnosis",
+    "consultation_procedure": "Procedure recommendation",
+    "prescription": "Prescription",
+    "prescription_line": "Prescription line",
+    "investigation_order": "Investigation advised",
+    "follow_up": "Follow-up",
+    "voice_note": "Notes field",
+    "voice_note_text": "Notes version",
 }
 
 

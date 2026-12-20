@@ -247,6 +247,7 @@ def number_sessions(sessions: Iterable[SessionFact]) -> dict[int, int]:
 
 JOURNEY_SOURCE = "journey"
 APPOINTMENT_SOURCE = "appointment"
+CONSULTATION_SOURCE = "consultation"  # a submitted version of a consultation linking the journey (F-09)
 NOTE_ADDED = "note_added"
 SESSION_EVENT_PREFIX = "session_"
 EVENT_LABELS: dict[str, str] = {
@@ -272,12 +273,24 @@ APPOINTMENT_EVENT_LABELS: dict[str, str] = {
 }
 
 
+CONSULTATION_SUBMITTED = "consultation_submitted"
+CONSULTATION_AMENDED = "consultation_amended"
+
+
+def consultation_event(number: int) -> tuple[str, str]:
+    """The kind and label of a consultation's submitted version ``number`` on a journey's timeline."""
+    if number <= 1:
+        return CONSULTATION_SUBMITTED, "Consultation submitted"
+    return CONSULTATION_AMENDED, f"Consultation amended · version {number}"
+
+
 @dataclass(frozen=True)
 class TimelineItem:
-    """One line of a journey's timeline: its own event or an event of a linked appointment. Ids, times
-    and labels only; never a note or a reason (inv#21)."""
+    """One line of a journey's timeline: its own event, an event of a linked appointment or a submitted
+    version of a consultation linking it (F-09). Ids, times and labels only; never a note, a reason or
+    clinical text (inv#21)."""
 
-    source: str  # JOURNEY_SOURCE or APPOINTMENT_SOURCE
+    source: str  # JOURNEY_SOURCE, APPOINTMENT_SOURCE or CONSULTATION_SOURCE
     event_id: int  # the row id in its own table (a stable tie-break)
     kind: str
     label: str
@@ -289,6 +302,8 @@ class TimelineItem:
     session_id: int | None = None
     fields: str | None = None  # the names of the fields an edit changed
     appointment: dict[str, object] | None = None
+    consultation_id: int | None = None
+    consultation: dict[str, object] | None = None  # the version number and the doctor (F-09)
 
 
 def merge_timeline(items: Iterable[TimelineItem]) -> list[TimelineItem]:
@@ -297,11 +312,16 @@ def merge_timeline(items: Iterable[TimelineItem]) -> list[TimelineItem]:
     return sorted(items, key=lambda i: (i.at, i.source, i.event_id), reverse=True)
 
 
-def filter_timeline(items: Iterable[TimelineItem], can_notes: bool, can_sessions: bool) -> list[TimelineItem]:
+def filter_timeline(
+    items: Iterable[TimelineItem], can_notes: bool, can_sessions: bool, *, can_consultations: bool = True
+) -> list[TimelineItem]:
     """Without ``journeys.notes.view``: no ``note_added`` event and no note id on any item. Without
-    ``journeys.sessions.view``: no session event."""
+    ``journeys.sessions.view``: no session event. Without ``consultations.view``: no consultation item
+    (F-09; the default keeps them, so the callers before F-09 are unchanged)."""
     kept = []
     for i in items:
+        if not can_consultations and i.source == CONSULTATION_SOURCE:
+            continue
         if not can_notes and i.kind == NOTE_ADDED:
             continue
         if not can_sessions and i.kind.startswith(SESSION_EVENT_PREFIX):

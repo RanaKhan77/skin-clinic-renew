@@ -137,6 +137,7 @@ def cmd_seed_synthetic(args: argparse.Namespace) -> int:
         gen.appointments(world)
         gen.journeys(world)
         gen.assessments(world)
+        gen.consultations(world, password=password)
         gen.notifications(world, world.users["admin"])
         db.commit()
         print("Users:", ", ".join(u.username for u in world.users.values()))

@@ -75,6 +75,13 @@ SPEC_DEFAULTS = {
     "assessments.fill": {"admin", "reception", "doctor"},
     "assessments.update": {"admin", "doctor"},
     "checklists.manage": {"admin"},
+    # F-09 (PRD #78 req. 13; tech spec #78 Open architecture decision 1, Product Owner 2026-12-20): the
+    # administrator holds every code; the junior doctor (procedure staff) reads only; reception and the
+    # pharmacist see no clinical notes.
+    "consultations.view": {"admin", "manager", "doctor", "procedure_staff"},
+    "consultations.write": {"admin", "doctor"},
+    "consultations.amend": {"admin", "doctor"},
+    "consultations.amend_all": {"admin"},
 }
 SEEDED = {
     "admin": "Organisation admin",

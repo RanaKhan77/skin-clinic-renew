@@ -599,3 +599,87 @@ def test_the_appointment_options_carry_the_type_flags_and_journeys_enabled(w, se
     off = ok(w.client.get(f"{API}/appointments/options", headers={**w.admin, BRANCH_HEADER: str(w.a1.id)}))
     assert off["journeys_enabled"] is False
     assert {b["id"]: b["journeys_enabled"] for b in off["branches"]} == {w.a1.id: False, w.a2.id: True}
+
+
+# --- F-09-T5: the consultation source of the timeline (task #83; AC-CON-03; tech spec #78 Journey history) -
+# The deliberate extension of this file (tech spec #78 §Testing): the cases above are unchanged; a
+# consultation's submitted versions show on the timelines of the journeys their snapshot links, ids and
+# labels only, and only for a user holding ``consultations.view``.
+
+
+def test_filter_timeline_drops_consultation_items_only_without_the_consultations_right():
+    from app.modules.journeys import rules
+
+    at = datetime.now(UTC)
+    own = rules.TimelineItem(source=rules.JOURNEY_SOURCE, event_id=1, kind="started", label="Started", at=at)
+    consulted = rules.TimelineItem(
+        source=rules.CONSULTATION_SOURCE,
+        event_id=2,
+        kind="consultation_submitted",
+        label="Consultation submitted",
+        at=at,
+        consultation_id=7,
+    )
+    items = [own, consulted]
+    assert rules.filter_timeline(items, True, True) == items  # the default keeps them (existing callers)
+    kept = rules.filter_timeline(items, True, True, can_consultations=False)
+    assert [i.source for i in kept] == [rules.JOURNEY_SOURCE]
+
+
+@pytest.fixture
+def cs(client, db, world):
+    """The consultation scene (``tests/consultations_support.py``)."""
+    from tests.consultations_support import build
+
+    return build(client, db, world)
+
+
+def _consulted(cs: Any, journey_ids: list[int], allergies: str) -> int:
+    from tests.test_consultation_content import _save
+    from tests.test_consultation_lifecycle import _submit
+
+    cid = cs.started(cs.visit(cs.p1))["id"]
+    for journey_id in journey_ids:
+        ok(cs.link(cid, journey_id), 201)
+    ok(_save(cs, cid, {"follow_up": {"kind": "not_required"}, "allergies": allergies}))
+    ok(_submit(cs, cid), 201)
+    return cid
+
+
+def test_the_timeline_shows_each_submitted_version_of_a_linked_consultation_without_clinical_text(cs):
+    from tests.test_consultation_content import _save
+    from tests.test_consultation_lifecycle import _reopen, _submit
+
+    linked_one, other = cs.journey(cs.p1), cs.journey(cs.p1)
+    cid = _consulted(cs, [linked_one.id], SECRET_NOTE)
+    ok(_reopen(cs, cid, SECRET_REASON), 200)
+    ok(_save(cs, cid, {"follow_up": {"kind": "not_required"}, "allergies": SECRET_NOTE}))
+    ok(_submit(cs, cid), 201)
+    response = cs.client.get(f"{API}/journeys/{linked_one.id}/timeline", headers=cs.admin)
+    items = ok(response)["items"]
+    shown = [i for i in items if i["source"] == "consultation"]
+    assert [i["label"] for i in shown] == ["Consultation amended · version 2", "Consultation submitted"]
+    assert {i["consultation_id"] for i in shown} == {cid}
+    assert all(i["user"] and i["consultation"]["doctor"] == cs.d1.name for i in shown)
+    assert [i["consultation"]["number"] for i in shown] == [2, 1]
+    assert SECRET_NOTE not in response.text and SECRET_REASON not in response.text
+    assert all(i["consultation_id"] is None for i in items if i["source"] != "consultation")
+    # A journey the consultation does not link has no consultation item.
+    unlinked = ok(cs.client.get(f"{API}/journeys/{other.id}/timeline", headers=cs.admin))["items"]
+    assert not [i for i in unlinked if i["source"] == "consultation"]
+
+
+def test_the_timelines_consultation_items_need_the_consultations_view_right(cs):
+    journey = cs.journey(cs.p1)
+    _consulted(cs, [journey.id], "Invented: none")
+    url = f"{API}/journeys/{journey.id}/timeline"
+    without = cs.user(permissions=["journeys.view", "journeys.view_all"])
+    assert not [i for i in ok(cs.client.get(url, headers=without))["items"] if i["source"] == "consultation"]
+    with_view = cs.user(permissions=["journeys.view", "journeys.view_all", "consultations.view"])
+    assert [i["source"] for i in ok(cs.client.get(url, headers=with_view))["items"]].count(
+        "consultation"
+    ) == 1
+    # A draft never submitted has no version and so no timeline item.
+    draft = cs.started(cs.visit(cs.p1))["id"]
+    ok(cs.link(draft, journey.id), 201)
+    assert [i["source"] for i in ok(cs.client.get(url, headers=cs.admin))["items"]].count("consultation") == 1

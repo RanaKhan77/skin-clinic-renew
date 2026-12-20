@@ -16,6 +16,9 @@ import { AppointmentsPage } from '../features/appointments/AppointmentsPage'
 import { AssessmentFormPage } from '../features/assessments/AssessmentFormPage'
 import { AssessmentViewPage } from '../features/assessments/AssessmentViewPage'
 import { ChecklistPage } from '../features/checklists/ChecklistPage'
+import { CaseSheetPage } from '../features/consultations/CaseSheetPage'
+import { ConsultationPage } from '../features/consultations/ConsultationPage'
+import { QueuePage } from '../features/consultations/QueuePage'
 import { ChecklistsPage } from '../features/checklists/ChecklistsPage'
 import { JourneyPage } from '../features/journeys/JourneyPage'
 import { TreatmentsPage } from '../features/journeys/TreatmentsPage'
@@ -112,6 +115,30 @@ export function AppRoutes() {
           element={
             <RequirePermission permission="journeys.view">
               <JourneyPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="doctor/patients"
+          element={
+            <RequirePermission permission="consultations.write">
+              <QueuePage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="doctor/consultations/:consultationId"
+          element={
+            <RequirePermission permission="consultations.view">
+              <ConsultationPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="doctor/consultations/:consultationId/print"
+          element={
+            <RequirePermission permission="consultations.view">
+              <CaseSheetPage />
             </RequirePermission>
           }
         />

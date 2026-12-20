@@ -26,6 +26,20 @@ from app.modules.checklists.models import (
     ChecklistTemplate,
     ChecklistTemplateVersion,
 )
+from app.modules.consultations.models import (
+    Consultation,
+    ConsultationDiagnosis,
+    ConsultationJourney,
+    ConsultationProcedure,
+    ConsultationVersion,
+    ConsultationVital,
+    FollowUp,
+    InvestigationOrder,
+    Prescription,
+    PrescriptionLine,
+    VoiceNote,
+    VoiceNoteText,
+)
 from app.modules.files.models import StoredFile
 from app.modules.journeys.models import JourneyEvent, JourneyNote, JourneySession, TreatmentJourney
 from app.modules.masters.models import (
@@ -90,6 +104,18 @@ __all__ = [
     "ChecklistTemplate",
     "ChecklistTemplateVersion",
     "Concern",
+    "Consultation",
+    "ConsultationDiagnosis",
+    "ConsultationJourney",
+    "ConsultationProcedure",
+    "ConsultationVersion",
+    "ConsultationVital",
+    "FollowUp",
+    "InvestigationOrder",
+    "Prescription",
+    "PrescriptionLine",
+    "VoiceNote",
+    "VoiceNoteText",
     "Appointment",
     "AppointmentStatusEvent",
     "AppointmentType",

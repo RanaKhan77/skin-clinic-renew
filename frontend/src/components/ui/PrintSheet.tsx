@@ -8,12 +8,24 @@ export type PaperSize = 'A4' | 'A5'
  * prints, theme.css hides everything except the sheets, so the page around it never reaches the
  * paper. ``paper`` comes from the print settings (Master PRD §10.1.1), never from the screen.
  */
-export function PrintSheet({ label, paper = 'A4', children }: { label: string; paper?: PaperSize | string; children: ReactNode }) {
+export function PrintSheet({
+  label,
+  paper = 'A4',
+  pageNumbers = false,
+  children,
+}: {
+  label: string
+  paper?: PaperSize | string
+  /** Print the 'Page x of y' counter at the bottom right of every page (the case sheet). */
+  pageNumbers?: boolean
+  children: ReactNode
+}) {
   return (
     <article
       aria-label={label}
       data-print-sheet=""
       data-paper={paper}
+      data-page-numbers={pageNumbers ? '' : undefined}
       className="mx-auto w-full max-w-[210mm] rounded-card border border-line bg-card p-5 text-text data-[paper=A5]:max-w-[148mm]"
     >
       {children}

@@ -514,6 +514,162 @@ A concern a patient comes with (F-07-T1): the primary reason and the secondary c
 | legacy_table | VARCHAR(60) | yes |  |  |  |
 | legacy_id | VARCHAR(64) | yes |  |  |  |
 
+## consultation
+
+A doctor's consultation (case sheet) of one visit of a patient, at the visit's branch: a draft until
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| patient_id | BIGINT | no | patient.id |  | Tbl_TreatmentHistory.pid |
+| visit_id | BIGINT | yes | visit.id | Empty only for a case sheet loaded by the migration | Tbl_TreatmentHistory.treatmentdate (the patient's visit of that date, where one exists) |
+| doctor_id | BIGINT | yes | doctor.id | The visit's doctor; empty only for an unmatched migrated name | Tbl_TreatmentHistory.doctor (matched by name) |
+| consulted_on | DATE | no |  | The branch's calendar date | Tbl_TreatmentHistory.treatmentdate |
+| status | VARCHAR(20) | no |  |  | (added) |
+| origin | VARCHAR(20) | no |  | clinic or migration | (added) |
+| submitted_version | INTEGER | no |  | The number of the last submitted version | (added) |
+| billing_comment | VARCHAR(500) | yes |  | Note for the desk | (added) |
+| allergies | VARCHAR(500) | yes |  |  | (added) |
+| reopen_reason | VARCHAR(500) | yes |  | Set while reopened | (added) |
+| reopened_by | BIGINT | yes | app_user.id |  | (added) |
+| reopened_at | TIMESTAMP WITH TIME ZONE | yes |  |  | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | Tbl_TreatmentHistory.branchid |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## consultation_diagnosis
+
+A diagnosis: a keyword of the master with an optional qualifier, or free text alone (VR-025, D-09),
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| consultation_id | BIGINT | no | consultation.id |  | Tbl_TreatmentHistory.id |
+| diagnosis_keyword_id | BIGINT | yes | diagnosis_keyword.id |  | Tbl_TreatmentHistory.diagnosis (linked where the text matches the master) |
+| text | VARCHAR(500) | yes |  | Free text or a qualifier | Tbl_TreatmentHistory.diagnosis |
+| journey_id | BIGINT | yes | treatment_journey.id | Empty only where journeys are switched off | (added) |
+| sort_order | INTEGER | yes |  |  | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | Tbl_TreatmentHistory.branchid |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## consultation_journey
+
+A treatment journey the consultation covers (REQ-CON-004, D-33).
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| consultation_id | BIGINT | no | consultation.id |  | (added) |
+| journey_id | BIGINT | no | treatment_journey.id |  | (added) |
+| started_here | BOOLEAN | no |  | The journey was started from this consultation | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | (added) |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## consultation_procedure
+
+A procedure recommendation (REQ-CON-005, VR-027), tagged to a journey; F-12 confirms it and sets the
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| consultation_id | BIGINT | no | consultation.id |  | (added) |
+| procedure_master_id | BIGINT | no | procedure_master.id |  | (added) |
+| journey_id | BIGINT | yes | treatment_journey.id | Empty only where journeys are switched off | (added) |
+| instructions | VARCHAR(500) | yes |  |  | (added) |
+| planned_sessions | INTEGER | yes |  |  | (added) |
+| planned_on | DATE | yes |  | The branch's calendar date | (added) |
+| planned_time | TIME WITHOUT TIME ZONE | yes |  |  | (added) |
+| acted_on_at | TIMESTAMP WITH TIME ZONE | yes |  | Set by F-12 when confirmed | (added) |
+| acted_on_kind | VARCHAR(20) | yes |  |  | (added) |
+| sort_order | INTEGER | yes |  |  | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | (added) |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## consultation_version
+
+One submitted version of a consultation: the full content as a snapshot, with who submitted it and
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| consultation_id | BIGINT | no | consultation.id |  | (added) |
+| number | INTEGER | no |  | 1, 2, 3 ... within the consultation | (added) |
+| submitted_by | BIGINT | yes | app_user.id |  | (added) |
+| submitted_at | TIMESTAMP WITH TIME ZONE | no |  |  | Tbl_TreatmentHistory.addedon |
+| reopen_reason | VARCHAR(500) | yes |  | Empty for number 1 | (added) |
+| reopened_by | BIGINT | yes | app_user.id |  | (added) |
+| reopened_at | TIMESTAMP WITH TIME ZONE | yes |  |  | (added) |
+| snapshot | JSONB | no |  | The full content at that submit (schema version 1) | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | (added) |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## consultation_vital
+
+One clinical field (vital) recorded on the consultation: a number or a short text (VR-024).
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| consultation_id | BIGINT | no | consultation.id |  | (added) |
+| clinical_field_id | BIGINT | no | clinical_field.id |  | (added) |
+| value_number | NUMERIC(12, 3) | yes |  | For a number field | (added) |
+| value_text | VARCHAR(60) | yes |  | For a text field | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | (added) |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
 ## corporate_discount
 
 A corporate discount scheme chosen on procedure lines.
@@ -750,6 +906,32 @@ How a patient heard of the clinic.
 | legacy_table | VARCHAR(60) | yes |  |  |  |
 | legacy_id | VARCHAR(64) | yes |  |  |  |
 
+## follow_up
+
+The follow-up decision of a consultation (VR-030): a date, an interval (converted to a date) or not
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| consultation_id | BIGINT | no | consultation.id |  | Tbl_TreatmentHistory.id |
+| patient_id | BIGINT | no | patient.id |  | Tbl_TreatmentHistory.pid |
+| journey_id | BIGINT | yes | treatment_journey.id |  | (added) |
+| kind | VARCHAR(20) | no |  |  | Tbl_TreatmentHistory.nextfollowupdate (1 Jan 1900: none) |
+| due_on | DATE | yes |  | The branch's calendar date | Tbl_TreatmentHistory.nextfollowupdate |
+| interval_count | INTEGER | yes |  |  | (added) |
+| interval_unit | VARCHAR(10) | yes |  |  | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | Tbl_TreatmentHistory.branchid |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
 ## gender
 
 A gender offered at registration.
@@ -896,6 +1078,29 @@ A group of investigations (laboratory tests).
 | version | INTEGER | no |  |  |  |
 | created_by | BIGINT | yes | app_user.id |  |  |
 | updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## investigation_order
+
+An investigation advised on the consultation (VR-029), tagged to a journey.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| consultation_id | BIGINT | no | consultation.id |  | (added) |
+| investigation_id | BIGINT | no | investigation.id |  | (added) |
+| journey_id | BIGINT | yes | treatment_journey.id | Empty only where journeys are switched off | (added) |
+| remarks | VARCHAR(500) | yes |  |  | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | (added) |
 | organisation_id | BIGINT | no | organisation.id |  |  |
 | legacy_source | VARCHAR(30) | yes |  |  |  |
 | legacy_table | VARCHAR(60) | yes |  |  |  |
@@ -1415,6 +1620,57 @@ A place (town or locality) of an address.
 | legacy_table | VARCHAR(60) | yes |  |  |  |
 | legacy_id | VARCHAR(64) | yes |  |  |  |
 
+## prescription
+
+The prescription of a consultation: its optional free text and its lines (REQ-CON-006).
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| consultation_id | BIGINT | no | consultation.id |  | Tbl_TreatmentHistory.id |
+| patient_id | BIGINT | no | patient.id |  | Tbl_TreatmentHistory.pid |
+| text | VARCHAR(2000) | yes |  | Prescription text | Tbl_TreatmentHistory.prescription |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | Tbl_TreatmentHistory.branchid |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## prescription_line
+
+A medicine line of a prescription (VR-028), tagged to a journey; F-15 dispenses it and sets the
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| prescription_id | BIGINT | no | prescription.id |  | Tbl_TreatmentPrescription.trhistoryid |
+| medicine_id | BIGINT | no | medicine.id |  | Tbl_TreatmentPrescription.itemcode |
+| journey_id | BIGINT | yes | treatment_journey.id | Empty only where journeys are switched off | (added) |
+| unit_id | BIGINT | yes | unit.id |  | Tbl_TreatmentPrescription.unit |
+| dosage | VARCHAR(100) | yes |  |  | Tbl_TreatmentPrescription.dosage |
+| days | INTEGER | yes |  |  | Tbl_TreatmentPrescription.days |
+| remarks | VARCHAR(500) | yes |  |  | Tbl_TreatmentPrescription.remarks |
+| acted_on_at | TIMESTAMP WITH TIME ZONE | yes |  | Set by F-15 when dispensed | (added) |
+| acted_on_kind | VARCHAR(20) | yes |  |  | (added) |
+| sort_order | INTEGER | yes |  |  | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | (added) |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
 ## procedure_master
 
 A treatment (procedure) with its type, tax, duration, consent and procedure-flow options.
@@ -1891,6 +2147,55 @@ A visit (OP) of a patient with a doctor, with the charges due at opening (billed
 | created_by | BIGINT | yes | app_user.id |  |  |
 | updated_by | BIGINT | yes | app_user.id |  |  |
 | branch_id | BIGINT | no | branch.id |  | Tbl_Consultation.branchid |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## voice_note
+
+A clinical notes field of a consultation (complaints, findings, treatment advised); its texts are
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| consultation_id | BIGINT | no | consultation.id |  | Tbl_TreatmentHistory.id |
+| field | VARCHAR(30) | no |  |  | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | Tbl_TreatmentHistory.branchid |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## voice_note_text
+
+One version of a notes field: its text, its source (typed until the voice pilot), who saved it and
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| voice_note_id | BIGINT | no | voice_note.id |  | (added) |
+| number | INTEGER | no |  | 1, 2, 3 ... within the field | (added) |
+| text | TEXT | no |  |  | Tbl_TreatmentHistory.findings, Tbl_TreatmentHistory.treatment |
+| source | VARCHAR(20) | no |  |  | (added) |
+| saved_by | BIGINT | yes | app_user.id |  | Tbl_TreatmentHistory.addedby |
+| saved_at | TIMESTAMP WITH TIME ZONE | no |  |  | Tbl_TreatmentHistory.addedon |
+| reviewed | BOOLEAN | no |  |  | (added) |
+| reviewed_by | BIGINT | yes | app_user.id |  | (added) |
+| reviewed_at | TIMESTAMP WITH TIME ZONE | yes |  |  | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | Tbl_TreatmentHistory.branchid |
 | organisation_id | BIGINT | no | organisation.id |  |  |
 | legacy_source | VARCHAR(30) | yes |  |  |  |
 | legacy_table | VARCHAR(60) | yes |  |  |  |
