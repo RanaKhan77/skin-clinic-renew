@@ -7,6 +7,8 @@ import { Hint, Note } from '../../components/ui/Misc'
 import { Select } from '../../components/ui/Select'
 import { TextField } from '../../components/ui/TextField'
 import { api, ApiError, newRequestId } from '../../lib/api'
+import { useAuth } from '../../lib/authContext'
+import { useOptions } from '../masters/mastersApi'
 import type { AdminBranch, BranchKind } from './adminApi'
 
 // Add and edit a branch or outside location (F-02-T05; PRD req. 1-2; REQ-ACC-001, REQ-LOC-007).
@@ -18,7 +20,7 @@ const KIND_CHOICE: Record<BranchKind, string> = {
   outside_location: 'Outside location (record only)',
 }
 
-type Field = 'code' | 'name' | 'kind' | 'address' | 'gstin' | 'phone' | 'email'
+type Field = 'code' | 'name' | 'kind' | 'address' | 'gstin' | 'state_id' | 'phone' | 'email'
 
 export function BranchForm({
   branch,
@@ -38,11 +40,17 @@ export function BranchForm({
   const [kind, setKind] = useState<BranchKind>(branch?.kind ?? 'clinic')
   const [address, setAddress] = useState(branch?.address ?? '')
   const [gstin, setGstin] = useState(branch?.gstin ?? '')
+  const [stateId, setStateId] = useState(branch?.state_id ? String(branch.state_id) : '')
   const [phone, setPhone] = useState(branch?.phone ?? '')
   const [email, setEmail] = useState(branch?.email ?? '')
   const [active, setActive] = useState(branch?.is_active ?? true)
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({})
   const [error, setError] = useState<string | null>(null)
+  // The branch's state decides the GST split of supplier invoices (F-14, decision 13). Its choices are the States master, which
+  // the masters screens read: a user without that access is told where the states come from.
+  const { can } = useAuth()
+  const mayListStates = can('masters.view') || can('masters.pharmacy.manage')
+  const states = useOptions('states', mayListStates)
 
   // An existing record keeps its own kind among the choices, even if that kind is now switched off.
   const kindChoices = branch && !kinds.includes(branch.kind) ? [branch.kind, ...kinds] : kinds
@@ -54,7 +62,7 @@ export function BranchForm({
         : api<AdminBranch>('/admin/branches', { json: body, idempotencyKey: requestId }),
     onSuccess: onSaved,
     onError: (err) => {
-      if (err instanceof ApiError && err.field && ['code', 'name', 'kind', 'address', 'gstin', 'phone', 'email'].includes(err.field))
+      if (err instanceof ApiError && err.field && ['code', 'name', 'kind', 'address', 'gstin', 'state_id', 'phone', 'email'].includes(err.field))
         setErrors({ [err.field]: err.message })
       else setError(err instanceof ApiError ? err.message : String(err))
     },
@@ -75,9 +83,10 @@ export function BranchForm({
       email: email.trim() || null,
     }
     if (branch) {
-      save.mutate({ ...common, ...(kind !== branch.kind ? { kind } : {}), is_active: active })
+      const changedState = stateId !== (branch.state_id ? String(branch.state_id) : '')
+      save.mutate({ ...common, ...(kind !== branch.kind ? { kind } : {}), ...(changedState ? { state_id: stateId ? Number(stateId) : null } : {}), is_active: active })
     } else {
-      save.mutate({ code: code.trim().toUpperCase(), ...common, kind })
+      save.mutate({ code: code.trim().toUpperCase(), ...common, kind, ...(stateId ? { state_id: Number(stateId) } : {}) })
     }
   }
 
@@ -127,6 +136,19 @@ export function BranchForm({
           options={kindChoices.map((k) => ({ value: k, label: KIND_CHOICE[k] ?? k }))}
         />
         <TextField label="GSTIN" maxLength={15} value={gstin} onChange={(e) => setGstin(e.target.value)} error={errors.gstin} />
+        {mayListStates ? (
+          <Select
+            label="State (decides the GST split on purchases)"
+            className="md:col-span-2"
+            value={stateId}
+            error={errors.state_id}
+            hint={states.isError ? 'The states could not be loaded.' : undefined}
+            onChange={(e) => setStateId(e.target.value)}
+            options={[{ value: '', label: '—' }, ...(states.data?.items ?? []).map((r) => ({ value: r.id, label: String(r.values.name ?? r.id) }))]}
+          />
+        ) : (
+          <Hint className="md:col-span-2">States are listed for users who may view Masters. Ask an administrator to set this branch&apos;s state; it decides the GST split on purchases.</Hint>
+        )}
         <TextField label="Phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} error={errors.phone} />
         <TextField label="Email" type="email" className="md:col-span-2" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} />
         <TextField label="Address" className="md:col-span-2" value={address} onChange={(e) => setAddress(e.target.value)} error={errors.address} />

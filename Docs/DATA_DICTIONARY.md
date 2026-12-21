@@ -1313,6 +1313,32 @@ A medicine or other pharmacy item with its units, rates, tax and prescription de
 | legacy_table | VARCHAR(60) | yes |  |  |  |
 | legacy_id | VARCHAR(64) | yes |  |  |  |
 
+## medicine_batch
+
+A batch of one item at one branch: batch number, expiry, rates and the quantity on hand.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| medicine_id | BIGINT | no | medicine.id |  | Tbl_Godown.Ruby_ItemCode |
+| batch_number | VARCHAR(40) | no |  | Unique per branch, item and expiry, any case | Tbl_Godown.Ruby_BatchNo |
+| expiry | DATE | no |  |  | Tbl_Godown.Ruby_ExpiryDate |
+| purchase_rate | NUMERIC(12, 2) | no |  | Of the latest invoice line that raised it; each line keeps its own | Tbl_Godown.Ruby_Rate |
+| mrp | NUMERIC(12, 2) | no |  | Of the latest invoice line | Tbl_Godown.Ruby_Mrp |
+| quantity | NUMERIC(12, 3) | no |  | On hand, in the sale unit; always the sum of the non-historical movements | Tbl_Godown.Ruby_RemainingQuantity (opening = the physical count at cutover, D-37) |
+| first_received_on | DATE | yes |  | The branch date of the first inward movement (dead-stock age) | Tbl_Godown.Ruby_DoneOn |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | Tbl_Godown.branchid |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
 ## migration_map
 
 Which new record a source row became; written with the target row by ``upsert_by_legacy``.
@@ -1750,6 +1776,41 @@ A detail recorded when the treatment is done (area, energy, an after photo).
 | legacy_table | VARCHAR(60) | yes |  |  |  |
 | legacy_id | VARCHAR(64) | yes |  |  |  |
 
+## purchase_return
+
+A quantity of a batch returned to the supplier it was bought from (a debit note).
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| return_number | VARCHAR(30) | no |  | From the purchase_return number series | (added) |
+| supplier_id | BIGINT | no | supplier.id |  | (added) |
+| supplier_invoice_id | BIGINT | no | supplier_invoice.id |  | (added) |
+| supplier_invoice_line_id | BIGINT | no | supplier_invoice_line.id |  | (added) |
+| medicine_batch_id | BIGINT | no | medicine_batch.id |  | (added) |
+| quantity | NUMERIC(12, 3) | no |  |  | (added) |
+| rate | NUMERIC(12, 2) | no |  | Average net rate per unit, bought and free (after discount) | (added) |
+| taxable | NUMERIC(12, 2) | no |  |  | (added) |
+| cgst | NUMERIC(12, 2) | no |  |  | (added) |
+| sgst | NUMERIC(12, 2) | no |  |  | (added) |
+| igst | NUMERIC(12, 2) | no |  |  | (added) |
+| round_off | NUMERIC(12, 2) | no |  |  | (added) |
+| total | NUMERIC(12, 2) | no |  | The credit to the supplier | (added) |
+| applied_amount | NUMERIC(12, 2) | no |  | Credit applied to its own invoice; the rest on account | (added) |
+| reason | VARCHAR(200) | no |  |  | (added) |
+| returned_on | DATE | no |  |  | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | (added) |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
 ## purchase_type
 
 A kind of pharmacy purchase.
@@ -1905,6 +1966,104 @@ A state with its GST state code; it decides CGST + SGST or IGST on purchases.
 | legacy_table | VARCHAR(60) | yes |  |  |  |
 | legacy_id | VARCHAR(64) | yes |  |  |  |
 
+## stock_adjustment
+
+A stock adjustment of a batch with a reason (signed quantity) and an optional note.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| medicine_batch_id | BIGINT | no | medicine_batch.id |  | (added) |
+| reason_id | BIGINT | no | stock_adjustment_reason.id |  | (added) |
+| quantity | NUMERIC(12, 3) | no |  | Signed: in > 0, out < 0 | (added) |
+| note | VARCHAR(500) | yes |  |  | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | (added) |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## stock_adjustment_reason
+
+A reason for a stock adjustment (damaged, count correction, used in clinic ...), with the
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| direction | VARCHAR(4) | no |  | in, out or both: the direction of an adjustment this reason allows | (added) |
+| code | VARCHAR(30) | yes |  | Optional short code |  |
+| name | VARCHAR(150) | no |  |  |  |
+| sort_order | INTEGER | yes |  | Order in pickers; empty sorts last |  |
+| system_code | VARCHAR(30) | yes |  | Set on a value the system needs: locked |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## stock_movement
+
+One change of a batch's stock (append-only): kind, signed quantity, the quantity after, when,
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| medicine_batch_id | BIGINT | no | medicine_batch.id |  | Tbl_EditStockHistory (all columns, historical rows; A.2 9.14.10) |
+| kind | VARCHAR(20) | no |  | purchase, purchase_cancel, purchase_return, adjustment, sale, sale_return or opening | (added) |
+| quantity | NUMERIC(12, 3) | no |  | Signed: inward > 0 | Tbl_EditStockHistory (all columns, historical rows; A.2 9.14.10) |
+| quantity_after | NUMERIC(12, 3) | no |  | The batch's quantity after | Tbl_EditStockHistory (all columns, historical rows; A.2 9.14.10) |
+| moved_at | TIMESTAMP WITH TIME ZONE | no |  |  | Tbl_EditStockHistory (all columns, historical rows; A.2 9.14.10) |
+| supplier_invoice_line_id | BIGINT | yes | supplier_invoice_line.id |  | (added) |
+| purchase_return_id | BIGINT | yes | purchase_return.id |  | (added) |
+| stock_adjustment_id | BIGINT | yes | stock_adjustment.id |  | (added) |
+| historical | BOOLEAN | no |  | F-22's migrated edit history: never changes today's quantity, excluded from the sum | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | (added) |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## stock_snapshot
+
+The closing stock of a batch on a day (written by the ``stock-snapshot`` job; append-only).
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| snapshot_date | DATE | no |  | A branch date | Tbl_StockHistory (all columns; A.2 9.14.10) |
+| medicine_id | BIGINT | no | medicine.id |  | Tbl_StockHistory (all columns; A.2 9.14.10) |
+| medicine_batch_id | BIGINT | yes | medicine_batch.id | Empty only on a migrated item-level row | (added) |
+| quantity | NUMERIC(12, 3) | no |  |  | Tbl_StockHistory (all columns; A.2 9.14.10) |
+| value | NUMERIC(12, 2) | no |  | Quantity x the batch's purchase rate | Tbl_StockHistory (all columns; A.2 9.14.10) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | (added) |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
 ## stored_file
 
 | Column | Type | Null | Links to | Meaning | Source |
@@ -1966,6 +2125,164 @@ A supplier of pharmacy items with tax, contact, credit and bank details.
 | version | INTEGER | no |  |  |  |
 | created_by | BIGINT | yes | app_user.id |  |  |
 | updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## supplier_invoice
+
+A supplier invoice (purchase entry) with its totals; corrected only by cancel and re-entry.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| entry_number | VARCHAR(30) | no |  | From the purchase number series | Tbl_Purchase.Ruby_PurchaseCode (the counter continues, inv#17) |
+| supplier_id | BIGINT | no | supplier.id |  | Tbl_Purchase.Ruby_SupplierCode |
+| invoice_number | VARCHAR(40) | no |  | The supplier's bill number | Tbl_Purchase.Ruby_BillNo |
+| invoice_date | DATE | no |  |  | Tbl_Purchase.Ruby_DateOfPurchase |
+| delivery_number | VARCHAR(40) | yes |  |  | Tbl_Purchase.Ruby_DeliveryNo |
+| delivery_date | DATE | yes |  |  | Tbl_Purchase.Ruby_DeliveryDate |
+| purchase_type_id | BIGINT | yes | purchase_type.id |  | Tbl_Purchase.purchasetype |
+| gst_mode | VARCHAR(5) | yes |  | intra (CGST + SGST) or inter (IGST): supplier's state against the branch's | (added) |
+| gross_total | NUMERIC(12, 2) | no |  |  | Tbl_Purchase.Ruby_Total |
+| discount_total | NUMERIC(12, 2) | no |  |  | Tbl_Purchase.Ruby_Discount |
+| taxable_total | NUMERIC(12, 2) | no |  |  | (added) |
+| cgst_total | NUMERIC(12, 2) | no |  |  | Tbl_Purchase.Ruby_Totgst (split by state) |
+| sgst_total | NUMERIC(12, 2) | no |  |  | Tbl_Purchase.Ruby_Totgst (split by state) |
+| igst_total | NUMERIC(12, 2) | no |  |  | Tbl_Purchase.Ruby_Totgst (split by state) |
+| freight | NUMERIC(12, 2) | no |  | F-14 entry offers none; F-22 loads it | Tbl_Purchase.Ruby_Charge |
+| round_off | NUMERIC(12, 2) | no |  |  | (added) |
+| grand_total | NUMERIC(12, 2) | no |  |  | Tbl_Purchase.Ruby_GrandTotal |
+| due_date | DATE | yes |  | Invoice date + the supplier's credit days; empty without a credit period | (added) |
+| status | VARCHAR(10) | no |  | saved or cancelled | Tbl_Purchase.Ruby_Status |
+| cancelled_at | TIMESTAMP WITH TIME ZONE | yes |  |  | (added) |
+| cancelled_by | BIGINT | yes | app_user.id |  | (added) |
+| cancelled_reason | VARCHAR(500) | yes |  |  | (added) |
+| notes | VARCHAR(500) | yes |  |  | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | Tbl_Purchase.branchid |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## supplier_invoice_line
+
+A line of a supplier invoice: item, batch, quantities, rates, discount and GST (snapshots).
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| supplier_invoice_id | BIGINT | no | supplier_invoice.id |  | Tbl_PurchaseDetails.Ruby_PurchaseCode |
+| line_no | INTEGER | no |  |  | (added) |
+| medicine_id | BIGINT | no | medicine.id |  | Tbl_PurchaseDetails.Ruby_ItemCode |
+| medicine_batch_id | BIGINT | no | medicine_batch.id |  | Tbl_PurchaseDetails.Ruby_BatchNo (with the item and expiry) |
+| item_name | VARCHAR(150) | no |  | The item's name at entry (snapshot) | Tbl_PurchaseDetails.Ruby_ItemCode (the item's name) |
+| hsn_code | VARCHAR(20) | yes |  | At entry (snapshot) | (added) |
+| quantity | NUMERIC(12, 3) | no |  | In the sale unit | Tbl_PurchaseDetails.Ruby_Quantity |
+| free_quantity | NUMERIC(12, 3) | no |  |  | (added) |
+| rate | NUMERIC(12, 2) | no |  | Purchase rate (PTR) per sale unit | Tbl_PurchaseDetails.Ruby_Rate |
+| mrp | NUMERIC(12, 2) | no |  |  | Tbl_PurchaseDetails.Ruby_Mrp |
+| discount_pct | NUMERIC(7, 3) | no |  |  | Tbl_PurchaseDetails.Ruby_Disper |
+| discount_amount | NUMERIC(12, 2) | no |  |  | (added) |
+| taxable | NUMERIC(12, 2) | no |  |  | Tbl_PurchaseDetails.Rateafterdis (x quantity) |
+| gst_pct | NUMERIC(7, 3) | no |  | The item's GST rate at entry | Tbl_PurchaseDetails.Ruby_Gstper |
+| cgst | NUMERIC(12, 2) | no |  |  | Tbl_PurchaseDetails.Ruby_Gstamt (split by state) |
+| sgst | NUMERIC(12, 2) | no |  |  | Tbl_PurchaseDetails.Ruby_Gstamt (split by state) |
+| igst | NUMERIC(12, 2) | no |  |  | Tbl_PurchaseDetails.Ruby_Gstamt (split by state) |
+| amount | NUMERIC(12, 2) | no |  | Taxable + tax | Tbl_PurchaseDetails.Ruby_Amount |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | Tbl_PurchaseDetails.branchid |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## supplier_ledger
+
+An entry of the supplier ledger (append-only): an invoice is a debit; a payment or a return a
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| entry_date | DATE | no |  |  | Tbl_SupplierCreditDetails.Ruby_Date |
+| supplier_id | BIGINT | no | supplier.id |  | Tbl_SupplierCreditDetails.Ruby_SupplierCode |
+| entry_type | VARCHAR(20) | no |  | invoice, invoice_cancel, payment, payment_cancel, return or opening | Tbl_SupplierCreditDetails.Ruby_CreditType |
+| debit | NUMERIC(12, 2) | no |  |  | Tbl_SupplierCreditDetails.Ruby_Debit |
+| credit | NUMERIC(12, 2) | no |  |  | Tbl_SupplierCreditDetails.Ruby_Credit |
+| supplier_invoice_id | BIGINT | yes | supplier_invoice.id |  | Tbl_SupplierCreditDetails.Ruby_PurchaseCode |
+| supplier_payment_id | BIGINT | yes | supplier_payment.id |  | (added) |
+| purchase_return_id | BIGINT | yes | purchase_return.id |  | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | Tbl_SupplierCreditDetails.branchid |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## supplier_payment
+
+A payment to a supplier, applied to one or more invoices; any rest stays on account.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| payment_number | VARCHAR(30) | no |  | From the supplier_payment number series | Tbl_PaymentDetails.transid |
+| supplier_id | BIGINT | no | supplier.id |  | Tbl_PaymentDetails.patsupid |
+| paid_on | DATE | no |  |  | Tbl_PaymentDetails.paymentdate |
+| payment_mode_id | BIGINT | no | payment_mode.id |  | Tbl_PaymentDetails.mode |
+| reference | VARCHAR(60) | yes |  |  | Tbl_PaymentDetails.cardno |
+| amount | NUMERIC(12, 2) | no |  |  | Tbl_PaymentDetails.credit, debit |
+| status | VARCHAR(10) | no |  | saved or cancelled | Tbl_PaymentDetails.status |
+| cancelled_at | TIMESTAMP WITH TIME ZONE | yes |  |  | (added) |
+| cancelled_by | BIGINT | yes | app_user.id |  | (added) |
+| cancelled_reason | VARCHAR(500) | yes |  |  | (added) |
+| notes | VARCHAR(500) | yes |  |  | Tbl_PaymentDetails.description |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | Tbl_PaymentDetails.branchid |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## supplier_payment_allocation
+
+The part of a supplier payment applied to one invoice (inactive once the payment is cancelled).
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| supplier_payment_id | BIGINT | no | supplier_payment.id |  | Tbl_PaymentDetails.id |
+| supplier_invoice_id | BIGINT | no | supplier_invoice.id |  | Tbl_PaymentDetails.invoicenos |
+| amount | NUMERIC(12, 2) | no |  |  | Tbl_PaymentDetails.invoicenos (the amount applied) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | Tbl_PaymentDetails.branchid |
 | organisation_id | BIGINT | no | organisation.id |  |  |
 | legacy_source | VARCHAR(30) | yes |  |  |  |
 | legacy_table | VARCHAR(60) | yes |  |  |  |

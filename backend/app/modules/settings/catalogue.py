@@ -202,11 +202,9 @@ _ENTRIES: list[SettingDef] = [
     _org("pharmacy.gst_enabled", "pharmacy", "GST on pharmacy sales",
          "Pharmacy sales carry GST.", "bool", True, **_later("F-15")),
     _org("pharmacy.dead_stock_days", "pharmacy", "Dead stock days",
-         "Days without a sale before stock counts as dead.", "int", 90, minimum=1, maximum=3650,
-         **_later("F-14")),
+         "Days without a sale before stock counts as dead.", "int", 90, minimum=1, maximum=3650),
     _org("pharmacy.expiry_alert_days", "pharmacy", "Expiry alert days",
-         "Days before expiry that a batch is flagged.", "int", 90, minimum=1, maximum=3650,
-         **_later("F-14")),
+         "Days before expiry that a batch is flagged.", "int", 90, minimum=1, maximum=3650),
     # --- Billing and payments ---------------------------------------------------------------------
     _org("billing.rounding", "billing", "Bill rounding",
          "Bill totals round to the nearest rupee, an exact half to the even rupee.", "choice",

@@ -10,6 +10,7 @@
     python -m app.cli migrate --kind trial|dry|final --organisation <code> --operator <username>
         [--source-label "<text>"] [--confirm-final]   (source from MIGRATION_SOURCE_ODBC; F-05)
     python -m app.cli mark-missed [--dry-run] [--now <ISO time>]   (every 15 minutes; F-08)
+    python -m app.cli stock-snapshot [--date YYYY-MM-DD] [--dry-run]   (daily at 00:30; F-14)
 """
 
 import argparse
@@ -132,6 +133,7 @@ def cmd_seed_synthetic(args: argparse.Namespace) -> int:
         gen = Synthetic(db)
         world = gen.world(args.org_code, password=password, branch_count=args.branches)
         gen.masters(world)
+        gen.pharmacy(world)
         gen.checklists(world)
         gen.patients(world)
         gen.appointments(world)
@@ -262,6 +264,46 @@ def cmd_mark_missed(args: argparse.Namespace) -> int:
     return 1 if result.failed else 0
 
 
+def _plural(count: int, word: str, plural: str | None = None) -> str:
+    return f"{count} {word}" if count == 1 else f"{count} {plural or word + 's'}"
+
+
+def cmd_stock_snapshot(args: argparse.Namespace) -> int:
+    """Record the daily stock snapshot (F-14-T5): yesterday's closing stock per branch and batch, every
+    missed day caught up, and the low-stock notice. Prints counts only. Exit 0 when done or another
+    run is in progress, 1 when an organisation failed, 2 for bad arguments."""
+    from datetime import date
+
+    from app.modules.pharmacy import snapshot
+
+    day = None
+    if args.date is not None:
+        try:
+            day = date.fromisoformat(args.date)
+        except ValueError:
+            print("--date must be a past date, for example 2026-12-01.")
+            return 2
+    with get_sessionmaker()() as db:
+        result = snapshot.run(db, day=day, dry_run=args.dry_run)
+    if result.in_progress:
+        print(snapshot.IN_PROGRESS)
+        return 0
+    label = " (dry run: nothing stored)" if result.dry_run else ""
+    for one in result.organisations:
+        if one.failed:
+            state = f"failed ({one.failed})"
+        else:
+            not_ended = sum(1 for b in one.branches if b.not_ended)
+            state = (
+                f"{_plural(len(one.branches), 'branch', 'branches')}, {_plural(one.days, 'day')}, "
+                f"{_plural(one.rows, 'row')}, {_plural(one.notified, 'low-stock notice')}"
+            )
+            if not_ended:
+                state += f"; the day has not ended at {_plural(not_ended, 'branch', 'branches')}"
+        print(f"Organisation {one.code}: {state}{label}")
+    return 1 if result.failed else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -294,6 +336,10 @@ def main(argv: list[str] | None = None) -> int:
     mm.add_argument("--dry-run", action="store_true", help="counts only; nothing is stored")
     mm.add_argument("--now", default=None, help="ISO time (development and test only)")
     mm.set_defaults(func=cmd_mark_missed)
+    ss = sub.add_parser("stock-snapshot", help="record the daily closing stock of every batch")
+    ss.add_argument("--date", default=None, help="record this one past day (YYYY-MM-DD)")
+    ss.add_argument("--dry-run", action="store_true", help="counts only; nothing is stored")
+    ss.set_defaults(func=cmd_stock_snapshot)
     args = parser.parse_args(argv)
     return int(args.func(args))
 

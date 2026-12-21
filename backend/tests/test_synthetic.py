@@ -181,3 +181,69 @@ def test_the_synthetic_world_gets_invented_consultations(db, world):
     ).all()
     assert texts and all(t.startswith("Invented") for t in texts)
     assert submitted.allergies is None or submitted.allergies.startswith("Invented")
+
+
+def test_the_synthetic_world_gets_invented_pharmacy_stock(db, world):
+    """F-14-T5 (task #91; inv#8): invented adjustment reasons, supplier invoices with a near-expiry
+    batch, an expired batch, a return, a payment and adjustments, written through the pharmacy
+    services; every batch equals the sum of its movements."""
+    from datetime import date, timedelta
+    from decimal import Decimal
+
+    from sqlalchemy import select
+
+    from app.devdata.synthetic import Synthetic
+    from app.modules.masters.models.pharmacy import Medicine, StockAdjustmentReason
+    from app.modules.patients.service import branch_today
+    from app.modules.pharmacy import rules
+    from app.modules.pharmacy.models import (
+        MedicineBatch,
+        PurchaseReturn,
+        StockAdjustment,
+        StockMovement,
+        SupplierInvoice,
+        SupplierPayment,
+        SupplierPaymentAllocation,
+    )
+
+    gen = Synthetic(db, seed=1)
+    gen.masters(world)
+    made = gen.pharmacy(world)
+    org = world.organisation.id
+    branch = world.branches[0]
+    today = branch_today(db, org, branch.id)
+
+    reasons = db.scalars(
+        select(StockAdjustmentReason).where(StockAdjustmentReason.organisation_id == org)
+    ).all()
+    assert {r.direction for r in reasons} == {"in", "out", "both"}
+    assert all(r.name.startswith("Invented") for r in reasons)
+    invoices = db.scalars(select(SupplierInvoice).where(SupplierInvoice.organisation_id == org)).all()
+    assert len(invoices) == len(made["invoices"]) >= 2
+    assert all(i.status == rules.SAVED and i.branch_id == branch.id for i in invoices)
+    assert {i.invoice_number for i in invoices} == {i["invoice_number"] for i in made["invoices"]}
+    batches = db.scalars(select(MedicineBatch).where(MedicineBatch.organisation_id == org)).all()
+    in_stock = [b for b in batches if b.quantity > 0]
+    assert any(rules.is_expired(b.expiry, today) for b in in_stock), "an expired batch with stock"
+    assert any(rules.near_expiry(b.expiry, today, 90) for b in in_stock), "a near-expiry batch"
+    for b in batches:
+        moves = db.scalars(select(StockMovement).where(StockMovement.medicine_batch_id == b.id)).all()
+        assert b.quantity == rules.quantity_from(moves) and all(m.kind != rules.OPENING for m in moves)
+    assert len(db.scalars(select(PurchaseReturn).where(PurchaseReturn.organisation_id == org)).all()) == 1
+    payment = db.scalars(select(SupplierPayment).where(SupplierPayment.organisation_id == org)).one()
+    allocations = db.scalars(
+        select(SupplierPaymentAllocation).where(SupplierPaymentAllocation.supplier_payment_id == payment.id)
+    ).all()
+    assert allocations and sum((a.amount for a in allocations), Decimal(0)) <= payment.amount
+    adjustments = db.scalars(select(StockAdjustment).where(StockAdjustment.organisation_id == org)).all()
+    assert {a.quantity > 0 for a in adjustments} == {True, False}
+    consumable = db.scalars(
+        select(Medicine).where(Medicine.organisation_id == org, Medicine.kind == "consumable")
+    ).one()
+    assert consumable.name.startswith("Invented")
+    used = [a for a in adjustments if a.quantity < 0]
+    consumable_batches = {b.id for b in batches if b.medicine_id == consumable.id}
+    assert any(a.medicine_batch_id in consumable_batches for a in used), "a consumable used up"
+    levels = db.scalars(select(Medicine.reorder_level).where(Medicine.organisation_id == org)).all()
+    assert any(level is not None for level in levels)
+    assert date.today() - timedelta(days=2) <= today <= date.today() + timedelta(days=2)

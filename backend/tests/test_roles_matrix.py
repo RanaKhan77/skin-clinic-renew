@@ -82,6 +82,13 @@ SPEC_DEFAULTS = {
     "consultations.write": {"admin", "doctor"},
     "consultations.amend": {"admin", "doctor"},
     "consultations.amend_all": {"admin"},
+    # F-14 (PRD #86 req. 11; tech spec #86 decision 2, Product Owner 2026-12-20): Master PRD §3.2
+    # "Pharmacy and stock" (Admin F, Manager V, Pharmacist F); reception none by default.
+    "pharmacy.view": {"admin", "manager", "pharmacist"},
+    "pharmacy.purchases.manage": {"admin", "pharmacist"},
+    "pharmacy.purchases.cancel": {"admin", "pharmacist"},
+    "pharmacy.stock.adjust": {"admin", "pharmacist"},
+    "pharmacy.suppliers.pay": {"admin", "pharmacist"},
 }
 SEEDED = {
     "admin": "Organisation admin",

@@ -2,13 +2,14 @@
 application. Names come from Faker; mobile numbers use the 90000 prefix so they are recognisable as
 test numbers.
 
-Later features add their own generators here (bills F-11, stock F-14); F-06 adds patients, F-08
-appointments, holidays and leave, F-10 treatment journeys, F-07 concerns, areas of concern, a
-reception-intake checklist and assessments, F-09 a doctor user and consultations.
+Later features add their own generators here (bills F-11); F-06 adds patients, F-08 appointments,
+holidays and leave, F-10 treatment journeys, F-07 concerns, areas of concern, a reception-intake
+checklist and assessments, F-09 a doctor user and consultations, F-14 pharmacy stock (adjustment
+reasons, supplier invoices, a return, a payment and adjustments).
 """
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from faker import Faker
 from sqlalchemy import select
@@ -661,6 +662,140 @@ class Synthetic:
                 )  # fmt: skip
                 answer = assessments.add_version(self.db, actor, answer["id"], update)["assessment"]
             made["assessments"].append(answer)
+        self.db.flush()
+        return made
+
+    def pharmacy(self, world: SyntheticWorld) -> dict[str, list[Any]]:
+        """Invented pharmacy stock at the first branch (F-14-T5; run after ``masters``): an invented
+        consumable, reorder levels, Stock adjustment reasons (in, out, both), two supplier invoices (one
+        with a near-expiry batch), an expired batch brought in by an adjustment, a return to the
+        supplier, a part payment and adjustments, one using up a consumable. Written through the
+        pharmacy services as the administrator, so every rule, the stock writer and the audit apply.
+        The branch gets the supplier's state when it has none, so the GST split can be decided.
+        Returns the records made."""
+        from datetime import timedelta
+        from decimal import Decimal
+
+        from app.core.request_context import Actor
+        from app.modules.masters import service
+        from app.modules.masters.models.lists import PaymentMode
+        from app.modules.masters.models.pharmacy import Medicine, Supplier
+        from app.modules.patients.service import branch_today
+        from app.modules.pharmacy import adjustments, payments, purchases, returns, stock
+        from app.modules.pharmacy.adjustment_schemas import AdjustmentIn
+        from app.modules.pharmacy.models import MedicineBatch
+        from app.modules.pharmacy.payment_schemas import AllocationIn, PaymentIn
+        from app.modules.pharmacy.purchase_schemas import PurchaseIn, PurchaseLineIn
+        from app.modules.pharmacy.return_schemas import ReturnIn
+
+        org = world.organisation
+        branch = world.branches[0]
+        actor = Actor(
+            user_id=world.users["admin"].id,
+            organisation_id=org.id,
+            branch_ids=frozenset(b.id for b in world.branches),
+            all_branches=True,
+            active_branch_id=branch.id,
+            permissions=frozenset(PERMISSIONS),
+        )
+        made: dict[str, list[Any]] = {"invoices": [], "returns": [], "payments": [], "adjustments": []}
+        supplier = self.db.scalars(
+            select(Supplier)
+            .where(
+                Supplier.organisation_id == org.id,
+                Supplier.is_active.is_(True),
+                Supplier.state_id.is_not(None),
+            )
+            .order_by(Supplier.id)
+        ).first()
+        cream = self.db.scalars(
+            select(Medicine)
+            .where(
+                Medicine.organisation_id == org.id,
+                Medicine.kind == "medicine",
+                Medicine.is_active.is_(True),
+                Medicine.gst_rate_id.is_not(None),
+            )
+            .order_by(Medicine.id)
+        ).first()
+        mode = self.db.scalars(
+            select(PaymentMode)
+            .where(PaymentMode.organisation_id == org.id, PaymentMode.is_active.is_(True))
+            .order_by(PaymentMode.id)
+        ).first()
+        if supplier is None or cream is None or mode is None:
+            return made
+        if branch.state_id is None:
+            branch.state_id = supplier.state_id
+        gloves = service.create(
+            self.db, actor, "medicines",
+            {"name": "Invented Exam Gloves", "kind": "consumable", "schedule": "none",
+             "gst_rate_id": cream.gst_rate_id, "reorder_level": "20"},
+        )  # fmt: skip
+        cream.reorder_level = Decimal(50)
+        reasons = {
+            direction: service.create(
+                self.db, actor, "stock-adjustment-reasons", {"name": name, "direction": direction}
+            )
+            for direction, name in (
+                ("out", "Invented used in clinic"),
+                ("in", "Invented found in count"),
+                ("both", "Invented count correction"),
+            )
+        }
+        today = branch_today(self.db, org.id, branch.id)
+
+        def line(medicine_id: int, batch: str, days: int, qty: str, rate: str, mrp: str) -> PurchaseLineIn:
+            return PurchaseLineIn(
+                medicine_id=medicine_id, batch_number=batch, expiry=today + timedelta(days=days),
+                quantity=Decimal(qty), free_quantity=Decimal(0), rate=Decimal(rate), mrp=Decimal(mrp),
+            )  # fmt: skip
+
+        for number, lines in (
+            ("INV-SYN-0001", [line(cream.id, "INV-CC-01", 400, "40", "32.00", "55.00"),
+                              line(gloves["id"], "INV-GL-01", 300, "100", "2.50", "4.00")]),
+            ("INV-SYN-0002", [line(cream.id, "INV-CC-02", 30, "6", "30.00", "55.00")]),  # near expiry
+        ):  # fmt: skip
+            body = PurchaseIn(supplier_id=supplier.id, invoice_number=number, invoice_date=today, lines=lines)
+            made["invoices"].append(purchases.save(self.db, actor, body)["invoice"])
+        first = made["invoices"][0]
+        cream_line, gloves_line = first["lines"]
+        batch_version = self.db.get(MedicineBatch, cream_line["medicine_batch_id"])
+        assert batch_version is not None
+        made["returns"].append(
+            returns.record(
+                self.db, actor,
+                ReturnIn(invoice_line_id=cream_line["id"], quantity=Decimal(2),
+                         reason="Invented: damaged in transit", batch_version=batch_version.version),
+            )["return"]
+        )  # fmt: skip
+        made["payments"].append(
+            payments.record(
+                self.db, actor,
+                PaymentIn(supplier_id=supplier.id, paid_on=today, payment_mode_id=mode.id,
+                          reference="INV-SYN-PAY-1", amount=Decimal("1000.00"),
+                          allocations=[AllocationIn(invoice_id=first["id"], amount=Decimal("1000.00"))]),
+            )["payment"]
+        )  # fmt: skip
+        # An expired batch: purchases refuse a passed expiry, so it comes in through a count adjustment.
+        expired = stock.find_or_create_batch(
+            self.db, actor, branch_id=branch.id, medicine_id=cream.id, batch_number="INV-CC-00",
+            expiry=today - timedelta(days=10), purchase_rate=Decimal("28.00"), mrp=Decimal("50.00"),
+            lock=False,
+        )  # fmt: skip
+        moves: tuple[tuple[int, Literal["in", "out"], str, dict[str, Any]], ...] = (
+            (gloves_line["medicine_batch_id"], "out", "10", reasons["out"]),
+            (cream_line["medicine_batch_id"], "out", "1", reasons["both"]),
+            (expired.id, "in", "3", reasons["in"]),
+        )
+        for batch_id, direction, qty, reason in moves:
+            row = self.db.get(MedicineBatch, batch_id)
+            assert row is not None
+            change = AdjustmentIn(
+                batch_id=batch_id, direction=direction, quantity=Decimal(qty), reason_id=reason["id"],
+                note="Invented note", version=row.version,
+            )  # fmt: skip
+            made["adjustments"].append(adjustments.adjust(self.db, actor, change))
         self.db.flush()
         return made
 

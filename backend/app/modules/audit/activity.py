@@ -76,7 +76,8 @@ _ACTION_TYPES = (
 _SECTION_TYPES = (
     ActivityType("bill_edited", "Bill edited", ("update",), ("bill",)),
     ActivityType("bill_cancelled", "Bill cancelled", ("cancel",), ("bill",)),
-    ActivityType("stock_edited", "Stock edited", ("update",), ("stock_batch",)),
+    # F-14 (tech spec #86 §Audit): stock is edited only through a stock adjustment.
+    ActivityType("stock_edited", "Stock edited", ("insert",), ("stock_adjustment",)),
     ActivityType("item_deleted", "Item deleted", ("delete", "deactivate"), ("item",)),
     ActivityType("purchase_return", "Purchase return", ("insert",), ("purchase_return",)),
     ActivityType("user_type_changed", "User type changed", (), ("user_role",)),
@@ -135,6 +136,17 @@ TABLE_LABELS: dict[str, str] = {
     "follow_up": "Follow-up",
     "voice_note": "Notes field",
     "voice_note_text": "Notes version",
+    # F-14: pharmacy purchasing and stock.
+    "medicine_batch": "Stock batch",
+    "stock_movement": "Stock movement",
+    "stock_adjustment": "Stock adjustment",
+    "stock_snapshot": "Daily stock snapshot",
+    "supplier_invoice": "Supplier invoice",
+    "supplier_invoice_line": "Supplier invoice line",
+    "purchase_return": "Purchase return",
+    "supplier_payment": "Supplier payment",
+    "supplier_payment_allocation": "Supplier payment allocation",
+    "supplier_ledger": "Supplier ledger entry",
 }
 
 

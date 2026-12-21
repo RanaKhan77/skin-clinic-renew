@@ -159,6 +159,54 @@ delete `/etc/cron.d/renew-mark-missed`). If F-08 is reverted, the earlier catalo
 `appointments.missed_cutoff` as a time, so delete that one key's stored values as well:
 `DELETE FROM setting_value WHERE key = 'appointments.missed_cutoff';`
 
+## Daily stock snapshot (F-14)
+
+`python -m app.cli stock-snapshot` records, for each active clinic branch, the closing stock of every
+batch with stock for yesterday on the branch clock, computed from the stock movements (with its value
+at the batch's purchase rate). Because the figure comes from the movements, a late run catches up every
+missed day since the branch's last snapshot (up to 31 days back), and a second run of the same day
+changes nothing. An overlapping run prints "Another stock-snapshot run is in progress; nothing done."
+and exits 0. After recording a branch's days it raises the `low_stock` notice once for that branch and
+day, to the pharmacist role, with the count of items newly at or below their reorder level (no item
+names). It prints counts per organisation only. Exit codes: 0 done or in progress, 1 an organisation
+failed, 2 bad arguments. `--date YYYY-MM-DD` records that one past day (any environment: it is computed
+and idempotent; it raises no notice); `--dry-run` counts without storing. The 00:30 time only decides
+when yesterday is recorded; it is not a business rule.
+
+**Windows (development machine):** a daily Task Scheduler entry at 00:30; the log goes to the
+git-ignored `backend\var\log` (create it once).
+
+```powershell
+schtasks /Create /TN "Renew stock snapshot" /SC DAILY /ST 00:30 /F /TR `
+  "cmd /c cd /d D:\clinic\skin_clinic\skin-clinic-renew\backend && .venv\Scripts\python.exe -m app.cli stock-snapshot >> var\log\stock-snapshot.log 2>&1"
+schtasks /Query /TN "Renew stock snapshot"     # /Run runs it now, /Delete removes it
+```
+
+**Ubuntu server: cron.** The sample `deploy/cron/renew-stock-snapshot` is in `/etc/cron.d` format:
+
+1. Copy the sample to a working file (`cp deploy/cron/renew-stock-snapshot /tmp/renew-stock-snapshot`).
+   Fill in `<app-user>`, `<app-dir>` and `<log-dir>` in that copy. Keep the venv line, or, when the
+   API runs from the compose file, use the `docker compose exec -T api python -m app.cli stock-snapshot`
+   line instead (`-T`: cron has no terminal). The compose line runs as `<app-user>`, who must be in
+   the `docker` group (`sudo usermod -aG docker <app-user>`) to reach the Docker daemon.
+2. Install the filled copy, never the sample with its placeholders: `sudo install -o root -g root
+   -m 0644 /tmp/renew-stock-snapshot /etc/cron.d/renew-stock-snapshot`.
+3. Check that it runs: `grep CRON /var/log/syslog`, and the counts in `<log-dir>/stock-snapshot.log`.
+
+For a user crontab (`crontab -e`, no user field):
+
+```cron
+30 0 * * * cd <app>/backend && .venv/bin/python -m app.cli stock-snapshot >> <log> 2>&1
+# or, with compose:
+30 0 * * * cd <app> && docker compose exec -T api python -m app.cli stock-snapshot >> <log> 2>&1
+```
+
+The server's paths, user and log location, and installing the entry, are F-23 (`EXT-86-5`); the
+Windows entry is created after release (`EXT-86-6`).
+
+**Rollback note.** Remove the schedule first (`schtasks /Delete /TN "Renew stock snapshot" /F`, or
+delete `/etc/cron.d/renew-stock-snapshot`).
+
 ## Migration run (F-05)
 
 Loads the current application's masters and settings from a **restored copy** of its SQL Server

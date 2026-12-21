@@ -74,6 +74,7 @@ from app.modules.masters.models import (
     ReferralAgent,
     Shelf,
     State,
+    StockAdjustmentReason,
     Supplier,
     TaxRate,
     TreatmentCategory,
@@ -89,6 +90,18 @@ from app.modules.migration.models import (
 from app.modules.notifications.models import Notification
 from app.modules.org.models import Branch, Department, Organisation
 from app.modules.patients.models import Patient, PatientDocument, PatientLedger, Visit
+from app.modules.pharmacy.models import (
+    MedicineBatch,
+    PurchaseReturn,
+    StockAdjustment,
+    StockMovement,
+    StockSnapshot,
+    SupplierInvoice,
+    SupplierInvoiceLine,
+    SupplierLedger,
+    SupplierPayment,
+    SupplierPaymentAllocation,
+)
 from app.modules.settings.models import NumberSeries, NumberSeriesCounter, SettingValue
 
 __all__ = [
@@ -150,6 +163,17 @@ __all__ = [
     "ItemBrand",
     "ItemCategory",
     "Medicine",
+    "MedicineBatch",
+    "PurchaseReturn",
+    "StockAdjustment",
+    "StockAdjustmentReason",
+    "StockMovement",
+    "StockSnapshot",
+    "SupplierInvoice",
+    "SupplierInvoiceLine",
+    "SupplierLedger",
+    "SupplierPayment",
+    "SupplierPaymentAllocation",
     "Place",
     "Shelf",
     "State",

@@ -7,7 +7,7 @@ import type { IconName } from '../ui/Icon'
 //   (no title)      Today, Register / search, Patients, Appointments, My patients, queues   F-06..F-15
 //   Treatment flow  Procedures to confirm, Follow-ups, Upload report                       F-12, F-16, F-17
 //   Money           Invoices & payments, Day close                                         F-11
-//   Stock           Stock & expiry, Supplier invoices, Medicine master                     F-14
+//   Pharmacy        Purchases, Stock, Suppliers (the medicine master stays in Setup)       F-14
 //   Patients        WhatsApp                                                               F-24
 //   Setup           Masters & pricing, Users & roles, Branches & locations, Settings,
 //                   Activity history, Migration                                            F-02..F-05, F-21
@@ -36,6 +36,15 @@ export const MENU: MenuGroup[] = [
       { to: '/reception/treatments', label: 'Treatments', icon: 'list', permission: 'journeys.view' },
       // F-09: the doctor's queue of today; the server checks every action again (consultations.write and the own rule).
       { to: '/doctor/patients', label: 'My patients', icon: 'home', permission: 'consultations.write' },
+    ],
+  },
+  {
+    // F-14: purchases, stock and suppliers at the active branch; the server checks every action again.
+    title: 'Pharmacy',
+    items: [
+      { to: '/pharmacy/purchases', label: 'Purchases', icon: 'file', permission: 'pharmacy.view' },
+      { to: '/pharmacy/stock', label: 'Stock', icon: 'box', permission: 'pharmacy.view' },
+      { to: '/pharmacy/suppliers', label: 'Suppliers', icon: 'users', permission: 'pharmacy.view' },
     ],
   },
   {

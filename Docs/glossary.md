@@ -106,3 +106,12 @@ the same thing. One entry per line, `**Term**: definition.`
 - **Notes field**: one of the free-text fields complaints, clinical observations and treatment advised, kept as numbered versions; the current value is the highest number. Typed until the voice pilot.
 - **Reviewed mark**: the mark a doctor sets on the current version of a notes field to confirm it was read and checked; it never changes the text.
 - **Follow-up**: the one return decision of a consultation, required at submit: a date, an interval (days, weeks or months) turned into a date from the consultation's date, or "not required". Lists and reminders come with F-16.
+- **Batch**: a quantity of one medicine or consumable at one branch with one batch number and expiry, as bought on supplier invoices. Its quantity is the sum of its stock movements.
+- **Stock movement**: one signed change of a batch's quantity (purchase, purchase cancel, purchase return, adjustment; sale, sales return and opening come with F-15 and F-22), kept with who, when and the quantity after. Never edited.
+- **Supplier invoice**: a purchase entered by the pharmacist, with lines, GST and a rupee grand total with its round-off. Never edited: cancelled with a reason and entered again.
+- **Purchase return**: a quantity of a batch sent back to its supplier, valued at the line's average cost exactly to the paisa; the supplier is credited (a debit note) and stock goes down.
+- **Supplier payment**: money paid to a supplier, applied to one or more invoices; what is not applied stays on account and can be allocated later.
+- **Supplier ledger**: the supplier's invoices (debits), payments and returns (credits) with a running balance.
+- **Expired batch**: a batch whose expiry is before today on the branch clock. It can never be sold; it leaves stock only through an adjustment or a return to the supplier.
+- **Dead stock**: stock of an item with no outward movement for `pharmacy.dead_stock_days`. A new purchase does not reset the age.
+- **Stock snapshot**: the closing stock of every batch at the end of a day, recorded each night at 00:30 by `stock-snapshot`.

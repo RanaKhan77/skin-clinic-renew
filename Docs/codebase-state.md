@@ -1,7 +1,7 @@
 # Codebase state
 
 What is built and wired today, as opposed to what is planned. `verify` updates it when a Feature
-changes it. Last updated at Feature #78 (F-09) Verify, on the Feature branch `feature/F-09-consultation`.
+changes it. Last updated at Feature #86 (F-14) Verify, on the Feature branch `feature/F-14-pharmacy-stock`.
 
 ## Built and live
 
@@ -601,6 +601,50 @@ The doctor sees today's patients, records the consultation under one or more jou
   journey tests; Vitest `features/consultations/consultations.test.tsx` and the Playwright `e2e/consultations.spec.ts`.
   The task runs are recorded in `Docs/features/78/ledger.md`; the full-suite result is recorded in the Verify report.
 
+## Built in F-14 (on the Feature branch `feature/F-14-pharmacy-stock`, not yet merged into `develop`; Feature #86)
+
+The pharmacist enters supplier invoices into batches, returns stock to suppliers, pays suppliers, adjusts stock with a reason and watches the expiry, reorder and dead-stock lists, per clinic branch. Built and tested with invented data only. The branch is built on `develop` at F-09.
+
+- **Pharmacy module (F-14-T01 to T05):** `modules/pharmacy` (`models.py`, `rules.py`, `stock.py`, `purchases.py`, `returns.py`,
+  `payments.py`, `ledger.py`, `adjustments.py`, `reads.py`, `snapshot.py`, `routes/`, and the request shapes in
+  `purchase_schemas.py`, `return_schemas.py`, `payment_schemas.py`, `adjustment_schemas.py`).
+  - **Models (eleven tables):** `medicine_batch`, `stock_movement`, `stock_adjustment`, `stock_adjustment_reason`,
+    `stock_snapshot`, `supplier_invoice`, `supplier_invoice_line`, `purchase_return`, `supplier_payment`,
+    `supplier_payment_allocation`, `supplier_ledger`; audited, branch owned (the reasons master organisation owned).
+  - **Rules (`rules.py`, no database):** the GST split by state, line and invoice amounts and rounding, return amounts
+    (exact to the paisa), expiry and near expiry, the sale order (earliest expiry first), the quantity from movements,
+    payment allocation, outstanding and due date, the snapshot catch-up days.
+  - **Stock (`stock.py`):** the one stock writer `apply_movement` (inv#28), `lock_batches`, `find_or_create_batch`,
+    `sellable_batches` (for F-15). F-14 writes no `sale`, `sale_return` or `opening` movement.
+  - **Routes (`/api/v1/pharmacy`):** `GET /options`, `/purchases`, `/purchases/{id}`, `/purchases/previous`, `/stock`,
+    `/stock/batches/{id}`, `/stock/expiry`, `/stock/reorder`, `/stock/dead`, `/adjustments`, `/returns`, `/suppliers`,
+    `/suppliers/{id}/ledger`, `/supplier-payments`; `POST /purchases/preview`, `/purchases`, `/purchases/{id}/cancel`,
+    `/adjustments`, `/returns`, `/supplier-payments`, `/supplier-payments/{id}/allocations`,
+    `/supplier-payments/{id}/cancel`. No delete route.
+- **Other modules touched:** `masters` (the Stock adjustment reasons master, none seeded), `settings` (the two pharmacy settings
+  built; series `purchase_return` and `supplier_payment`), `audit/activity.py` (labels; `stock_edited` now reads
+  `stock_adjustment`), `org` branch form (State field).
+- **Permissions (five):** `pharmacy.view` (admin, manager, pharmacist), `pharmacy.purchases.manage`,
+  `pharmacy.purchases.cancel`, `pharmacy.stock.adjust`, `pharmacy.suppliers.pay` (each admin, pharmacist), module Pharmacy and
+  stock. Reception has none by default.
+- **Settings:** `pharmacy.expiry_alert_days` and `pharmacy.dead_stock_days` (default 90, 1 to 3650) built. No new switch.
+  `pharmacy.gst_enabled` stays Later stage (F-15).
+- **Command `stock-snapshot`:** `python -m app.cli stock-snapshot [--date YYYY-MM-DD] [--dry-run]`, daily at 00:30; records the
+  closing stock of every batch, catches up missed days (up to 31), raises the `low_stock` notice once per branch per day to the
+  pharmacist role. `deploy/cron/renew-stock-snapshot` is the Ubuntu sample; the Windows Task Scheduler steps are in the README.
+- **Screens (F-14-T06):** `features/pharmacy` (Pharmacy › Purchases `/pharmacy/purchases` and the invoice page, Stock
+  `/pharmacy/stock` with the tabs Stock, Expiry, Reorder, Dead stock and Adjustments, Suppliers `/pharmacy/suppliers` and the
+  supplier page with ledger, payments and returns); shared `LineGrid`, `TotalsPanel` and `MoneyText` components in the UI
+  gallery; amounts handled as exact paise, never floats. Desktop width only; the tablet pass is later.
+- **Development data:** `seed-synthetic` adds invented invoices, batches (one near expiry, one expired by count), a return,
+  a payment and adjustments.
+- **Migration:** `332107916db9` (follows F-09's `5b2e9c7d4a1f`). Alembic head: **`332107916db9`**. No data.
+- **Tests:** `tests/test_stock_core.py`, `test_stock_expiry.py`, `test_stock_adjustments.py`, `test_stock_reads.py`,
+  `test_stock_snapshot.py`, `test_purchases.py`, `test_purchase_rules.py`, `test_purchase_returns.py`,
+  `test_supplier_payments.py`, `test_supplier_ledger.py`, `test_pharmacy_rules.py`, `test_isolation_pharmacy.py` (with
+  `pharmacy_support.py`, `supplier_support.py`), plus changes to the permission, settings and masters tests; Vitest
+  `features/pharmacy/*.test.tsx` and the Playwright `e2e/pharmacy.spec.ts`. The task runs are in `Docs/features/86/ledger.md`.
+
 ## Built, not wired
 
 - Number series: `patient` and `visit` (the OP number) are used by F-06; bills and receipts (F-11) and
@@ -618,9 +662,7 @@ The doctor sees today's patients, records the consultation under one or more jou
 - Masters moved to the features that use them: slots, holidays and leave (F-08), expense heads (F-11),
   notification templates (F-24). (Checklists, concerns and areas of concern are built, in F-07.)
 - `notify` has no caller yet; the §10.2.4 types for bills, stock, items and purchase returns name
-  the table and action their features will write (`audit/activity.py`) and show no rows until then.
-- The branch screen has no State field yet (Product Owner waiver at F-02); the states list (F-04)
-  and the API check exist, the field is not on the screen.
+  the table and action their features will write (`audit/activity.py`); stock edits and purchase returns show rows since F-14, the bill types after F-11.
 - Open rules from F-02 Verify (issue #26): links to deactivated branches, lock-out after a reset,
   case-insensitive code uniqueness in the database, branches created by a branch-limited
   administrator, editing users with inactive items, PNG logo transparency.
@@ -647,6 +689,19 @@ The doctor sees today's patients, records the consultation under one or more jou
   prescription lines are recorded and printed only (AC-CON-01 completes then). The case sheet is a browser print page
   until F-11's PDF engine.
 
+- **F-14 (Feature #86):** opening stock and past purchases are loaded by F-22; dispensing, walk-in sales and sales returns are
+  F-15 (the batches' `sale` movements and `sellable_batches` are ready for it); the day close counting supplier payments is F-11.
+- A return's on-account credit cannot be allocated to an invoice later; only payments allocate. After a full return an invoice's
+  own round-off can stay outstanding until a small payment is recorded, or sit on the supplier's account.
+- An invoice with a total of 0 posts no ledger entry. A supplier without a credit period has no due date and is never Overdue.
+- `low_stock`: a notice that reached nobody leaves no marker, so one late notice can follow when a pharmacist is added to a
+  long-empty branch; `stock-snapshot --date` for a recent day moves the catch-up start forward (use it only for days before the
+  last snapshot).
+- Two simultaneous invoices creating the same new batches in opposite line order can deadlock; one answers 500 and nothing is
+  wrongly saved.
+- The purchase return dialog lists only the first page of a supplier's invoices; the invoice page has a Return button per line.
+- A branch whose State is now inactive shows a dash in the branch form's State select; the held value is kept.
+
 - The first real SQL Server trial of the migration is still to come. The permission statement, the
   collation and the schema are unproven on a real server, so prove them first in a scratch-database
   login matrix. Real data is not loaded.
@@ -657,6 +712,6 @@ The doctor sees today's patients, records the consultation under one or more jou
 
 - Backups stay on the same machine; off-server copies and the server schedule come with F-23.
 - HTTPS and the production environment come with F-23.
-- Bill and stock generators come with F-11 and F-14.
+- The bill generator comes with F-11 (the stock generator is part of `seed-synthetic` since F-14).
 - A migrated patient with an empty mobile or gender cannot be edited until the field is filled (an edit re-checks the required fields): follow-up issue #51, for F-22.
 - The OP slip is a simple browser print; the PDF print engine and the bill for the charges come with F-11.

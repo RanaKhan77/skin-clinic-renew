@@ -628,6 +628,8 @@ MASTER_SAMPLES = {
     "cities": {"name": "Zeta City"},
     "medicines": {"name": "Zeta Medicine", "item_code": "ZMED-1"},
     "suppliers": {"name": "Zeta Supplier", "code": "ZSUP"},
+    # F-14-T1: the Stock adjustment reasons master.
+    "stock-adjustment-reasons": {"name": "Zeta Reason", "direction": "out"},
     # F-04-T3: doctors, treatment categories and treatments.
     "doctors": {"name": "Zeta Doctor", "consultation_fee": "500.00"},
     "treatment-categories": {"name": "Zeta Treatment Category", "default_sessions": 3},

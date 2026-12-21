@@ -58,6 +58,7 @@ from app.modules.masters.models.lists import (
     PurchaseType,
 )
 from app.modules.masters.models.pharmacy import (
+    ADJUSTMENT_DIRECTIONS,
     GST_STATE_CODE_PATTERN,
     MEDICINE_KINDS,
     SCHEDULES,
@@ -70,6 +71,7 @@ from app.modules.masters.models.pharmacy import (
     Place,
     Shelf,
     State,
+    StockAdjustmentReason,
     Supplier,
     Unit,
 )
@@ -294,6 +296,18 @@ _ENTRIES: tuple[MasterDef, ...] = (
     _simple("units", "Units", PHARMACY_GROUP, Unit, _PHARMACY_MASTER),
     _simple("shelves", "Shelves", PHARMACY_GROUP, Shelf, _PHARMACY_MASTER),
     _simple("generic-names", "Generic names", PHARMACY_GROUP, GenericName, _PHARMACY_MASTER),
+    # F-14-T1 (tech spec #86 decision 3): the clinic's stock adjustment reasons, each with the direction
+    # it allows; none seeded (EXT-86-2).
+    _simple(
+        "stock-adjustment-reasons", "Stock adjustment reasons", PHARMACY_GROUP, StockAdjustmentReason,
+        _PHARMACY_MASTER,
+        fields=(
+            FieldDef(
+                "direction", "Direction", "choice", required=True, choices=ADJUSTMENT_DIRECTIONS,
+                default="both",
+            ),
+        ),
+    ),
     MasterDef(
         key="medicines", title="Medicines and items", group=PHARMACY_GROUP, model=Medicine, kind="rich",
         fields=(

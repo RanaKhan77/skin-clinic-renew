@@ -208,7 +208,42 @@ class Supplier(CoreColumns, OrgScoped, LegacyTrace, Base):
     )
 
 
-for _model in (ItemCategory, ItemBrand, Unit, Shelf, GenericName, Country, State, Place, City):
+# F-14-T1 (tech spec #86 decision 3): the directions a stock adjustment reason allows.
+ADJUSTMENT_DIRECTIONS = ("in", "out", "both")
+
+
+class StockAdjustmentReason(SimpleList, Base):
+    """A reason for a stock adjustment (damaged, count correction, used in clinic ...), with the
+    direction it allows. The clinic maintains the list; none is seeded (F-14, decision 3)."""
+
+    __tablename__ = "stock_adjustment_reason"
+
+    direction: Mapped[str] = mapped_column(
+        String(4),
+        nullable=False,
+        server_default="both",
+        comment="in, out or both: the direction of an adjustment this reason allows",
+    )
+
+    __table_args__ = table_args(
+        "stock_adjustment_reason",
+        "Added (F-14); the clinic enters its reasons (EXT-86-2)",
+        CheckConstraint("direction IN ('in', 'out', 'both')", name="direction"),
+    )
+
+
+for _model in (
+    ItemCategory,
+    ItemBrand,
+    Unit,
+    Shelf,
+    GenericName,
+    Country,
+    State,
+    Place,
+    City,
+    StockAdjustmentReason,
+):
     unique_indexes(_model)
 Index(
     "uq_state_gst_state_code",
@@ -235,6 +270,7 @@ sources(Country, code="Tbl_Country.code", name="Tbl_Country.name")
 sources(State, code="Tbl_State.code", name="Tbl_State.name")
 sources(Place, code="Tbl_Place.code", name="Tbl_Place.name")
 sources(City, code="Tbl_City.code", name="Tbl_City.name")
+sources(StockAdjustmentReason, direction="(added)")
 sources(
     Medicine,
     item_code="Tbl_Item.Ruby_ItemCode",

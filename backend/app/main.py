@@ -24,6 +24,7 @@ from app.modules.migration.routes import router as migration_router
 from app.modules.notifications.routes import router as notifications_router
 from app.modules.org.routes import router as org_router
 from app.modules.patients.routes import router as patients_router
+from app.modules.pharmacy.routes import router as pharmacy_router
 from app.modules.settings.routes import router as settings_router
 
 API_PREFIX = "/api/v1"
@@ -60,5 +61,6 @@ def create_app() -> FastAPI:
     api.include_router(assessments_router)
     api.include_router(consultations_router)
     api.include_router(consultation_notes_router)
+    api.include_router(pharmacy_router)
     app.include_router(api)
     return app

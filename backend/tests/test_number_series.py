@@ -118,6 +118,12 @@ def test_ac1_catalogue_holds_the_section_11_series():
     assert series["patient"].per_branch and series["patient"].reset_rule == "never"
     assert series["receipt"].per_branch and series["receipt"].reset_rule == "financial_year"
     assert series["purchase"].reset_rule == "financial_year"
+    # F-14-T1 (tech spec #86 decision 14): purchase returns and supplier payments, per branch.
+    assert series["purchase_return"].pattern == "{branch}/PR/{fy}/{number}"
+    assert series["supplier_payment"].pattern == "{branch}/SP/{fy}/{number}"
+    for key, label in (("purchase_return", "Purchase return"), ("supplier_payment", "Supplier payment")):
+        assert series[key].label == label and series[key].per_branch, key
+        assert series[key].padding == 5 and series[key].reset_rule == "financial_year", key
     assert not series["item_code"].per_branch and not series["employee_code"].per_branch
     for definition in series.values():
         assert "{number}" in definition.pattern

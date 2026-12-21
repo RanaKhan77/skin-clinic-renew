@@ -9,6 +9,9 @@ import { Button } from './ui/Button'
 import { CheckGrid } from './ui/CheckGrid'
 import { ChipGroup } from './ui/ChipGroup'
 import { JourneyCard } from './ui/JourneyCard'
+import { LineGrid } from './ui/LineGrid'
+import { MoneyText } from './ui/MoneyText'
+import { TotalsPanel } from './ui/TotalsPanel'
 import { DayGrid, type DayGridCell } from './ui/DayGrid'
 import { FilterBar } from './ui/FilterBar'
 import { Note } from './ui/Misc'
@@ -600,6 +603,92 @@ describe('shared components added in F-07 (CheckGrid, QuestionField, VersionList
     expect(screen.getByRole('group', { name: 'Sample areas' })).toBeInTheDocument()
     expect(screen.getByRole('radiogroup', { name: /Sample yes or no question/ })).toBeInTheDocument()
     expect(screen.getByRole('list', { name: 'Sample versions' })).toBeInTheDocument()
+  })
+})
+
+// F-14-T6: the shared parts of the pharmacy screens.
+describe('MoneyText, TotalsPanel and LineGrid', () => {
+  it('money text shows an amount from its decimal string, and a dash for none', () => {
+    render(
+      <p>
+        <MoneyText value="1234567.80" /> <MoneyText value={null} />
+      </p>,
+    )
+    expect(screen.getByText('₹12,34,567.80')).toBeInTheDocument()
+    expect(screen.getByText('—')).toBeInTheDocument()
+  })
+
+  it('the totals panel is a named group of labelled amounts with the total last', () => {
+    render(
+      <TotalsPanel
+        label="Invoice totals"
+        lines={[
+          { label: 'Taxable', value: '190.00' },
+          { label: 'IGST', value: '22.80', note: '12%' },
+          { label: 'Round-off', value: '0.20' },
+        ]}
+        total={{ label: 'Total', value: '213.00' }}
+      />,
+    )
+    const group = screen.getByRole('group', { name: 'Invoice totals' })
+    expect(within(group).getByText('Taxable')).toBeInTheDocument()
+    expect(within(group).getByText('₹190.00')).toBeInTheDocument()
+    expect(within(group).getByText('12%')).toBeInTheDocument()
+    expect(within(group).getByText('Total').closest('div')).toHaveTextContent('₹213.00')
+  })
+
+  const grid = (over: Partial<Parameters<typeof LineGrid<{ id: number; name: string }>>[0]> = {}) => (
+    <LineGrid
+      label="Test lines"
+      columns={[{ key: 'name', header: 'Name' }, { key: 'note', header: 'Note' }]}
+      rows={[{ id: 1, name: 'One' }, { id: 2, name: 'Two' }]}
+      rowKey={(r) => r.id}
+      cell={(r, i, column) => (column === 'name' ? <input aria-label={`Name, line ${i + 1}`} defaultValue={r.name} /> : <span>note {i + 1}</span>)}
+      onAdd={() => undefined}
+      onRemove={() => undefined}
+      removeLabel={(i) => `Remove line ${i + 1}`}
+      {...over}
+    />
+  )
+
+  it('the line grid is a named table of editable rows with add and remove buttons', async () => {
+    const onAdd = vi.fn()
+    const onRemove = vi.fn()
+    render(grid({ onAdd, onRemove }))
+    const table = screen.getByRole('table', { name: 'Test lines' })
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'Note', ''])
+    expect(within(table).getByLabelText('Name, line 2')).toHaveValue('Two')
+    await userEvent.click(screen.getByRole('button', { name: 'Add line' }))
+    expect(onAdd).toHaveBeenCalledOnce()
+    await userEvent.click(screen.getByRole('button', { name: 'Remove line 2' }))
+    expect(onRemove).toHaveBeenCalledWith(1)
+  })
+
+  it('the line grid keeps its minimum rows, reports the row in use and names the add button', async () => {
+    const onActiveRow = vi.fn()
+    render(grid({ rows: [{ id: 1, name: 'One' }], onActiveRow, addLabel: 'Add item' }))
+    expect(screen.getByRole('button', { name: 'Remove line 1' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Add item' })).toBeInTheDocument()
+    await userEvent.click(screen.getByLabelText('Name, line 1'))
+    expect(onActiveRow).toHaveBeenCalledWith(0)
+  })
+
+  it('the gallery shows the three parts', () => {
+    renderGallery()
+    expect(screen.getByRole('heading', { name: 'Line grid, totals panel and money text' })).toBeInTheDocument()
+    expect(screen.getByRole('table', { name: 'Sample invoice lines' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Sample invoice totals' })).toBeInTheDocument()
+  })
+
+  it('the menu has a Pharmacy group with Purchases, Stock and Suppliers for pharmacy.view', () => {
+    const groups = visibleMenu((p) => p === 'pharmacy.view', false)
+    const pharmacy = groups.find((g) => g.title === 'Pharmacy')
+    expect(pharmacy?.items.map((i) => [i.label, i.to])).toEqual([
+      ['Purchases', '/pharmacy/purchases'],
+      ['Stock', '/pharmacy/stock'],
+      ['Suppliers', '/pharmacy/suppliers'],
+    ])
+    expect(visibleMenu(() => false, false).some((g) => g.title === 'Pharmacy')).toBe(false)
   })
 })
 

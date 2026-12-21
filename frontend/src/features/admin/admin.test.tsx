@@ -517,3 +517,72 @@ describe('Branches and locations', () => {
     expect(d.queryByRole('button', { name: 'Add department' })).not.toBeInTheDocument()
   })
 })
+
+// F-14-T6 (decision 13): the State field on the branch form, which decides the GST split of supplier invoices.
+const STATES = {
+  items: [
+    { id: 5, version: 1, is_active: true, locked: false, system_code: null, values: { name: 'Test State A', gst_state_code: '32' } },
+    { id: 6, version: 1, is_active: true, locked: false, system_code: null, values: { name: 'Test State B', gst_state_code: '33' } },
+  ],
+  total: 2,
+}
+const statesRoute = (): Route => (url, init) =>
+  (init.method ?? 'GET') === 'GET' && url.startsWith('/api/v1/admin/masters/states?') ? json(200, STATES) : undefined
+
+describe('Branches and locations: the State field', () => {
+  it('offers the active states and sends the chosen one with the version', async () => {
+    const fetch = fakeFetch(
+      on('PATCH', '/admin/branches/11', () => json(200, branch({ id: 11, state_id: 6, version: 3 }))),
+      statesRoute(),
+      signedIn([...ALL_ADMIN, 'masters.view']),
+      on('GET', '/admin/branches', () => json(200, BRANCHES)),
+      on('GET', '/admin/branches/options', () => json(200, { kinds: ['clinic'], outside_enabled: false })),
+      on('GET', '/admin/licence-status', () => json(200, LICENCE_OK)),
+    )
+    renderApp('/admin/locations')
+    await screen.findByText('Test Branch One')
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Test Branch One' }))
+    const d = within(await screen.findByRole('dialog', { name: 'Edit location · Test Branch One' }))
+    const state = await d.findByLabelText(/^State/)
+    await waitFor(() => expect(within(state).getAllByRole('option').map((o) => o.textContent)).toEqual(['—', 'Test State A', 'Test State B']))
+    await userEvent.selectOptions(state, 'Test State B')
+    await userEvent.click(d.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(callsTo(fetch, 'PATCH', '/admin/branches/11')).toHaveLength(1))
+    expect(callsTo(fetch, 'PATCH', '/admin/branches/11')[0]?.body).toMatchObject({ state_id: 6, version: 2 })
+  })
+
+  it('shows the branch\'s current state and sends it with a new branch only when chosen', async () => {
+    const fetch = fakeFetch(
+      on('POST', '/admin/branches', () => json(201, branch({ id: 13, code: 'TB3', name: 'Test Branch Three', state_id: 5 }))),
+      statesRoute(),
+      signedIn([...ALL_ADMIN, 'masters.view']),
+      on('GET', '/admin/branches', () => json(200, [branch({ id: 11, code: 'TB1', name: 'Test Branch One', state_id: 5, version: 2 })])),
+      on('GET', '/admin/branches/options', () => json(200, { kinds: ['clinic'], outside_enabled: false })),
+      on('GET', '/admin/licence-status', () => json(200, LICENCE_OK)),
+    )
+    renderApp('/admin/locations')
+    await screen.findByText('Test Branch One')
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Test Branch One' }))
+    const edit = within(await screen.findByRole('dialog', { name: 'Edit location · Test Branch One' }))
+    await waitFor(() => expect(edit.getByLabelText(/^State/)).toHaveDisplayValue('Test State A'))
+    await userEvent.click(edit.getByRole('button', { name: 'Cancel' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Add location' }))
+    const d = within(await screen.findByRole('dialog', { name: 'New branch or location' }))
+    await userEvent.type(d.getByLabelText(/Code/), 'TB3')
+    await userEvent.type(d.getByLabelText(/^Name/), 'Test Branch Three')
+    await waitFor(() => expect(d.getByLabelText(/^State/)).toBeEnabled())
+    await userEvent.selectOptions(d.getByLabelText(/^State/), 'Test State A')
+    await userEvent.click(d.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(callsTo(fetch, 'POST', '/admin/branches')).toHaveLength(1))
+    expect(callsTo(fetch, 'POST', '/admin/branches')[0]?.body).toMatchObject({ code: 'TB3', state_id: 5 })
+  })
+
+  it('says where states come from when the user may not view the masters', async () => {
+    adminApi()
+    renderApp('/admin/locations')
+    await screen.findByText('Test Branch One')
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Test Branch One' }))
+    const d = within(await screen.findByRole('dialog', { name: 'Edit location · Test Branch One' }))
+    expect(d.getByText(/States are listed for users who may view Masters/)).toBeInTheDocument()
+  })
+})

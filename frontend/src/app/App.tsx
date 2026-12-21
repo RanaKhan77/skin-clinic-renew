@@ -23,6 +23,11 @@ import { ChecklistsPage } from '../features/checklists/ChecklistsPage'
 import { JourneyPage } from '../features/journeys/JourneyPage'
 import { TreatmentsPage } from '../features/journeys/TreatmentsPage'
 import { MasterReviewPage } from '../features/migration/MasterReviewPage'
+import { PurchaseDetailPage } from '../features/pharmacy/PurchaseDetailPage'
+import { PurchasesPage } from '../features/pharmacy/PurchasesPage'
+import { StockPage } from '../features/pharmacy/StockPage'
+import { SupplierPage } from '../features/pharmacy/SupplierPage'
+import { SuppliersPage } from '../features/pharmacy/SuppliersPage'
 import { PatientsPage } from '../features/reception/PatientsPage'
 import { RegisterPage } from '../features/reception/RegisterPage'
 import { SettingsPage } from '../features/settings/SettingsPage'
@@ -155,6 +160,54 @@ export function AppRoutes() {
           element={
             <RequirePermission permission="assessments.view">
               <AssessmentViewPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="pharmacy/purchases"
+          element={
+            <RequirePermission permission="pharmacy.view">
+              <PurchasesPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="pharmacy/purchases/:invoiceId"
+          element={
+            <RequirePermission permission="pharmacy.view">
+              <PurchaseDetailPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="pharmacy/stock"
+          element={
+            <RequirePermission permission="pharmacy.view">
+              <StockPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="pharmacy/stock/:tab"
+          element={
+            <RequirePermission permission="pharmacy.view">
+              <StockPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="pharmacy/suppliers"
+          element={
+            <RequirePermission permission="pharmacy.view">
+              <SuppliersPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="pharmacy/suppliers/:supplierId"
+          element={
+            <RequirePermission permission="pharmacy.view">
+              <SupplierPage />
             </RequirePermission>
           }
         />

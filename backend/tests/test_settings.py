@@ -319,7 +319,6 @@ def test_later_stage_entries_name_their_owning_feature():
         "procedures.discount_limit_percent": "F-12",
         "procedures.consent_methods": "F-13",
         "followups.lead_days": "F-16",
-        "pharmacy.dead_stock_days": "F-14",
         "pharmacy.gst_enabled": "F-15",
         "billing.rounding": "F-11",
         "messages.whatsapp_api_key": "F-24",
@@ -329,6 +328,27 @@ def test_later_stage_entries_name_their_owning_feature():
     }
     for key, feature in expected.items():
         assert catalogue[key].stage == "later" and catalogue[key].feature == feature, key
+
+
+def test_the_two_pharmacy_settings_are_built_by_f14():
+    """F-14-T1 (PRD #86 req. 10; tech spec #86 §Contracts, Settings): the deliberate change of this
+    file. ``pharmacy.expiry_alert_days`` and ``pharmacy.dead_stock_days`` are no longer Later stage."""
+    catalogue = _catalogue()
+    for key in ("pharmacy.expiry_alert_days", "pharmacy.dead_stock_days"):
+        entry = catalogue[key]
+        assert entry.stage == "built" and entry.feature is None, key
+        assert entry.scope == "organisation" and entry.default == 90, key
+        assert (entry.minimum, entry.maximum) == (1, 3650), key
+
+
+def test_the_pharmacy_settings_can_be_changed_now_that_f14_builds_them(client, admin):
+    for key, value in (("pharmacy.expiry_alert_days", 60), ("pharmacy.dead_stock_days", 120)):
+        r = client.put(f"{API}/{key}", headers=admin, json={"value": value, "version": None})
+        assert r.status_code == 200, (key, r.text)
+        row = {e["key"]: e for e in client.get(f"{API}?area=pharmacy", headers=admin).json()}[key]
+        assert row["stage"] == "built" and row["value"] == value and row["can_change"] is True
+        r = client.put(f"{API}/{key}", headers=admin, json={"value": 0, "version": None})
+        assert r.status_code == 422, (key, r.text)
 
 
 # --- PRD req. 7: §11 security defaults ------------------------------------------------------------

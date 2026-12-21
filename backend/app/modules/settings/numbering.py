@@ -70,6 +70,13 @@ SERIES: dict[str, SeriesDef] = {
         SeriesDef("visit", "OP number", True, "OP{number}", 6, "never"),
         SeriesDef("receipt", "Receipt", True, "{branch}/RC/{fy}/{number}", 5, "financial_year"),
         SeriesDef("purchase", "Purchase entry", True, "{branch}/PE/{fy}/{number}", 5, "financial_year"),
+        # F-14 (tech spec #86 decision 14): returns to suppliers and supplier payments, per branch.
+        SeriesDef(
+            "purchase_return", "Purchase return", True, "{branch}/PR/{fy}/{number}", 5, "financial_year"
+        ),
+        SeriesDef(
+            "supplier_payment", "Supplier payment", True, "{branch}/SP/{fy}/{number}", 5, "financial_year"
+        ),
         SeriesDef("item_code", "Item code", False, "IT{number}", 5, "never"),
         SeriesDef("employee_code", "Employee code", False, "EMP{number}", 4, "never"),
     )

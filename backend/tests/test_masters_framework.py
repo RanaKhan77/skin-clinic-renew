@@ -731,3 +731,58 @@ def test_used_in_counts_the_f07_masters_from_the_assessment_foreign_keys():
     assert {"assessment_version.primary_concern_id", "assessment_selection.concern_id"} <= names("concern")
     assert "assessment_selection.area_id" in names("area_of_concern")
     assert "assessment_selection.treatment_category_id" in names("treatment_category")
+
+
+# --- F-14-T1: Stock adjustment reasons (PRD #86 req. 4; tech spec #86 decision 3) ----------------------
+
+
+def test_the_stock_adjustment_reasons_master_is_a_pharmacy_list_with_a_direction():
+    from app.modules.masters.catalogue import MASTERS
+
+    entry = MASTERS["stock-adjustment-reasons"]
+    assert entry.kind == "simple" and entry.group == "Pharmacy"
+    assert entry.title == "Stock adjustment reasons"
+    assert entry.model.__tablename__ == "stock_adjustment_reason"
+    assert entry.view == ("masters.view", "masters.pharmacy.manage")
+    assert entry.manage == ("masters.manage", "masters.pharmacy.manage")
+    assert entry.system_values == ()  # none seeded (EXT-86-2)
+    direction = {f.name: f for f in entry.fields}["direction"]
+    assert direction.type == "choice" and direction.choices == ("in", "out", "both")
+    assert direction.required and direction.default == "both"
+
+
+def test_stock_adjustment_reasons_create_edit_deactivate_and_check_the_direction(client, admin):
+    master = "stock-adjustment-reasons"
+    r = _create(client, admin, master, {"name": "Invented Damage", "direction": "out"})
+    assert r.status_code == 201, r.text
+    row = r.json()
+    assert row["values"]["direction"] == "out"
+    r = client.patch(
+        f"{API}/{master}/{row['id']}", headers=admin, json={"version": row["version"], "direction": "both"}
+    )
+    assert r.status_code == 200 and r.json()["values"]["direction"] == "both", r.text
+    r = client.post(
+        f"{API}/{master}/{row['id']}/deactivate", headers=admin, json={"version": r.json()["version"]}
+    )
+    assert r.status_code == 200 and r.json()["is_active"] is False
+    assert _create(client, admin, master, {"name": "Invented Sideways", "direction": "up"}).status_code == 422
+    plain = _create(client, admin, master, {"name": "Invented Count"})
+    assert plain.status_code == 201 and plain.json()["values"]["direction"] == "both", plain.text
+    assert _create(client, admin, master, {"name": "invented count"}).status_code == 409
+    assert client.delete(f"{API}/{master}/{row['id']}", headers=admin).status_code == 405
+
+
+def test_a_pharmacist_maintains_the_stock_adjustment_reasons(client, db, world):
+    _role_user(db, world, "pharmacist", "orga.pharm.reasons", 141)
+    headers = sign_in(client, "orga.pharm.reasons")
+    r = _create(
+        client, headers, "stock-adjustment-reasons", {"name": "Invented Used In Clinic", "direction": "out"}
+    )
+    assert r.status_code == 201, r.text
+
+
+def test_used_in_counts_the_reasons_from_the_adjustments():
+    from app.modules.masters.usage import referencing_columns
+
+    names = {f"{c.table.name}.{c.name}" for c in referencing_columns("stock_adjustment_reason")}
+    assert "stock_adjustment.reason_id" in names

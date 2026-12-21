@@ -139,6 +139,18 @@ PERMISSIONS: dict[str, tuple[str, str]] = {
         "consultations",
         "Reopen and edit any consultation of the user's branches",
     ),
+    # F-14: pharmacy purchasing and stock (PRD #86 req. 11; tech spec #86 decision 2, Product Owner
+    # 2026-12-20; Master PRD §3.2 "Pharmacy and stock": Admin full, Manager view, Pharmacist full,
+    # Reception only when also given the Pharmacist role).
+    "pharmacy.view": (
+        "pharmacy",
+        "See stock, batches, expiry, reorder and dead-stock lists, adjustments, supplier invoices, "
+        "returns, payments and supplier ledgers",
+    ),
+    "pharmacy.purchases.manage": ("pharmacy", "Enter supplier invoices and record returns to suppliers"),
+    "pharmacy.purchases.cancel": ("pharmacy", "Cancel a saved supplier invoice with a reason"),
+    "pharmacy.stock.adjust": ("pharmacy", "Adjust stock with a reason"),
+    "pharmacy.suppliers.pay": ("pharmacy", "Record, allocate and cancel supplier payments"),
 }
 
 # module -> title shown above its permissions in the matrix editor.
@@ -154,6 +166,7 @@ MODULE_TITLES: dict[str, str] = {
     "masters": "Masters",
     "migration": "Migration",
     "patients": "Registration and patient profile",
+    "pharmacy": "Pharmacy and stock",
 }
 
 # code -> the seeded roles (app.modules.access.defaults.SEEDED_ROLES) that get it by default
@@ -207,6 +220,11 @@ DEFAULT_ROLES: dict[str, tuple[str, ...]] = {
     "consultations.write": ("admin", "doctor"),
     "consultations.amend": ("admin", "doctor"),
     "consultations.amend_all": ("admin",),
+    "pharmacy.view": ("admin", "manager", "pharmacist"),
+    "pharmacy.purchases.manage": ("admin", "pharmacist"),
+    "pharmacy.purchases.cancel": ("admin", "pharmacist"),
+    "pharmacy.stock.adjust": ("admin", "pharmacist"),
+    "pharmacy.suppliers.pay": ("admin", "pharmacist"),
 }
 
 ACCESS_ATTR = "__access_rule__"

@@ -12,6 +12,9 @@ import { Dialog, ScreenCover } from '../../components/ui/Dialog'
 import { FilterBar } from '../../components/ui/FilterBar'
 import { CountDot, NotificationList, type NotificationItem } from '../../components/ui/NotificationList'
 import { JourneyCard } from '../../components/ui/JourneyCard'
+import { LineGrid } from '../../components/ui/LineGrid'
+import { MoneyText } from '../../components/ui/MoneyText'
+import { TotalsPanel } from '../../components/ui/TotalsPanel'
 import { NoteField } from '../../components/ui/NoteField'
 import { StatCard } from '../../components/ui/StatCard'
 import { Pager } from '../../components/ui/Pager'
@@ -63,6 +66,7 @@ export function GalleryPage() {
   const [notes, setNotes] = useState(SAMPLE_NOTES)
   const [samplePage, setSamplePage] = useState(1)
   const [shownValues, setShownValues] = useState(false)
+  const [sampleLines, setSampleLines] = useState([{ id: 1, item: 'Sample cream', quantity: '10' }, { id: 2, item: 'Sample gloves', quantity: '100' }])
   const [on, setOn] = useState(false)
   const rows = SAMPLES.filter(
     (r) => matchesSearch(search, r.name, r.code) && (filter === 'all' || (filter === 'off' ? !r.active : r.active)),
@@ -501,6 +505,43 @@ export function GalleryPage() {
               { key: 2, title: 'Version 2', sub: 'by Sample Doctor · 19 Dec 2026', badge: 'Current' },
               { key: 1, title: 'Version 1', sub: 'by Sample Reception · 18 Dec 2026' },
             ]}
+          />
+        </CardBody>
+      </Card>
+      <Card>
+        <CardHead title="Line grid, totals panel and money text" />
+        <LineGrid
+          label="Sample invoice lines"
+          columns={[
+            { key: 'item', header: 'Item' },
+            { key: 'quantity', header: 'Quantity' },
+            { key: 'amount', header: 'Amount', align: 'right' },
+          ]}
+          rows={sampleLines}
+          rowKey={(r) => r.id}
+          cell={(r, i, column) =>
+            column === 'item' ? (
+              <TextField hideLabel label={`Item, line ${i + 1}`} value={r.item} onChange={(e) => setSampleLines((rows) => rows.map((x) => (x.id === r.id ? { ...x, item: e.target.value } : x)))} />
+            ) : column === 'quantity' ? (
+              <TextField hideLabel label={`Quantity, line ${i + 1}`} value={r.quantity} onChange={(e) => setSampleLines((rows) => rows.map((x) => (x.id === r.id ? { ...x, quantity: e.target.value } : x)))} />
+            ) : (
+              <MoneyText value={i === 0 ? '1234567.5' : null} />
+            )
+          }
+          onAdd={() => setSampleLines((rows) => [...rows, { id: Math.max(0, ...rows.map((x) => x.id)) + 1, item: '', quantity: '' }])}
+          onRemove={(i) => setSampleLines((rows) => rows.filter((_, k) => k !== i))}
+          removeLabel={(i) => `Remove sample line ${i + 1}`}
+        />
+        <CardBody className="flex justify-end">
+          <TotalsPanel
+            label="Sample invoice totals"
+            lines={[
+              { label: 'Taxable', value: '190.00' },
+              { label: 'CGST', value: '11.40', note: '6%' },
+              { label: 'SGST', value: '11.40', note: '6%' },
+              { label: 'Round-off', value: '0.20' },
+            ]}
+            total={{ label: 'Total', value: '213.00' }}
           />
         </CardBody>
       </Card>

@@ -205,6 +205,22 @@ def test_section_10_2_4_types_user_type_and_branch_access_changed(client, db, wo
     assert {row["table_name"] for row in access["items"]} == {"user_branch"}
 
 
+def test_stock_edited_is_a_stock_adjustment_and_the_pharmacy_tables_have_labels():
+    """F-14-T1 (tech spec #86 §Audit): ``stock_edited`` named a table that never existed; it is the
+    insert of a stock adjustment. The ten pharmacy tables carry readable names."""
+    from app.modules.audit.activity import TABLE_LABELS, TYPES
+
+    assert TYPES["stock_edited"].actions == ("insert",)
+    assert TYPES["stock_edited"].tables == ("stock_adjustment",)
+    assert TYPES["purchase_return"].tables == ("purchase_return",)
+    for table in (
+        "medicine_batch", "stock_movement", "stock_adjustment", "stock_snapshot", "supplier_invoice",
+        "supplier_invoice_line", "purchase_return", "supplier_payment", "supplier_payment_allocation",
+        "supplier_ledger",
+    ):  # fmt: skip
+        assert TABLE_LABELS.get(table), table
+
+
 @pytest.mark.parametrize("code", sorted(set(SECTION_10_2_4) - {"user_type_changed", "branch_access_changed"}))
 def test_a_type_with_no_data_yet_shows_no_rows(client, world, code):
     headers = sign_in(client, world.users["admin"].username)

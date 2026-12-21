@@ -29,6 +29,7 @@ from app.modules.masters.models.pharmacy import (
     Place,
     Shelf,
     State,
+    StockAdjustmentReason,
     Supplier,
     Unit,
 )
@@ -72,6 +73,7 @@ __all__ = [
     "ReferralAgent",
     "Shelf",
     "State",
+    "StockAdjustmentReason",
     "Supplier",
     "TaxRate",
     "Unit",
