@@ -2,7 +2,8 @@
 
 Create and payment endpoints take an ``Idempotency-Key`` header. The first request runs and its
 response is stored; a repeat with the same key returns the stored response instead of creating a
-second record. The same key with a different body is refused. ``action`` must not commit:
+second record. The same key with a different body is refused. A ``Decimal`` in the answer is stored
+and returned as its exact decimal string (F-11). ``action`` must not commit:
 the stored response and the
 created record are committed together.
 
@@ -16,6 +17,7 @@ import hashlib
 import json
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from typing import Any
 
 from fastapi.encoders import jsonable_encoder
@@ -30,6 +32,7 @@ from app.modules.auth.models import IdempotencyRequest
 from app.modules.settings.service import get_setting
 
 HEADER = "Idempotency-Key"
+DECIMAL_AS_TEXT: dict[Any, Callable[[Any], Any]] = {Decimal: lambda value: format(value, "f")}
 
 
 def _hash(payload: Any) -> str:
@@ -73,7 +76,9 @@ def run_once(
             headers={"Idempotent-Replay": "true"},
         )
 
-    body = jsonable_encoder(action())
+    # A Decimal is stored and answered as its exact decimal string, never a JSON float (inv#10;
+    # tech spec #95 Open architecture decision 13).
+    body = jsonable_encoder(action(), custom_encoder=DECIMAL_AS_TEXT)
     status = status_code() if callable(status_code) else status_code
     hours = int(get_setting("security.idempotency_hours", organisation_id=actor.organisation_id, db=db))
     db.add(

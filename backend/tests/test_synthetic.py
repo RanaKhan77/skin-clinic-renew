@@ -183,6 +183,74 @@ def test_the_synthetic_world_gets_invented_consultations(db, world):
     assert submitted.allergies is None or submitted.allergies.startswith("Invented")
 
 
+def test_the_synthetic_world_gets_invented_billing(db, world):
+    """F-11-T6 (task #101): invented bills, payments, refunds, expenses and day closes, written through the
+    billing services so their amounts, numbers, statuses and ledger hold; today is left open (inv#8)."""
+    from datetime import timedelta
+    from decimal import Decimal
+
+    from sqlalchemy import select
+
+    from app.devdata.synthetic import Synthetic
+    from app.modules.billing.models import (
+        Bill,
+        BillLine,
+        DayClose,
+        Expense,
+        Payment,
+        PaymentModeLine,
+        Refund,
+    )
+    from app.modules.masters.models.billing import ExpenseHead
+    from app.modules.patients.models import Patient, PatientLedger
+    from app.modules.patients.service import branch_today
+    from tests.conftest import PASSWORD
+
+    gen = Synthetic(db, seed=3)  # its doctor user takes mobiles of its own seed (the world is seed 1)
+    gen.masters(world)
+    gen.checklists(world)
+    gen.patients(world, count=4)
+    gen.journeys(world)
+    gen.assessments(world)
+    gen.consultations(world, password=PASSWORD)
+    made = gen.billing(world)
+    assert set(made) == {"bills", "payments", "refunds", "expenses", "closes"} and all(made.values())
+    org, branch = world.organisation.id, world.branches[0]
+    today = branch_today(db, org, branch.id)
+
+    def rows(model):
+        return list(db.scalars(select(model).where(model.organisation_id == org).order_by(model.id)))
+
+    bills = rows(Bill)
+    assert {b.kind for b in bills} == {"consultation", "procedure"}
+    assert {b.status for b in bills} == {"paid", "part_paid", "unpaid", "cancelled"}
+    assert all(b.bill_number.startswith(branch.code) and b.total == b.net + b.round_off for b in bills)
+    assert all(b.total == b.total.to_integral_value() for b in bills)
+    lines = rows(BillLine)
+    assert lines and all(ln.journey_id is not None for ln in lines if ln.item_kind == "procedure")
+    payments, modes, refunds = rows(Payment), rows(PaymentModeLine), rows(Refund)
+    assert len({m.payment_mode_id for m in modes}) >= 2
+    assert sum(m.amount for m in modes) == sum(p.amount for p in payments)
+    assert any(p.allocated_amount < p.amount for p in payments), "some money on account"
+    assert refunds and all(r.reason.startswith("Invented") for r in refunds)
+    expenses = rows(Expense)
+    assert {e.spent_on for e in expenses} == {today, today - timedelta(days=1)}
+    assert all(e.note is None or e.note.startswith("Invented") for e in expenses)
+    assert all(h.name.startswith("Invented") for h in rows(ExpenseHead))
+    closes = rows(DayClose)
+    assert [(c.business_date, c.status) for c in closes] == [
+        (today - timedelta(days=1), "reopened"), (today - timedelta(days=1), "closed"),
+    ]  # fmt: skip
+    assert closes[-1].expenses > 0 and closes[-1].difference == 0
+    # The ledger is the posting of the same money: owed less on account.
+    owed = sum(b.total - b.allocated_amount + b.refunded_amount for b in bills if b.status != "cancelled")
+    left = sum(p.amount - p.allocated_amount for p in payments)
+    entries = [e for e in rows(PatientLedger) if e.entry_kind != "opening_balance"]
+    assert sum((e.amount for e in entries), Decimal(0)) == owed - left
+    names = db.scalars(select(Patient.full_name).where(Patient.id.in_({b.patient_id for b in bills}))).all()
+    assert names and all(name.startswith("Invented ") for name in names)
+
+
 def test_the_synthetic_world_gets_invented_pharmacy_stock(db, world):
     """F-14-T5 (task #91; inv#8): invented adjustment reasons, supplier invoices with a near-expiry
     batch, an expired batch, a return, a payment and adjustments, written through the pharmacy

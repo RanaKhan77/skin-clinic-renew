@@ -267,7 +267,9 @@ def test_nothing_of_the_header_is_stored_twice():
     """No print table and no copy of a header field: the header reads F-02's columns and the
     settings registry only (decided in definition)."""
     tables = set(Base.metadata.tables)
-    assert not {t for t in tables if "print" in t}, "a print table was added"
+    # F-11 (tech spec #95 decisions 9 and 16): ``document_print`` records who printed which copy and
+    # holds no header field; it is the only table allowed here.
+    assert not {t for t in tables if "print" in t} - {"document_print"}, "a print table was added"
     header_fields = {"bill_header_lines", "drug_licence_numbers", "logo_file_id", "display_name"}
     owners = {
         t: {c.name for c in table.columns} & header_fields

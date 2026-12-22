@@ -30,6 +30,12 @@ class AreaOut(BaseModel):
     can_change: bool
 
 
+class MasterOptionOut(BaseModel):
+    id: int
+    label: str
+    offered: bool  # False: the stored value, no longer offered for a new choice
+
+
 class SettingOut(BaseModel):
     key: str
     area: str
@@ -53,6 +59,9 @@ class SettingOut(BaseModel):
     updated_by: int | None
     updated_by_name: str | None
     updated_at: datetime | None
+    # A master_ref setting (F-11): the master it names and the rows the screen offers in its select.
+    master: str | None = None
+    options: list[MasterOptionOut] | None = None
 
 
 # --- Number series (F-03-T03) ---------------------------------------------------------------------

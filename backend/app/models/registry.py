@@ -20,6 +20,18 @@ from app.modules.assessments.models import (
 )
 from app.modules.audit.models import AuditLog
 from app.modules.auth.models import AuthSession, IdempotencyRequest
+from app.modules.billing.models import (
+    Bill,
+    BillLine,
+    BillVersion,
+    DayClose,
+    DocumentPrint,
+    Expense,
+    Payment,
+    PaymentAllocation,
+    PaymentModeLine,
+    Refund,
+)
 from app.modules.checklists.models import (
     ChecklistOption,
     ChecklistQuestion,
@@ -57,6 +69,7 @@ from app.modules.masters.models import (
     DoctorSchedule,
     DocumentType,
     EnquirySource,
+    ExpenseHead,
     Gender,
     GenericName,
     GstRate,
@@ -135,7 +148,18 @@ __all__ = [
     "AuditLog",
     "AuthSession",
     "Base",
+    "Bill",
     "BillCategory",
+    "BillLine",
+    "BillVersion",
+    "DayClose",
+    "DocumentPrint",
+    "Expense",
+    "ExpenseHead",
+    "Payment",
+    "PaymentAllocation",
+    "PaymentModeLine",
+    "Refund",
     "Branch",
     "CorporateDiscount",
     "Department",

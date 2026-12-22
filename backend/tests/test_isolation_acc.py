@@ -492,13 +492,18 @@ def _with_entries(action: Callable[[Ctx], None]) -> Callable[[Ctx], None]:
 def _foreign_setting_rows(ctx: Ctx) -> int:
     from sqlalchemy import func
 
+    from app.modules.access.defaults import ROLE_SETTINGS
     from app.modules.settings.models import SettingValue
 
     return (
         ctx.db.scalar(
             select(func.count())
             .select_from(SettingValue)
-            .where(SettingValue.organisation_id == ctx.foreign.organisation.id)
+            .where(
+                SettingValue.organisation_id == ctx.foreign.organisation.id,
+                # the starting role values every organisation is given (F-11-T2, decision 7)
+                SettingValue.key.not_in(list(ROLE_SETTINGS)),
+            )
         )
         or 0
     )

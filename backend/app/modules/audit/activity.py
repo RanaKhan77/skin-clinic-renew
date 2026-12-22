@@ -70,6 +70,8 @@ _ACTION_TYPES = (
     ActivityType("patient_reopened", "Patient reopened", ("patient_reopened",)),
     # F-08: an extra patient added to a taken slot (PRD #55 req. 11, 22).
     ActivityType("appointment_overbooked", "Appointment overbooked", ("appointment_overbooked",)),
+    # F-11: a copy of a bill, receipt, refund note or day close printed or downloaded (REQ-PRT-008).
+    ActivityType("document_printed", "Document printed", ("insert",), ("document_print",)),
 )
 
 # Master PRD §10.2.4 "User activity" types.
@@ -101,7 +103,7 @@ TABLE_LABELS: dict[str, str] = {
     # F-06: patients and visits.
     "patient": "Patient",
     "visit": "Visit",
-    "patient_ledger": "Patient opening balance",
+    "patient_ledger": "Patient ledger",
     "patient_document": "Patient document",
     # F-08: appointments.
     "appointment": "Appointment",
@@ -136,6 +138,18 @@ TABLE_LABELS: dict[str, str] = {
     "follow_up": "Follow-up",
     "voice_note": "Notes field",
     "voice_note_text": "Notes version",
+    # F-11: billing, payments and bill prints.
+    "bill": "Bill",
+    "bill_line": "Bill line",
+    "bill_version": "Bill version",
+    "payment": "Payment",
+    "payment_mode_line": "Payment mode line",
+    "payment_allocation": "Payment applied to a bill",
+    "refund": "Refund",
+    "expense_head": "Expense head",
+    "expense": "Expense",
+    "day_close": "Day close",
+    "document_print": "Document printed",
     # F-14: pharmacy purchasing and stock.
     "medicine_batch": "Stock batch",
     "stock_movement": "Stock movement",

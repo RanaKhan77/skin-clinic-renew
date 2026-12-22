@@ -41,11 +41,11 @@ the same thing. One entry per line, `**Term**: definition.`
 - **Master import**: loading a master from an Excel workbook on Admin › Masters: download the template, fill it, preview every row's errors, then save the valid rows; rows matching an existing code (or name) update it. Behind the setting `masters.excel_import`.
 - **Patient number**: the unique number a new patient gets on save from the branch's patient series; a migrated patient keeps the current application's number and new patients continue the series.
 - **OP number**: the number of a visit (OP), from the branch's `visit` series (format `OP{number}`, never reset), shown on the OP slip.
-- **Visit**: one attendance of a patient with a doctor, opened at reception with the OP number, the visit type and the charges due; billed later by F-11 ("visit now, bill later").
+- **Visit**: one attendance of a patient with a doctor, opened at reception with the OP number, the visit type and the charges due; billed later by F-11 ("visit now, bill later"): reception creates the visit's consultation bill from its charges due.
 - **Charges due**: the consultation charge and registration fee worked out when a visit opens from the doctor's fees and the patient's earlier visits with that doctor; stored on the visit as amounts due.
 - **Free revisit**: a revisit with the same doctor within the doctor's free revisit days of an earlier visit that charged the consultation; the consultation is not charged. Day N counts as inside (7 days: day 7 free, day 8 charged); 0 or empty days means always charged.
 - **Registration validity**: the number of days a registration fee covers for one doctor; a visit within it (day N included) does not charge the fee again; 0 or empty means the fee is charged only at the first visit to that doctor.
-- **OP slip**: the simple slip for a visit (patient, patient number, OP number, date, doctor, department, visit type, charges due), shown on screen and printed through the browser; F-11's PDF engine replaces it.
+- **OP slip**: the simple slip for a visit (patient, patient number, OP number, date, doctor, department, visit type, charges due), shown on screen and printed through the browser; a visit that has a consultation bill prints that bill instead, and the slip stays for a visit with nothing to bill.
 - **Possible duplicate**: an existing patient with the same mobile, or a similar name with the same date of birth, listed before a new patient is saved; the user chooses that patient or confirms the new one.
 - **Closed duplicate / kept patient**: a duplicate record closed into the patient it duplicates (the kept patient). The closed record stays readable, keeps its own visits and documents, links to the kept patient and drops out of search and lists; an administrator can reopen it. Nothing is deleted.
 - **Migration run**: one run of the `migrate` command that reads a copy of the current application's database and loads its masters: a *trial* (kept, into a database chosen for it), a *dry* run (does everything, then undoes it and keeps only its run record) or the *final* run (also reads and hashes passwords). Its record holds ids and counts only.
@@ -98,7 +98,7 @@ the same thing. One entry per line, `**Term**: definition.`
 - **Concern**: a value of the Concerns master, used for the primary reason and the secondary concerns of an assessment.
 - **Area of concern**: a value of the Areas of concern master, the parts of the body an assessment records. Treatment interests come from the treatment categories.
 - **Consultation**: the doctor's record of one visit, also called the case sheet: vitals, diagnosis, procedure recommendations, prescription lines, investigations, one follow-up, complaints, observations, treatment advised, allergies and a billing comment, each item tagged to a treatment journey of the consultation. It is a draft until submitted. One per visit; only its own doctor writes it.
-- **Case sheet**: the printed form of one submitted version of a consultation, with the prescription. A browser print page until F-11's PDF engine takes it over.
+- **Case sheet**: the printed form of one submitted version of a consultation, with the prescription. A browser print page until the server PDF engine (decided after phase 2) takes it over.
 - **Doctor queue**: the doctor's own patients of today at the active branch, in arrival order, each waiting, in consultation or done. A patient booked but not yet arrived shows read-only as Later today and cannot be started.
 - **Consultation version**: a full snapshot kept at each submit with who and when and, after a reopen, the reason; numbered 1, 2, and never changed. The case sheet and other readers show the latest submitted version.
 - **Reopen**: unlocking a submitted consultation for correction, with a reason, by its author (`consultations.amend`) or a holder of `consultations.amend_all`; submitting again makes the next version.
@@ -115,3 +115,19 @@ the same thing. One entry per line, `**Term**: definition.`
 - **Expired batch**: a batch whose expiry is before today on the branch clock. It can never be sold; it leaves stock only through an adjustment or a return to the supplier.
 - **Dead stock**: stock of an item with no outward movement for `pharmacy.dead_stock_days`. A new purchase does not reset the age.
 - **Stock snapshot**: the closing stock of every batch at the end of a day, recorded each night at 00:30 by `stock-snapshot`.
+- **Bill**: the charges of one visit for one patient, in one category (consultation or procedure in F-11), with lines, a number from its category's series, stored amounts and a status (Unpaid, Part paid, Paid, Cancelled). Edited only while unpaid, cancelled with permission and a reason; the number never changes.
+- **Bill line**: one charge on a bill: the item, HSN/SAC, rate, quantity, discount, taxable amount, CGST, SGST, cess and amount, and the treatment journey it belongs to. Stored at save; a later rate or master change never alters it.
+- **Consolidated bill**: a print of a visit's bills that are not cancelled (consultation, procedures, later medicines) with one total to pay. It creates no bill and takes no number.
+- **Round-off**: the difference between a bill's exact net and its total rounded to the nearest rupee, half to even (2,500.50 gives 2,500 and minus 0.50); stored and printed when it is not zero.
+- **Payment**: money received from a patient on one occasion, in one or more modes (each with its reference), allocated to one or more bills; what is not allocated stays on account. Never edited; a mistake is a refund or a cancel.
+- **Allocation**: the amount of a payment applied to one bill, with the date it was applied. Collections count the payment's date, never the allocation's.
+- **On account**: the part of a payment not yet applied to a bill; it is applied later to a bill by an allocation.
+- **Outstanding**: a bill that is Unpaid or Part paid, with its balance; settled by a payment on any later day.
+- **Receipt**: the print of a payment: receipt number, the modes, each bill settled with the amount applied, the balance after the payment and what is on account.
+- **Refund**: money returned against a bill that has a payment, recorded with a reason by a user holding the approve-refunds right (`billing.refunds.approve`), within `billing.refund_limit_days` and never above what the bill received. The refund note is its print.
+- **Day close**: the record of one branch's day: opening cash, collections by mode, refunds, expenses, expected and counted cash, the difference and its reason. An administrator reopens it with a reason; the earlier close stays as history.
+- **Day lock**: the lock that a closed day puts on the branch's money: payments, allocations, refunds, expenses and cancels dated to it are refused until it is reopened (`billing/daylock`).
+- **Expense head**: a master list of what petty expenses are for; an expense records its head, amount, mode and note against the day.
+- **Print record**: one `document_print` row for each print or download of a bill, receipt, refund note or day close. Copy 1 is the original; every later copy is marked DUPLICATE.
+- **Duplicate copy**: a print or download after the first of the same document, marked DUPLICATE on the page.
+- **Patient's branch**: the clinic branch where a patient is registered. For billing, a bill, payment, refund, visit to bill or print is the user's only when the user holds both the document's branch and the patient's.

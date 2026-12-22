@@ -140,6 +140,54 @@
   }
 }
 
+/* A5 is narrow: every table of an A5 sheet has narrower cells, so a receipt's amounts stay on the paper. */
+[data-print-sheet][data-paper='A5'] table {
+  font-size: 11px;
+}
+[data-print-sheet][data-paper='A5'] table :is(th, td) {
+  padding: 5px 4px;
+  overflow-wrap: break-word;
+}
+[data-print-sheet][data-paper='A5'] table th {
+  font-size: 10px;
+  white-space: normal;
+}
+[data-print-sheet][data-paper='A5'] table td > div {
+  min-width: 0;
+}
+/* A bill's lines on a print sheet have up to ten columns, and paper cannot scroll sideways: a table of seven
+   columns or more gets small type and narrow cells, so every column of Master PRD §10.1 fits the sheet. */
+[data-print-sheet] table:has(th:nth-child(7)) {
+  font-size: 10.5px;
+}
+[data-print-sheet] table:has(th:nth-child(7)) :is(th, td) {
+  padding: 5px 4px;
+  overflow-wrap: break-word;
+}
+/* An amount is never broken inside its digits. */
+[data-print-sheet] table:has(th:nth-child(7)) td.text-right {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+[data-print-sheet] table:has(th:nth-child(7)) th {
+  font-size: 10px;
+  white-space: normal;
+  overflow-wrap: normal;
+}
+[data-print-sheet] table:has(th:nth-child(7)) td > div {
+  min-width: 0;
+}
+[data-print-sheet] table:has(th:nth-child(7)) td > div > div {
+  font-size: inherit;
+}
+[data-print-sheet][data-paper='A5'] table:has(th:nth-child(7)),
+[data-print-sheet][data-paper='A5'] table:has(th:nth-child(7)) th {
+  font-size: 7.5px;
+}
+[data-print-sheet][data-paper='A5'] table:has(th:nth-child(7)) :is(th, td) {
+  padding: 4px 2px;
+}
+
 /* Treatment journeys (F-10; prototype .journey and .progress): the card, its selected state and the
    progress track and fill. The shared parts JourneyCard, ProgressBar and Timeline use these. */
 @layer components {
@@ -263,5 +311,33 @@
       font: 11px var(--font-sans);
       color: #56616e;
     }
+  }
+}
+
+/* The stamp on a printed bill (F-11 shared part PrintMark): DUPLICATE, CANCELLED, REOPENED. It sits in a
+   print sheet, so it prints; colour and a heavy border carry it on a black and white printer too. */
+@layer components {
+  .print-mark {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    border: 3px solid currentColor;
+    border-radius: 8px;
+    padding: 4px 14px;
+    color: var(--color-grey);
+    font-size: 18px;
+    letter-spacing: 0.14em;
+    transform: rotate(-4deg);
+  }
+  .print-mark > span {
+    font-size: 11px;
+    letter-spacing: normal;
+  }
+  .print-mark[data-print-mark='cancelled'] {
+    color: var(--color-rose);
+  }
+  .print-mark[data-print-mark='reopened'] {
+    color: var(--color-amber);
   }
 }

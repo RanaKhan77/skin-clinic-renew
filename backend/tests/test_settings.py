@@ -18,12 +18,18 @@ from sqlalchemy import func, select
 
 from app.core.security import check_password_strength
 from app.devdata.synthetic import Synthetic
+from app.modules.access.defaults import ROLE_SETTINGS
 from app.modules.audit.models import AuditLog
 from tests.conftest import PASSWORD, sign_in
 
 API = "/api/v1/admin/settings"
 LOGIN = "/api/v1/auth/login"
 REPO = Path(__file__).resolve().parents[2]
+
+
+def _seeded(row: AuditLog) -> bool:
+    """An audit row of a starting role value written when the organisation was made (F-11-T2)."""
+    return ((row.after or row.before or {}).get("key")) in ROLE_SETTINGS
 
 
 def _mod(name: str) -> ModuleType:
@@ -312,15 +318,15 @@ def test_ac2_billing_and_reports_settings_carry_their_own_permission():
 
 def test_later_stage_entries_name_their_owning_feature():
     catalogue = _catalogue()
+    # F-11 (#95): the billing settings, org.clinic_type and the discount limit are built now; the
+    # approver roles stay F-12's.
     expected = {
-        "billing.cancel_window": "F-11",
         "registration.mobile_duplicate_check": "F-06",
         "consultation.speech_service": "F-25",
-        "procedures.discount_limit_percent": "F-12",
+        "procedures.discount_approver_roles": "F-12",
         "procedures.consent_methods": "F-13",
         "followups.lead_days": "F-16",
         "pharmacy.gst_enabled": "F-15",
-        "billing.rounding": "F-11",
         "messages.whatsapp_api_key": "F-24",
         "locations.outside_billing": "F-19",
         "reports.export_formats": "F-20",
@@ -463,8 +469,9 @@ def test_listing_shows_value_default_source_stage_and_last_change(client, admin,
     # Built by F-05-T2 (read by the users loader of the migration).
     assert rows["security.require_change_after_migration"]["stage"] == "built"
     assert rows["security.require_change_after_migration"]["can_change"] is True
-    assert rows["billing.cancel_window"]["stage"] == "later"
-    assert rows["billing.cancel_window"]["can_change"] is False
+    # Built by F-11 (#95): the cancellation window can now be changed by the administrator.
+    assert rows["billing.cancel_window"]["stage"] == "built"
+    assert rows["billing.cancel_window"]["can_change"] is True
     assert "billing.cancel_window" in rows  # §11 places it under Security
 
     put = client.put(f"{API}/security.lockout_attempts", headers=admin, json={"value": 6, "version": None})
@@ -551,7 +558,7 @@ def test_valid_values_of_each_type_are_stored(client, admin, db, world, test_ent
 
 def test_later_stage_and_secret_settings_answer_409(client, admin):
     for key, value in (
-        ("billing.payment_head_required", True),
+        ("pharmacy.gst_enabled", False),  # F-15; billing.payment_head_required is built by F-11
         ("messages.whatsapp_api_key", "invented-key"),
     ):
         r = client.put(f"{API}/{key}", headers=admin, json={"value": value, "version": None})
@@ -657,7 +664,12 @@ def test_targets_of_another_organisation_answer_404(client, admin, db, world, ot
         area = "billing" if key == "test.role_limit" else "organisation"
         r = client.get(f"{API}?area={area}&{query}", headers=admin)
         assert r.status_code == 404, (key, r.text)
-    stored = db.scalar(select(func.count()).select_from(models.SettingValue))
+    # Only the starting role values every organisation is given (F-11-T2, decision 7) are stored.
+    stored = db.scalar(
+        select(func.count())
+        .select_from(models.SettingValue)
+        .where(models.SettingValue.key.not_in(list(ROLE_SETTINGS)))
+    )
     assert stored == 0
 
 
@@ -707,6 +719,7 @@ def test_every_change_and_reset_is_audited_with_old_and_new_values(client, admin
         .where(AuditLog.organisation_id == world.organisation.id, AuditLog.table_name == "setting_value")
         .order_by(AuditLog.id)
     ).all()
+    rows = [r for r in rows if not _seeded(r)]  # the organisation's starting role values (F-11-T2)
     actions = [r.action for r in rows]
     assert actions[:2] == ["insert", "update"], actions
     assert rows[0].after["value"] == 6 and rows[0].after["key"] == "security.lockout_attempts"
@@ -920,7 +933,5 @@ def test_decision_b_put_and_reset_on_installation_settings_answer_409_and_store_
         .where(models.SettingValue.key.in_(INSTALLATION_KEYS))
     )
     assert stored == 0
-    audited = db.scalar(
-        select(func.count()).select_from(AuditLog).where(AuditLog.table_name == "setting_value")
-    )
-    assert audited == 0
+    audited = db.scalars(select(AuditLog).where(AuditLog.table_name == "setting_value")).all()
+    assert [r for r in audited if not _seeded(r)] == []

@@ -12,7 +12,7 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 
 from app.core.errors import AppError
 from app.core.security import hash_password
@@ -591,15 +591,30 @@ def test_load_setting_value_answers_404_for_a_target_of_another_organisation(
     }[scope]
     own = {
         "branch": Target(branch_id=world.branches[0].id),
-        "role": Target(role_id=world.roles["manager"].id),
+        # A role without a starting value (the manager has one since F-11-T2, decision 7).
+        "role": Target(role_id=world.roles["reception"].id),
         "user": Target(user_id=world.users["admin"].id),
     }[scope]
     with pytest.raises(AppError) as refused:
         load_setting_value(db, organisation_id=world.organisation.id, key=key, value=value, target=foreign)
     assert refused.value.status_code == 404
+    # Nothing under the foreign target (whichever organisation it names), nor under the own one yet.
+    if scope == "role":
+        starting = db.scalars(
+            select(SettingValue).where(SettingValue.key == key, SettingValue.role_id == foreign.role_id)
+        ).all()
+        # The foreign manager's own starting limit only (F-11-T2, decision 7), unchanged.
+        assert [(row.organisation_id, Decimal(str(row.value))) for row in starting] == [
+            (other_world.organisation.id, Decimal(100))
+        ]
     assert not db.scalars(
         select(SettingValue).where(
-            SettingValue.organisation_id == world.organisation.id, SettingValue.key == key
+            SettingValue.organisation_id == world.organisation.id,
+            SettingValue.key == key,
+            or_(
+                SettingValue.role_id.is_not_distinct_from(own.role_id),
+                SettingValue.role_id == foreign.role_id,
+            ),
         )
     ).all()
     assert (

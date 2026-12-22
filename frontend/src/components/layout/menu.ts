@@ -6,7 +6,7 @@ import type { IconName } from '../ui/Icon'
 // Each feature adds its screens here, in the groups of the approved prototype:
 //   (no title)      Today, Register / search, Patients, Appointments, My patients, queues   F-06..F-15
 //   Treatment flow  Procedures to confirm, Follow-ups, Upload report                       F-12, F-16, F-17
-//   Money           Invoices & payments, Day close                                         F-11
+//   Money           Billing, Payments, Day close                                           F-11
 //   Pharmacy        Purchases, Stock, Suppliers (the medicine master stays in Setup)       F-14
 //   Patients        WhatsApp                                                               F-24
 //   Setup           Masters & pricing, Users & roles, Branches & locations, Settings,
@@ -36,6 +36,15 @@ export const MENU: MenuGroup[] = [
       { to: '/reception/treatments', label: 'Treatments', icon: 'list', permission: 'journeys.view' },
       // F-09: the doctor's queue of today; the server checks every action again (consultations.write and the own rule).
       { to: '/doctor/patients', label: 'My patients', icon: 'home', permission: 'consultations.write' },
+    ],
+  },
+  {
+    title: 'Money',
+    items: [
+      // F-11: bills, payments and the day close; the server checks every action again (billing.*).
+      { to: '/reception/billing', label: 'Billing', icon: 'bill', permission: 'billing.view' },
+      { to: '/reception/payments', label: 'Payments', icon: 'card', permission: 'billing.view' },
+      { to: '/reception/day-close', label: 'Day close', icon: 'clock', permission: 'billing.view' },
     ],
   },
   {

@@ -82,6 +82,18 @@ SPEC_DEFAULTS = {
     "consultations.write": {"admin", "doctor"},
     "consultations.amend": {"admin", "doctor"},
     "consultations.amend_all": {"admin"},
+    # F-11 (Master PRD §3.2 "Billing and payments": Admin F, Manager A, Reception F; tech spec #95 Open
+    # architecture decision 4, Product Owner 2026-12-21): reopening a closed day is the administrator's.
+    "billing.view": {"admin", "manager", "reception"},
+    "billing.print": {"admin", "manager", "reception"},
+    "billing.create": {"admin", "reception"},
+    "billing.edit": {"admin", "manager", "reception"},
+    "billing.collect": {"admin", "reception"},
+    "billing.cancel": {"admin", "manager"},
+    "billing.refunds.approve": {"admin", "manager"},
+    "billing.expenses": {"admin", "manager", "reception"},
+    "billing.dayclose": {"admin", "manager", "reception"},
+    "billing.dayclose.reopen": {"admin"},
     # F-14 (PRD #86 req. 11; tech spec #86 decision 2, Product Owner 2026-12-20): Master PRD §3.2
     # "Pharmacy and stock" (Admin F, Manager V, Pharmacist F); reception none by default.
     "pharmacy.view": {"admin", "manager", "pharmacist"},

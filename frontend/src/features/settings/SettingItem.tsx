@@ -124,7 +124,7 @@ export function SettingItem({
           {body.branch_id !== undefined ? 'Use the organisation-wide value' : 'Use the default'}
         </Button>
       ) : null}
-      {shownError && (entry.type === 'bool' || entry.type === 'list' || entry.type === 'choice') ? (
+      {shownError && (entry.type === 'bool' || entry.type === 'list' || entry.type === 'choice' || entry.type === 'master_ref') ? (
         <Note tone="error">{shownError}</Note>
       ) : null}
     </SettingRow>
@@ -159,6 +159,23 @@ function Control({
         value={entry.value === null ? '' : String(entry.value)}
         onChange={(e) => onSave(e.target.value === '' ? null : e.target.value)}
         options={entry.nullable || entry.value === null ? [{ value: '', label: 'Not set' }, ...options] : options}
+      />
+    )
+  }
+  if (type === 'master_ref') {
+    // F-11: the rows of the named master the server offers; a stored row no longer offered stays listed.
+    const options = (entry.options ?? []).map((o) => ({
+      value: String(o.id),
+      label: o.offered ? o.label : `${o.label} (no longer offered)`,
+    }))
+    return (
+      <Select
+        label={label}
+        hideLabel
+        disabled={disabled}
+        value={entry.value === null || entry.value === undefined ? '' : String(entry.value)}
+        onChange={(e) => onSave(e.target.value === '' ? null : Number(e.target.value))}
+        options={[{ value: '', label: 'Not set' }, ...options]}
       />
     )
   }

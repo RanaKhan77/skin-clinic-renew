@@ -2,10 +2,10 @@
 application. Names come from Faker; mobile numbers use the 90000 prefix so they are recognisable as
 test numbers.
 
-Later features add their own generators here (bills F-11); F-06 adds patients, F-08 appointments,
-holidays and leave, F-10 treatment journeys, F-07 concerns, areas of concern, a reception-intake
-checklist and assessments, F-09 a doctor user and consultations, F-14 pharmacy stock (adjustment
-reasons, supplier invoices, a return, a payment and adjustments).
+F-06 adds patients, F-08 appointments, holidays and leave, F-10 treatment journeys, F-07 concerns, areas of
+concern, a reception-intake checklist and assessments, F-09 a doctor user and consultations, F-14 pharmacy
+stock (adjustment reasons, supplier invoices, a return, a payment and adjustments), F-11 bills, payments,
+refunds, expenses and day closes.
 """
 
 from dataclasses import dataclass, field
@@ -239,6 +239,7 @@ class Synthetic:
                 "treatment_category_id": category["id"],
                 "clinical_type": "cosmetic",
                 "tax_rate_id": tax["id"],
+                "hsn_sac": "999722",
             },
         )
         treatments.add_rate(self.db, actor, treatment["id"], "1500.00", local_today(self.db, org.id))
@@ -953,6 +954,189 @@ class Synthetic:
             answer = lifecycle.submit(self.db, actor, cid, VersionIn(version=version))
             made["consultations"].append({"id": cid, "status": answer["status"]})
         self.db.flush()
+        return made
+
+    def billing(self, world: SyntheticWorld) -> dict[str, list[Any]]:
+        """Invented billing (F-11-T6; run after ``masters``, ``patients``, ``journeys`` and ``consultations``)
+        at the first branch: consultation and procedure bills on visits of today, one of each status; a
+        payment in two modes over two bills, money on account and a refund; an expense of today and one of
+        yesterday; yesterday closed, reopened and closed again, today left open so the desk can be tried.
+        Written through the billing services as the administrator, so every rule, number, ledger entry and
+        audit row applies; only yesterday's expense is written directly (the service dates one today).
+        Returns the rows made, by kind."""
+        from app.core.request_context import Actor
+
+        actor = Actor(
+            user_id=world.users["admin"].id,
+            organisation_id=world.organisation.id,
+            branch_ids=frozenset(b.id for b in world.branches),
+            all_branches=True,
+            active_branch_id=world.branches[0].id,
+            permissions=frozenset(PERMISSIONS),
+        )
+        # The prints name who billed, received and closed: the rows carry the administrator, as in a request.
+        saved = self.db.info.get("actor")
+        self.db.info["actor"] = actor
+        try:
+            return self._billing(world, actor)
+        finally:
+            if saved is None:
+                self.db.info.pop("actor", None)
+            else:
+                self.db.info["actor"] = saved
+
+    def _billing(self, world: SyntheticWorld, actor: Any) -> dict[str, list[Any]]:
+        from datetime import UTC, datetime, timedelta
+        from decimal import Decimal
+
+        from app.modules.billing import bills, changes, dayclose, payments, refunds
+        from app.modules.billing.models import Bill, DayClose, Expense, Payment, Refund
+        from app.modules.billing.schemas import ConsultationBillIn, ProcedureBillIn
+        from app.modules.journeys import rules as journey_rules
+        from app.modules.journeys.models import TreatmentJourney
+        from app.modules.masters import service as masters
+        from app.modules.masters.models.doctors import Doctor, DoctorBranch
+        from app.modules.masters.models.lists import PaymentMode
+        from app.modules.masters.models.treatments import ProcedureMaster
+        from app.modules.patients.models import Patient, Visit
+        from app.modules.patients.service import branch_today
+        from app.modules.settings.numbering import next_number
+
+        org = world.organisation
+        branch = world.branches[0]
+        made: dict[str, list[Any]] = {
+            "bills": [], "payments": [], "refunds": [], "expenses": [], "closes": [],
+        }  # fmt: skip
+        doctor = self.db.scalars(
+            select(Doctor)
+            .join(DoctorBranch, DoctorBranch.doctor_id == Doctor.id)
+            .where(DoctorBranch.branch_id == branch.id, DoctorBranch.is_active.is_(True))
+            .order_by(Doctor.id)
+        ).first()
+        procedure = self.db.scalars(
+            select(ProcedureMaster)
+            .where(ProcedureMaster.organisation_id == org.id, ProcedureMaster.is_active.is_(True))
+            .order_by(ProcedureMaster.id)
+        ).first()
+        journey = self.db.scalars(
+            select(TreatmentJourney)
+            .where(
+                TreatmentJourney.branch_id == branch.id,
+                TreatmentJourney.status == journey_rules.ACTIVE,
+                TreatmentJourney.is_active.is_(True),
+            )
+            .order_by(TreatmentJourney.id)
+        ).first()
+        if doctor is None or procedure is None or journey is None:
+            return made
+        other = self.db.scalars(
+            select(Patient)
+            .where(
+                Patient.branch_id == branch.id,
+                Patient.id != journey.patient_id,
+                Patient.closed_into_id.is_(None),
+                Patient.is_active.is_(True),
+            )
+            .order_by(Patient.id)
+        ).first()
+        modes = {
+            mode.system_code or "card": mode.id
+            for mode in self.db.scalars(
+                select(PaymentMode)
+                .where(PaymentMode.organisation_id == org.id, PaymentMode.is_active.is_(True))
+                .order_by(PaymentMode.id.desc())
+            )
+        }
+        cash, card = modes["cash"], modes.get("card", modes["cash"])
+
+        def visit(patient_id: int, registration: str) -> Visit:
+            row = Visit(
+                organisation_id=org.id,
+                branch_id=branch.id,
+                patient_id=patient_id,
+                visit_number=next_number(self.db, organisation_id=org.id, branch_id=branch.id, key="visit"),
+                visited_at=datetime.now(UTC),
+                doctor_id=doctor.id,
+                department_id=doctor.department_id,
+                consultation_fee_due=Decimal("500.00"),
+                registration_fee_due=Decimal(registration),
+            )
+            self.db.add(row)
+            self.db.flush()
+            return row
+
+        def procedures(on: Visit, quantity: str) -> dict[str, Any]:
+            line = {"procedure_master_id": procedure.id, "journey_id": journey.id, "quantity": quantity}
+            body = ProcedureBillIn.model_validate({"visit_id": on.id, "lines": [line]})
+            return bills.create_procedure(self.db, actor, body)
+
+        def pay(amounts: list[tuple[int, str]], applied: list[tuple[int, str]]) -> None:
+            body = payments.PaymentIn.model_validate(
+                {
+                    "patient_id": journey.patient_id,
+                    "modes": [
+                        {"payment_mode_id": mode, "amount": amount,
+                         "reference": None if mode == cash else "4321"}
+                        for mode, amount in amounts
+                    ],
+                    "allocations": [{"bill_id": bill_id, "amount": amount} for bill_id, amount in applied],
+                    "note": "Invented payment",
+                }
+            )  # fmt: skip
+            payments.create_payment(self.db, actor, body)
+
+        first = visit(journey.patient_id, "200.00")
+        fees = bills.create_consultation(self.db, actor, ConsultationBillIn(visit_id=first.id))
+        part = procedures(first, "1")
+        pay([(cash, "1200.00"), (card, "500.00")], [(fees["id"], fees["total"]), (part["id"], "1000.00")])
+        whole = procedures(first, "2")
+        pay([(card, whole["total"])], [(whole["id"], whole["total"])])
+        body = {"amount": "500.00", "payment_mode_id": cash, "reason": "Invented: one session not given"}
+        refunds.create_refund(self.db, actor, whole["id"], refunds.RefundIn.model_validate(body))
+        pay([(cash, "250.00")], [])  # stays on account
+        wrong = procedures(first, "3")
+        cancel = changes.BillCancelIn(version=wrong["version"], reason="Invented: billed twice")
+        changes.cancel_bill(self.db, actor, wrong["id"], cancel)
+        if other is not None:
+            bills.create_consultation(self.db, actor, ConsultationBillIn(visit_id=visit(other.id, "0.00").id))
+
+        today = branch_today(self.db, org.id, branch.id)
+        yesterday = today - timedelta(days=1)
+        heads = [
+            masters.create(self.db, actor, "expense-heads", {"name": name})["id"]
+            for name in ("Invented Tea and Snacks", "Invented Courier")
+        ]
+        self.db.add(
+            Expense(
+                organisation_id=org.id,
+                branch_id=branch.id,
+                expense_head_id=heads[0],
+                spent_on=yesterday,
+                amount=Decimal("80.00"),
+                payment_mode_id=cash,
+                note="Invented: tea for the desk",
+            )
+        )
+        self.db.flush()
+        spent = {"expense_head_id": heads[1], "amount": "120.00", "payment_mode_id": cash,
+                 "note": "Invented: parcel to the lab"}  # fmt: skip
+        dayclose.create_expense(self.db, actor, dayclose.ExpenseIn.model_validate(spent))
+        counted = {"date": yesterday.isoformat(), "opening_cash": "2000.00", "counted_cash": "1900.00",
+                   "difference_reason": "Invented: a note missed in the count"}  # fmt: skip
+        closed = dayclose.close_day(self.db, actor, dayclose.CloseIn.model_validate(counted))
+        again = dayclose.ReopenIn(version=closed["version"], reason="Invented: the cash was counted again")
+        dayclose.reopen_day(self.db, actor, closed["id"], again)
+        dayclose.close_day(
+            self.db, actor, dayclose.CloseIn.model_validate({**counted, "counted_cash": "1920.00"})
+        )
+        self.db.flush()
+        for name, model in (
+            ("bills", Bill), ("payments", Payment), ("refunds", Refund), ("expenses", Expense),
+            ("closes", DayClose),
+        ):  # fmt: skip
+            made[name] = list(
+                self.db.scalars(select(model).where(model.organisation_id == org.id).order_by(model.id))
+            )
         return made
 
     def notifications(self, world: SyntheticWorld, user: AppUser) -> int:

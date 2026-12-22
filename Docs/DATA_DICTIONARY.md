@@ -308,6 +308,57 @@ One row per signed-in device. Revoking it (sign-out, block) ends access at once.
 | ip_address | VARCHAR(45) | yes |  |  |  |
 | user_agent | VARCHAR(300) | yes |  |  |  |
 
+## bill
+
+A bill of one visit of a patient at the visit's branch, with its number from the category's series,
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| patient_id | BIGINT | no | patient.id |  | Tbl_PatientBills.pid |
+| visit_id | BIGINT | yes | visit.id | Empty only for a bill loaded by the migration | Tbl_PatientBills.opno |
+| bill_category_id | BIGINT | no | bill_category.id |  | Tbl_PatientBills.billtype |
+| kind | VARCHAR(20) | no |  | The category's locked code copied at save | Tbl_PatientBills.billtype |
+| bill_number | VARCHAR(100) | no |  |  | Tbl_PatientBills.billid |
+| bill_date | DATE | no |  | The branch's date at save | Tbl_PatientBills.billdate |
+| billed_at | TIMESTAMP WITH TIME ZONE | no |  |  | (added) |
+| doctor_id | BIGINT | yes | doctor.id |  | Tbl_PatientBills.docid |
+| department_id | BIGINT | yes | department.id |  | (added) |
+| payment_head_id | BIGINT | yes | department.id | A department marked as a payment head | (added) |
+| gross | NUMERIC(12, 2) | no |  |  | Tbl_PatientBills.totamt |
+| discount | NUMERIC(12, 2) | no |  |  | Tbl_PatientBills.discamt |
+| taxable | NUMERIC(12, 2) | no |  |  | Tbl_PatientBills.taxablamt |
+| cgst | NUMERIC(12, 2) | no |  |  | Tbl_PatientBills.cgstamt |
+| sgst | NUMERIC(12, 2) | no |  |  | Tbl_PatientBills.sgstamt |
+| igst | NUMERIC(12, 2) | no |  |  | (added) |
+| cess | NUMERIC(12, 2) | no |  |  | Tbl_PatientBills.cessamt |
+| net | NUMERIC(12, 2) | no |  | The sum of the line amounts | Tbl_PatientBills.finalamt |
+| round_off | NUMERIC(12, 2) | no |  | total - net | (added) |
+| total | NUMERIC(12, 2) | no |  | To the rupee by billing.rounding | (added) |
+| allocated_amount | NUMERIC(12, 2) | no |  |  | (added) |
+| refunded_amount | NUMERIC(12, 2) | no |  |  | (added) |
+| status | VARCHAR(20) | no |  |  | Tbl_PatientBills.pmode (by the payments received) |
+| settled_by | BIGINT | yes | app_user.id |  | Tbl_PatientBills.settledby |
+| settled_at | TIMESTAMP WITH TIME ZONE | yes |  |  | Tbl_PatientBills.settledon |
+| edited_by | BIGINT | yes | app_user.id |  | (added) |
+| edited_at | TIMESTAMP WITH TIME ZONE | yes |  |  | (added) |
+| edit_count | INTEGER | no |  |  | (added) |
+| cancel_reason | VARCHAR(500) | yes |  |  | (added) |
+| cancelled_by | BIGINT | yes | app_user.id |  | (added) |
+| cancelled_at | TIMESTAMP WITH TIME ZONE | yes |  |  | (added) |
+| origin | VARCHAR(20) | no |  | clinic or migration | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | Tbl_PatientBills.branchid |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
 ## bill_category
 
 A bill category; each has the number series ``bill.<code>`` on every active branch.
@@ -325,6 +376,77 @@ A bill category; each has the number series ``bill.<code>`` on every active bran
 | version | INTEGER | no |  |  |  |
 | created_by | BIGINT | yes | app_user.id |  |  |
 | updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## bill_line
+
+A line of a bill with the item's name, HSN/SAC, tax percentages and rate copied at save, so a later
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| bill_id | BIGINT | no | bill.id |  | Tbl_OPTreatment.billid |
+| line_no | INTEGER | no |  | 1, 2, 3 ... within the bill | (added) |
+| item_kind | VARCHAR(20) | no |  |  | (added) |
+| procedure_master_id | BIGINT | yes | procedure_master.id |  | Tbl_OPTreatment.tid |
+| doctor_id | BIGINT | yes | doctor.id | Fee lines: the doctor | Tbl_OPTreatment.docid |
+| item_name | VARCHAR(150) | no |  | Name at save | Tbl_OPTreatment.tname |
+| hsn_sac | VARCHAR(20) | yes |  | HSN/SAC at save | Tbl_OPTreatment.hsncode |
+| clinical_type | VARCHAR(20) | yes |  | Medical or Cosmetic | Tbl_OPTreatment.type |
+| tax_rate_id | BIGINT | yes | tax_rate.id |  | (added) |
+| cgst_pct | NUMERIC(7, 3) | no |  |  | Tbl_OPTreatment.cgstper |
+| sgst_pct | NUMERIC(7, 3) | no |  |  | Tbl_OPTreatment.sgstper |
+| igst_pct | NUMERIC(7, 3) | no |  |  | (added) |
+| cess_pct | NUMERIC(7, 3) | no |  |  | Tbl_PatientBills.cessper |
+| entry_mode | VARCHAR(10) | no |  |  | (added) |
+| rate | NUMERIC(12, 2) | yes |  |  | Tbl_OPTreatment.rate |
+| quantity | NUMERIC(12, 3) | no |  |  | (added) |
+| gross | NUMERIC(12, 2) | no |  |  | Tbl_OPTreatment.rate |
+| discount | NUMERIC(12, 2) | no |  |  | Tbl_OPTreatment.discamt |
+| discount_pct | NUMERIC(7, 3) | yes |  | A manual or corporate percent | Tbl_OPTreatment.corpdisper |
+| corporate_discount_id | BIGINT | yes | corporate_discount.id |  | Tbl_OPTreatment.corpdisname |
+| corporate_discount_name | VARCHAR(150) | yes |  | Name at save | Tbl_OPTreatment.corpdisname |
+| taxable | NUMERIC(12, 2) | no |  |  | Tbl_OPTreatment.aftrdiscount |
+| cgst | NUMERIC(12, 2) | no |  |  | Tbl_OPTreatment.cgstamt |
+| sgst | NUMERIC(12, 2) | no |  |  | Tbl_OPTreatment.sgstamt |
+| igst | NUMERIC(12, 2) | no |  |  | (added) |
+| cess | NUMERIC(12, 2) | no |  |  | Tbl_PatientBills.cessamt |
+| amount | NUMERIC(12, 2) | no |  |  | Tbl_OPTreatment.total |
+| comment | VARCHAR(500) | yes |  |  | (added) |
+| journey_id | BIGINT | yes | treatment_journey.id |  | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | Tbl_OPTreatment.branchid |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## bill_version
+
+The bill and its lines before an edit, with the reason (append-only; REQ-BIL-005, REQ-PRT-005).
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| bill_id | BIGINT | no | bill.id |  | (added) |
+| number | INTEGER | no |  | 1, 2, 3 ... within the bill | (added) |
+| snapshot | JSONB | no |  | The bill and its lines before the edit; amounts as decimal strings | (added) |
+| reason | VARCHAR(500) | no |  |  | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | (added) |
 | organisation_id | BIGINT | no | organisation.id |  |  |
 | legacy_source | VARCHAR(30) | yes |  |  |  |
 | legacy_table | VARCHAR(60) | yes |  |  |  |
@@ -712,6 +834,40 @@ A country.
 | legacy_table | VARCHAR(60) | yes |  |  |  |
 | legacy_id | VARCHAR(64) | yes |  |  |  |
 
+## day_close
+
+The close of a branch's day with every figure stored for the print; a reopen keeps the row as
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| business_date | DATE | no |  | The branch's date closed | (added) |
+| status | VARCHAR(20) | no |  |  | (added) |
+| opening_cash | NUMERIC(12, 2) | no |  |  | (added) |
+| opening_source | VARCHAR(10) | no |  | entered or carried | (added) |
+| collected | NUMERIC(12, 2) | no |  |  | (added) |
+| refunded | NUMERIC(12, 2) | no |  |  | (added) |
+| expenses | NUMERIC(12, 2) | no |  |  | (added) |
+| expected_cash | NUMERIC(12, 2) | no |  |  | (added) |
+| counted_cash | NUMERIC(12, 2) | no |  |  | (added) |
+| difference | NUMERIC(12, 2) | no |  | counted - expected | (added) |
+| by_mode | JSONB | no |  | Collections, refunds and expenses by mode, as decimal strings | (added) |
+| difference_reason | VARCHAR(500) | yes |  |  | (added) |
+| reopen_reason | VARCHAR(500) | yes |  |  | (added) |
+| reopened_by | BIGINT | yes | app_user.id |  | (added) |
+| reopened_at | TIMESTAMP WITH TIME ZONE | yes |  |  | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | (added) |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
 ## department
 
 A department or section of a branch (REQ-ACC-001). Source: Tbl_Department (9.13.4).
@@ -861,6 +1017,29 @@ A weekly timing of a doctor at a branch (an outside location is a branch of that
 | legacy_table | VARCHAR(60) | yes |  |  |  |
 | legacy_id | VARCHAR(64) | yes |  |  |  |
 
+## document_print
+
+One copy of a print: who, what (kind and record id), when and why; copy 1 is the original, every
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| document_kind | VARCHAR(30) | no |  |  | (added) |
+| document_id | BIGINT | no |  |  | (added) |
+| copy_number | INTEGER | no |  |  | (added) |
+| purpose | VARCHAR(10) | no |  | print or download | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | (added) |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
 ## document_type
 
 A kind of document attached to a record.
@@ -892,6 +1071,54 @@ How a patient heard of the clinic.
 |---|---|---|---|---|---|
 | code | VARCHAR(30) | yes |  | Optional short code |  |
 | name | VARCHAR(150) | no |  |  | tbl_Enqsource.enqsourcename |
+| sort_order | INTEGER | yes |  | Order in pickers; empty sorts last |  |
+| system_code | VARCHAR(30) | yes |  | Set on a value the system needs: locked |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## expense
+
+A petty expense of the day, paid by a payment mode; removed by deactivation with a reason while the
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| expense_head_id | BIGINT | no | expense_head.id |  | (added) |
+| spent_on | DATE | no |  | The branch's date | (added) |
+| amount | NUMERIC(12, 2) | no |  |  | (added) |
+| payment_mode_id | BIGINT | no | payment_mode.id |  | (added) |
+| note | VARCHAR(500) | yes |  |  | (added) |
+| deactivate_reason | VARCHAR(500) | yes |  | Set when removed | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | (added) |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## expense_head
+
+A head of the day's petty expenses (F-11; tech spec #95 Expense heads); organisation-wide.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| type | VARCHAR(60) | yes |  | Kind of expense | tbl_ExpenseHead.type |
+| code | VARCHAR(30) | yes |  | Optional short code |  |
+| name | VARCHAR(150) | no |  |  | tbl_ExpenseHead.head |
 | sort_order | INTEGER | yes |  | Order in pickers; empty sorts last |  |
 | system_code | VARCHAR(30) | yes |  | Set on a value the system needs: locked |  |
 | id | BIGINT | no |  |  |  |
@@ -1568,7 +1795,7 @@ A document of a patient; the file itself is a private ``stored_file`` (inv#12).
 
 ## patient_ledger
 
-The patient's ledger: in F-06 only the opening balance the migration loads (D-36), read-only.
+The patient's ledger: the opening balance the migration loads (D-36, F-06) and, from F-11, a posting
 
 | Column | Type | Null | Links to | Meaning | Source |
 |---|---|---|---|---|---|
@@ -1577,6 +1804,9 @@ The patient's ledger: in F-06 only the opening balance the migration loads (D-36
 | entry_kind | VARCHAR(20) | no |  |  | (added) |
 | amount | NUMERIC(12, 2) | no |  | Positive: the patient owes | Tbl_Patient.outstandingamt |
 | note | TEXT | yes |  |  | (added) |
+| bill_id | BIGINT | yes | bill.id | F-11 bill kinds | (added) |
+| payment_id | BIGINT | yes | payment.id | F-11 payment entries | (added) |
+| refund_id | BIGINT | yes | refund.id | F-11 refunds | (added) |
 | id | BIGINT | no |  |  |  |
 | created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
 | updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
@@ -1590,12 +1820,63 @@ The patient's ledger: in F-06 only the opening balance the migration loads (D-36
 | legacy_table | VARCHAR(60) | yes |  |  |  |
 | legacy_id | VARCHAR(64) | yes |  |  |  |
 
-## payment_mode
+## payment
 
-A way of paying (cash, card, UPI, ...). Locked value: cash.
+Money received from a patient, with its receipt number; what is not applied to bills stays on
 
 | Column | Type | Null | Links to | Meaning | Source |
 |---|---|---|---|---|---|
+| patient_id | BIGINT | no | patient.id |  | Tbl_PaymentDetails.patsupid |
+| receipt_number | VARCHAR(100) | no |  |  | Tbl_PaymentDetails.transid |
+| paid_at | TIMESTAMP WITH TIME ZONE | no |  |  | Tbl_PaymentDetails.paymentdate |
+| paid_on | DATE | no |  | The branch's date | Tbl_PaymentDetails.paymentdate |
+| amount | NUMERIC(12, 2) | no |  |  | Tbl_PaymentDetails.credit |
+| allocated_amount | NUMERIC(12, 2) | no |  | Applied to bills; the rest is on account | (added) |
+| note | VARCHAR(500) | yes |  |  | Tbl_PaymentDetails.description |
+| origin | VARCHAR(20) | no |  |  | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | Tbl_PaymentDetails.branchid |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## payment_allocation
+
+Money of a payment applied to a bill, dated when it is applied.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| payment_id | BIGINT | no | payment.id |  | (added) |
+| bill_id | BIGINT | no | bill.id |  | Tbl_PaymentDetails.billno |
+| amount | NUMERIC(12, 2) | no |  |  | Tbl_PaymentDetails.credit |
+| allocated_on | DATE | no |  | The branch's date | Tbl_PaymentDetails.paymentdate |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | Tbl_PaymentDetails.branchid |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## payment_mode
+
+A way of paying (cash, card, UPI, ...). Locked value: cash. F-11 (tech spec #95): whether a payment
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| needs_reference | BOOLEAN | no |  | A payment by this mode needs a reference (F-11) | (added) |
 | code | VARCHAR(30) | yes |  | Optional short code |  |
 | name | VARCHAR(150) | no |  |  | Tbl_PaymentDetails.mode (distinct values) |
 | sort_order | INTEGER | yes |  | Order in pickers; empty sorts last |  |
@@ -1607,6 +1888,29 @@ A way of paying (cash, card, UPI, ...). Locked value: cash.
 | version | INTEGER | no |  |  |  |
 | created_by | BIGINT | yes | app_user.id |  |  |
 | updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## payment_mode_line
+
+One mode of a payment (cash, card, UPI ...) with its amount and reference; the lines add up to the
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| payment_id | BIGINT | no | payment.id |  | (added) |
+| payment_mode_id | BIGINT | no | payment_mode.id |  | Tbl_PaymentDetails.mode |
+| amount | NUMERIC(12, 2) | no |  |  | Tbl_PaymentDetails.credit |
+| reference | VARCHAR(60) | yes |  | Card: last four digits | Tbl_PaymentDetails.cardno |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | Tbl_PaymentDetails.branchid |
 | organisation_id | BIGINT | no | organisation.id |  |  |
 | legacy_source | VARCHAR(30) | yes |  |  |  |
 | legacy_table | VARCHAR(60) | yes |  |  |  |
@@ -1856,6 +2160,35 @@ A referral agent and their commission (a percentage or a fixed amount).
 | version | INTEGER | no |  |  |  |
 | created_by | BIGINT | yes | app_user.id |  |  |
 | updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## refund
+
+Money returned against a bill by a holder of the approve-refunds right, with its number from the
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| bill_id | BIGINT | no | bill.id |  | (added) |
+| patient_id | BIGINT | no | patient.id |  | (added) |
+| refund_number | VARCHAR(100) | no |  |  | (added) |
+| refunded_at | TIMESTAMP WITH TIME ZONE | no |  |  | (added) |
+| refunded_on | DATE | no |  | The branch's date | (added) |
+| amount | NUMERIC(12, 2) | no |  |  | (added) |
+| payment_mode_id | BIGINT | no | payment_mode.id |  | (added) |
+| reference | VARCHAR(60) | yes |  |  | (added) |
+| reason | VARCHAR(500) | no |  |  | (added) |
+| approved_by | BIGINT | no | app_user.id |  | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | (added) |
 | organisation_id | BIGINT | no | organisation.id |  |  |
 | legacy_source | VARCHAR(30) | yes |  |  |  |
 | legacy_table | VARCHAR(60) | yes |  |  |  |

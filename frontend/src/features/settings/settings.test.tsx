@@ -553,3 +553,65 @@ describe('Numbering (AC3)', () => {
     expect(within(table).queryByRole('button', { name: /^Edit / })).not.toBeInTheDocument()
   })
 })
+
+// F-11-T1 (tech spec #95 Open architecture decision 2): a setting whose value is a row of a master
+// (type master_ref) is a select of the rows the server offers; the id is saved, the name is shown.
+describe('a setting that refers to a master row (F-11)', () => {
+  const OPTIONS = [
+    { id: 31, label: 'Invented GST 18', offered: true },
+    { id: 32, label: 'Invented GST 5', offered: true },
+  ]
+  const FEE_TAX = entry({
+    key: 'billing.consultation_fee_tax_rate', area: 'billing', label: 'Consultation fee tax rate', type: 'master_ref',
+    master: 'tax-rates', default: null, value: null, nullable: true, options: OPTIONS,
+  })
+  const billing = (...rows: Entry[]) => on('GET', '/admin/settings?area=billing', () => json(200, rows))
+
+  it('offers the rows in a select and saves the chosen id', async () => {
+    const fetch = settingsApi(undefined,
+      billing(FEE_TAX),
+      on('PUT', '/admin/settings/billing.consultation_fee_tax_rate', () => json(200, { ...FEE_TAX, value: 31, version: 1, source: 'own' })),
+    )
+    renderApp('/admin/settings?tab=billing')
+    const select = await screen.findByRole('combobox', { name: 'Consultation fee tax rate' })
+    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['Not set', 'Invented GST 18', 'Invented GST 5'])
+    expect(select).toHaveValue('')
+    await userEvent.selectOptions(select, 'Invented GST 18')
+    await waitFor(() =>
+      expect(callsTo(fetch, 'PUT', '/admin/settings/billing.consultation_fee_tax_rate')[0]?.body).toEqual({ value: 31, version: null }),
+    )
+  })
+
+  it('clears the value back to not set', async () => {
+    const fetch = settingsApi(undefined,
+      billing({ ...FEE_TAX, value: 32, source: 'own', version: 1 }),
+      on('PUT', '/admin/settings/billing.consultation_fee_tax_rate', () => json(200, { ...FEE_TAX, value: null, version: 2, source: 'own' })),
+    )
+    renderApp('/admin/settings?tab=billing')
+    const select = await screen.findByRole('combobox', { name: 'Consultation fee tax rate' })
+    expect(select).toHaveValue('32')
+    await userEvent.selectOptions(select, 'Not set')
+    await waitFor(() =>
+      expect(callsTo(fetch, 'PUT', '/admin/settings/billing.consultation_fee_tax_rate')[0]?.body).toEqual({ value: null, version: 1 }),
+    )
+  })
+
+  it('keeps a stored row that is no longer offered, marked so', async () => {
+    settingsApi(undefined,
+      billing({ ...FEE_TAX, value: 33, source: 'own', version: 1, options: [...OPTIONS, { id: 33, label: 'Invented Old GST', offered: false }] }),
+    )
+    renderApp('/admin/settings?tab=billing')
+    const select = await screen.findByRole('combobox', { name: 'Consultation fee tax rate' })
+    expect(select).toHaveValue('33')
+    expect(within(select).getByRole('option', { name: 'Invented Old GST (no longer offered)' })).toBeInTheDocument()
+  })
+
+  it('shows the name of the chosen row, not its id, when it cannot be changed', async () => {
+    settingsApi(undefined, billing({ ...FEE_TAX, value: 31, source: 'own', version: 1, can_change: false }))
+    renderApp('/admin/settings?tab=billing')
+    await screen.findByText('Consultation fee tax rate', { selector: 'b' })
+    const row = rowOf('Consultation fee tax rate')
+    expect(await within(row).findByText('Invented GST 18')).toBeInTheDocument()
+    expect(within(row).queryByRole('combobox')).not.toBeInTheDocument()
+  })
+})

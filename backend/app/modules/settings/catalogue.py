@@ -59,7 +59,7 @@ def _later(feature: str) -> dict[str, str]:
 _ENTRIES: list[SettingDef] = [
     # --- Organisation and print -----------------------------------------------------------------
     _org("org.clinic_type", "organisation", "Clinic type", "How the clinic is described on prints.",
-         "text", "Clinic", max_length=60, **_later("F-11")),
+         "text", "Clinic", max_length=60),
     _org("org.time_zone", "organisation", "Time zone",
          "The clinic's time zone; each branch also has its own.", "choice", "Asia/Kolkata",
          choices=("Asia/Kolkata",)),
@@ -103,11 +103,10 @@ _ENTRIES: list[SettingDef] = [
          "How long a repeated save is recognised and not done twice.", "int", 24, minimum=1,
          maximum=168),
     _org("billing.cancel_window", "security", "Bill cancellation window",
-         "Until when a bill may be cancelled.", "choice", "same_day", choices=("same_day",),
-         **_later("F-11")),
+         "Until when a bill may be cancelled.", "choice", "same_day", choices=("same_day",)),
     _org("billing.refund_limit_days", "security", "Refund time limit (days)",
          "Days after the bill within which a refund is allowed; empty means no limit.", "int", None,
-         nullable=True, minimum=1, maximum=3650, **_later("F-11")),
+         nullable=True, minimum=1, maximum=3650),
     # --- Registration -----------------------------------------------------------------------------
     _org("registration.mobile_duplicate_check", "registration", "Duplicate check on mobile number",
          "F-06 always runs the same-mobile check: a save with a mobile that is already registered "
@@ -179,7 +178,7 @@ _ENTRIES: list[SettingDef] = [
         key="procedures.discount_limit_percent", area="procedures", label="Discount limit (%)",
         help="Highest discount a role may give without approval; a user with several roles gets the "
         "highest.", scope="role", type="decimal", default=Decimal("0"), minimum=Decimal("0"),
-        maximum=Decimal("100"), role_combine="max", stage="later", feature="F-12",
+        maximum=Decimal("100"), role_combine="max",
     ),
     _org("procedures.discount_approver_roles", "procedures", "Roles that approve above the limit",
          "Role codes that approve a discount above the limit.", "list", ["admin"], **_later("F-12")),
@@ -208,14 +207,11 @@ _ENTRIES: list[SettingDef] = [
     # --- Billing and payments ---------------------------------------------------------------------
     _org("billing.rounding", "billing", "Bill rounding",
          "Bill totals round to the nearest rupee, an exact half to the even rupee.", "choice",
-         "nearest_rupee_half_even", choices=("nearest_rupee_half_even",), permission=BILLING,
-         **_later("F-11")),
+         "nearest_rupee_half_even", choices=("nearest_rupee_half_even",), permission=BILLING),
     _org("billing.payment_head_required", "billing", "Payment head required on a bill",
-         "A bill cannot be saved without a payment head.", "bool", False, permission=BILLING,
-         **_later("F-11")),
+         "A bill cannot be saved without a payment head.", "bool", False, permission=BILLING),
     _org("billing.cess_on_new_bills", "billing", "Cess on new bills",
-         "New bills carry cess; migrated bills keep theirs.", "bool", False, permission=BILLING,
-         **_later("F-11")),
+         "New bills carry cess; migrated bills keep theirs.", "bool", False, permission=BILLING),
     # The GST percentages a GST rate may have (F-05, tech spec #36 Open architecture decision 6):
     # current and earlier slabs, so historical item rates are not flagged; the clinic narrows it.
     # A migrated GST rate outside the list is loaded inactive and listed (REQ-MD-003).
@@ -224,8 +220,23 @@ _ENTRIES: list[SettingDef] = [
          "and listed for the clinic.", "list",
          ["0", "0.1", "0.25", "1.5", "3", "5", "12", "18", "28", "40"], permission=BILLING),
     _org("billing.opening_cash_entry", "billing", "Opening cash for the day",
-         "Opening cash is entered at the start of the day.", "bool", True, permission=BILLING,
-         **_later("F-11")),
+         "Opening cash is entered at the start of the day.", "bool", True, permission=BILLING),
+    # The tax rate and SAC of the consultation charge and the registration fee (F-11; tech spec #95 Open
+    # architecture decision 2, Product Owner 2026-12-21): one organisation value for every doctor. An empty
+    # tax rate means no GST on that fee; an empty SAC prints none. Set by the clinic before go-live
+    # (EXT-95-1).
+    _org("billing.consultation_fee_tax_rate", "billing", "Tax rate of the consultation charge",
+         "The tax rate of every consultation charge line; empty means no GST on the consultation charge.",
+         "master_ref", None, nullable=True, master="tax-rates", permission=BILLING),
+    _org("billing.consultation_fee_sac", "billing", "SAC of the consultation charge",
+         "The SAC printed on the consultation charge line; empty prints none.", "text", None,
+         nullable=True, max_length=20, permission=BILLING),
+    _org("billing.registration_fee_tax_rate", "billing", "Tax rate of the registration fee",
+         "The tax rate of every registration fee line; empty means no GST on the registration fee.",
+         "master_ref", None, nullable=True, master="tax-rates", permission=BILLING),
+    _org("billing.registration_fee_sac", "billing", "SAC of the registration fee",
+         "The SAC printed on the registration fee line; empty prints none.", "text", None,
+         nullable=True, max_length=20, permission=BILLING),
     # --- Messages ---------------------------------------------------------------------------------
     _org("messages.clinic_name", "messages", "Clinic name in messages",
          "Name used in messages to patients.", "text", None, nullable=True, max_length=150,

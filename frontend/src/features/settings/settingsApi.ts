@@ -5,7 +5,11 @@ import { api } from '../../lib/api'
 
 export type SettingArea = { code: string; title: string; can_change: boolean }
 export type SettingScope = 'organisation' | 'branch' | 'role' | 'user'
-export type SettingType = 'bool' | 'int' | 'decimal' | 'text' | 'choice' | 'list' | 'time' | 'secret'
+export type SettingType = 'bool' | 'int' | 'decimal' | 'text' | 'choice' | 'list' | 'time' | 'secret' | 'master_ref'
+
+/** A row of a master offered by a master_ref setting (F-11); ``offered: false`` is the stored row that is no
+ * longer offered for a new choice. */
+export type MasterOption = { id: number; label: string; offered: boolean }
 
 export type SettingEntry = {
   key: string
@@ -32,6 +36,9 @@ export type SettingEntry = {
   updated_by: number | null
   updated_by_name: string | null
   updated_at: string | null
+  /** A master_ref setting (F-11): the master its value names and the rows offered in its select. */
+  master?: string | null
+  options?: MasterOption[] | null
 }
 
 /** The branch, role or user a scoped setting is shown and set for (none = organisation-wide). */
@@ -128,10 +135,11 @@ export function humanise(code: string): string {
 }
 
 /** A value as the row shows it in text. */
-export function formatValue(entry: Pick<SettingEntry, 'type' | 'secret'>, value: unknown): string {
+export function formatValue(entry: Pick<SettingEntry, 'type' | 'secret' | 'options'>, value: unknown): string {
   if (entry.secret) return value ? 'Stored, never shown' : 'Not set'
   if (value === null || value === undefined || value === '') return 'Not set'
   if (entry.type === 'bool') return value ? 'On' : 'Off'
+  if (entry.type === 'master_ref') return entry.options?.find((o) => o.id === value)?.label ?? 'Not offered'
   if (entry.type === 'choice') return humanise(String(value))
   if (Array.isArray(value)) return value.length ? value.map((v) => humanise(String(v))).join(', ') : 'None'
   return String(value)

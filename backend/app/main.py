@@ -13,6 +13,12 @@ from app.modules.assessments.routes import router as assessments_router
 from app.modules.audit import service as _audit  # noqa: F401 - installs the audit hook
 from app.modules.audit.routes import router as activity_router
 from app.modules.auth.routes import router as auth_router
+from app.modules.billing.changes import changes_router as billing_changes_router
+from app.modules.billing.dayclose import dayclose_router as billing_dayclose_router
+from app.modules.billing.payments import payments_router as billing_payments_router
+from app.modules.billing.prints import prints_router as billing_prints_router
+from app.modules.billing.refunds import refunds_router as billing_refunds_router
+from app.modules.billing.routes import router as billing_router
 from app.modules.checklists.routes import router as checklists_router
 from app.modules.consultations.notes import notes_router as consultation_notes_router
 from app.modules.consultations.routes import router as consultations_router
@@ -61,6 +67,13 @@ def create_app() -> FastAPI:
     api.include_router(assessments_router)
     api.include_router(consultations_router)
     api.include_router(consultation_notes_router)
+    # F-11: billing, payments and bill prints; each task of F-11 fills its own router.
+    api.include_router(billing_router)
+    api.include_router(billing_changes_router)
+    api.include_router(billing_payments_router)
+    api.include_router(billing_refunds_router)
+    api.include_router(billing_dayclose_router)
+    api.include_router(billing_prints_router)
     api.include_router(pharmacy_router)
     app.include_router(api)
     return app

@@ -18,7 +18,7 @@ setting is changeable.
 
 import ast
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import time
 from decimal import Decimal, InvalidOperation
@@ -48,8 +48,12 @@ AREA_CODES = tuple(code for code, _ in AREAS)
 
 SCOPES = ("organisation", "branch", "role", "user")
 # ``list`` holds several strings (for example the export formats); ``secret`` is stored encrypted
-# once F-24 builds encryption, and until then cannot be stored at all (inv#7).
-TYPES = ("bool", "int", "decimal", "text", "choice", "list", "time", "secret")
+# once F-24 builds encryption, and until then cannot be stored at all (inv#7). ``master_ref`` (F-11) holds
+# the id of a row of the master named by ``master``, of the same organisation and active when it is saved
+# (checked by the service, which has the database).
+TYPES = ("bool", "int", "decimal", "text", "choice", "list", "time", "secret", "master_ref")
+# The largest id (PostgreSQL ``bigint`` primary keys).
+MAX_ID = 2**63 - 1
 STAGES = ("built", "later")
 ROLE_COMBINE = ("max", "min")
 
@@ -79,6 +83,8 @@ class SettingDef:
     role_combine: str | None = None  # role scope: "max" = the highest value is the most generous
     # Read without an organisation (server-wide): shown read-only, never stored per organisation.
     installation_only: bool = False
+    # For type ``master_ref``: the key of the master whose row the value names (F-11).
+    master: str | None = None
 
     @property
     def secret(self) -> bool:
@@ -147,6 +153,10 @@ def validate_value(defn: SettingDef, value: Any) -> Any:
         if not isinstance(value, str) or not _TIME.match(value):
             raise InvalidValue("Enter a time as HH:MM.")
         return value
+    if kind == "master_ref":
+        if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= MAX_ID:
+            raise InvalidValue("Choose a value from the list.")
+        return value
     raise InvalidValue("This setting cannot be stored yet.")  # secret, or an unknown type
 
 
@@ -173,7 +183,9 @@ def to_json(defn: SettingDef, value: Any) -> Any:
 # --- The registry check (REQ-SET-004) -------------------------------------------------------------
 
 
-def _entry_problems(name: str, defn: SettingDef, permissions: Mapping[str, Any]) -> list[str]:
+def _entry_problems(
+    name: str, defn: SettingDef, permissions: Mapping[str, Any], masters: Collection[str]
+) -> list[str]:
     problems: list[str] = []
     if defn.key != name:
         problems.append(f"{name}: declared under another key ({defn.key})")
@@ -203,6 +215,10 @@ def _entry_problems(name: str, defn: SettingDef, permissions: Mapping[str, Any])
         problems.append(f"{name}: an installation setting is read by built code (stage built)")
     if defn.type in ("choice",) and not defn.choices:
         problems.append(f"{name}: a choice setting lists its choices")
+    if defn.type == "master_ref" and defn.master not in masters:
+        problems.append(f"{name}: a master_ref setting names a declared master (not {defn.master!r})")
+    if defn.type != "master_ref" and defn.master is not None:
+        problems.append(f"{name}: only a master_ref setting names a master")
     if defn.type in TYPES and not defn.secret:
         try:
             validate_value(defn, to_json(defn, defn.default))
@@ -214,12 +230,20 @@ def _entry_problems(name: str, defn: SettingDef, permissions: Mapping[str, Any])
 
 
 def check_catalogue(
-    entries: Mapping[str, SettingDef], permissions: Mapping[str, Any] = PERMISSIONS
+    entries: Mapping[str, SettingDef],
+    permissions: Mapping[str, Any] = PERMISSIONS,
+    masters: Collection[str] | None = None,
 ) -> list[str]:
-    """Every inconsistency in ``entries``; an empty list when the catalogue is sound."""
+    """Every inconsistency in ``entries``; an empty list when the catalogue is sound. ``masters`` are the
+    declared master keys a ``master_ref`` setting may name (by default the masters catalogue's)."""
+    if masters is None:
+        # Imported here: the masters catalogue reads settings, so it is loaded after this module.
+        from app.modules.masters.catalogue import MASTERS
+
+        masters = set(MASTERS)
     problems: list[str] = []
     for name, defn in entries.items():
-        problems.extend(_entry_problems(name, defn, permissions))
+        problems.extend(_entry_problems(name, defn, permissions, masters))
     return problems
 
 

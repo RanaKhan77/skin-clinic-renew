@@ -167,6 +167,9 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+// These two fill most of the long form key by key; on a busy PC a full run takes longer than the default 5 s (no assertion is relaxed).
+const SLOW_FORM = 30_000
+
 describe('Doctor › My patients (PRD #78 req. 1; REQ-CON-001)', () => {
   it('lists the sections with counts, arrival times, waiting minutes, journeys and what each row may do', async () => {
     fakeFetch(signedIn([VIEW, WRITE]), on('GET', '/consultations/queue', () => json(200, QUEUE)))
@@ -420,7 +423,7 @@ describe('Doctor › Consultation: the clinical sections and Save draft (PRD #78
       allergies: 'Invented allergy',
     })
     expect(await screen.findByText('Draft saved.')).toBeInTheDocument()
-  })
+  }, SLOW_FORM)
 
   it('sends the ids of the items already recorded and keeps an acted-on item from being removed or changed', async () => {
     const api = consultApi(
@@ -453,7 +456,7 @@ describe('Doctor › Consultation: the clinical sections and Save draft (PRD #78
     expect(body.investigations).toEqual([{ id: 41, investigation_id: 61, remarks: null, journey_id: 302 }])
     expect(body.follow_up).toEqual({ kind: 'date', due_on: '2027-01-10', interval_count: null, interval_unit: null, journey_id: 301 })
     expect(body.vitals).toEqual([{ clinical_field_id: 5, value_number: 58.5 }])
-  })
+  }, SLOW_FORM)
 
   it('leaves an item out of the next save when it is removed', async () => {
     const api = consultApi(

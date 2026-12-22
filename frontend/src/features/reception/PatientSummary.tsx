@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { Button } from '../../components/ui/Button'
 import { Panel } from '../../components/ui/Card'
 import { DataTable } from '../../components/ui/DataTable'
@@ -90,6 +91,7 @@ export function PatientSummary({ patientId, onOpen }: { patientId: number; onOpe
         <Detail label="Registered">{formatDate(p.registered_at)}</Detail>
         <Detail label="Opening balance">{p.opening_balance === null ? null : money(p.opening_balance)}</Detail>
       </DetailList>
+      {can('billing.view') ? <Link to={`/reception/patients/${p.id}/bills`}>Bills and payments</Link> : null}
       {can('assessments.view') ? <AssessmentSection patientId={p.id} /> : null}
       {can('journeys.view') ? <JourneysSection patientId={p.id} patientClosed={closed} /> : null}
       <Documents patientId={p.id} documents={p.documents} />

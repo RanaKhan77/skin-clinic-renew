@@ -63,9 +63,17 @@ _SHARED_9_13_13 = "No source table: distinct values in the transactions (A.1 9.1
 
 
 class PaymentMode(SimpleList, Base):
-    """A way of paying (cash, card, UPI, ...). Locked value: cash."""
+    """A way of paying (cash, card, UPI, ...). Locked value: cash. F-11 (tech spec #95): whether a payment
+    by this mode needs a reference (a card's last four digits, a UPI transaction id)."""
 
     __tablename__ = "payment_mode"
+
+    needs_reference: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        server_default="false",
+        comment="A payment by this mode needs a reference (F-11)",
+    )
     __table_args__ = table_args("payment_mode", "Source: distinct Tbl_PaymentDetails.mode (A.1 9.13.13)")
 
 
@@ -135,3 +143,4 @@ for _model in (PaymentMode, BillCategory, AppointmentType, Gender, PurchaseType,
 sources(PaymentMode, name="Tbl_PaymentDetails.mode (distinct values)")
 sources(EnquirySource, name="tbl_Enqsource.enqsourcename")
 sources(AppointmentType, needs_journey="(added)", counts_as_session="(added)")
+sources(PaymentMode, needs_reference="(added)")

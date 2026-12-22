@@ -31,8 +31,18 @@ MOBILE_LEN = 20
 TITLE_LEN = 20
 NOTE_LEN = 30
 REASON_LEN = 200
-# The ledger entry kinds F-06 knows; F-11 widens the check if it posts entries here.
-LEDGER_KINDS = ("opening_balance",)
+# The ledger entry kinds: F-06's opening balance and the money events F-11 posts (tech spec #95 Patient
+# ledger). Each F-11 kind links exactly the one record it posts.
+OPENING_BALANCE = "opening_balance"
+BILL_KINDS = ("bill", "bill_adjust", "bill_cancel")
+LEDGER_KINDS = (OPENING_BALANCE, *BILL_KINDS, "payment", "refund")
+LEDGER_REFERENCE = (
+    "(entry_kind = 'opening_balance' AND bill_id IS NULL AND payment_id IS NULL AND refund_id IS NULL)"
+    " OR (entry_kind IN ('bill', 'bill_adjust', 'bill_cancel') AND bill_id IS NOT NULL"
+    " AND payment_id IS NULL AND refund_id IS NULL)"
+    " OR (entry_kind = 'payment' AND payment_id IS NOT NULL AND bill_id IS NULL AND refund_id IS NULL)"
+    " OR (entry_kind = 'refund' AND refund_id IS NOT NULL AND bill_id IS NULL AND payment_id IS NULL)"
+)
 # The four close columns are set and cleared together (F-06-T3, REQ-REG-009).
 CLOSED_TOGETHER = (
     "(closed_into_id IS NULL AND closed_at IS NULL AND closed_by IS NULL AND closed_reason IS NULL)"
@@ -119,7 +129,8 @@ class Visit(CoreColumns, BranchScoped, LegacyTrace, Base):
 
 
 class PatientLedger(CoreColumns, BranchScoped, LegacyTrace, Base):
-    """The patient's ledger: in F-06 only the opening balance the migration loads (D-36), read-only."""
+    """The patient's ledger: the opening balance the migration loads (D-36, F-06) and, from F-11, a posting
+    of each bill, edit, cancel, payment and refund in the same transaction (never their authority)."""
 
     __tablename__ = "patient_ledger"
 
@@ -128,13 +139,24 @@ class PatientLedger(CoreColumns, BranchScoped, LegacyTrace, Base):
     entry_kind: Mapped[str] = mapped_column(String(20), nullable=False)
     amount: Mapped[Decimal] = mapped_column(Money, nullable=False, comment="Positive: the patient owes")
     note: Mapped[str | None] = mapped_column(Text)
+    bill_id: Mapped[int | None] = mapped_column(
+        BigInteger, _fk("bill"), index=True, comment="F-11 bill kinds"
+    )
+    payment_id: Mapped[int | None] = mapped_column(
+        BigInteger, _fk("payment"), index=True, comment="F-11 payment entries"
+    )
+    refund_id: Mapped[int | None] = mapped_column(
+        BigInteger, _fk("refund"), index=True, comment="F-11 refunds"
+    )
 
     __table_args__ = table_args(
         "patient_ledger",
-        "Source: Tbl_Patient.outstandingamt (D-36), one opening balance per patient",
+        "Source: Tbl_Patient.outstandingamt (D-36), one opening balance per patient; F-11 posts its "
+        "bills, edits, cancels, payments and refunds",
         CheckConstraint(
             "entry_kind IN (" + ", ".join(f"'{k}'" for k in LEDGER_KINDS) + ")", name="entry_kind"
         ),
+        CheckConstraint(LEDGER_REFERENCE, name="entry_reference"),
     )
 
 
@@ -222,6 +244,9 @@ sources(
     entry_date=ADDED,
     entry_kind=ADDED,
     note=ADDED,
+    bill_id=ADDED,
+    payment_id=ADDED,
+    refund_id=ADDED,
 )
 # Appendix A.2 9.14.12 maps Tbl_PatientDocument to patient_document without naming its fields; F-22
 # names them when it builds the load.

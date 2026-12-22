@@ -23,6 +23,10 @@ import { NO_ANSWER, type AnswerValue } from '../../components/ui/questionTypes'
 import { VersionList } from '../../components/ui/VersionList'
 import { ProgressBar } from '../../components/ui/ProgressBar'
 import { Timeline } from '../../components/ui/Timeline'
+import { PrintActions } from '../../components/ui/PrintActions'
+import { PrintMark } from '../../components/ui/PrintMark'
+import { MoneyInput } from '../../components/ui/MoneyInput'
+import { TotalsBox } from '../../components/ui/TotalsBox'
 import { PrintSheet, SheetHeader, SheetSection } from '../../components/ui/PrintSheet'
 import { ValueChanges } from '../../components/ui/ValueChanges'
 import { Icon } from '../../components/ui/Icon'
@@ -53,6 +57,7 @@ const SAMPLES: Sample[] = [
 export function GalleryPage() {
   const [busy, setBusy] = useState(false)
   const [search, setSearch] = useState('')
+  const [amount, setAmount] = useState('1500.50')
   const [filter, setFilter] = useState('all')
   const [dialog, setDialog] = useState(false)
   const [fullDialog, setFullDialog] = useState(false)
@@ -435,6 +440,32 @@ export function GalleryPage() {
               <p className="m-0">Only the sheet reaches the paper; the page around it is left out when printing.</p>
             </SheetSection>
           </PrintSheet>
+        </CardBody>
+      </Card>
+      <Card>
+        <CardHead title="Print marks and actions" />
+        <CardBody>
+          <div className="flex flex-wrap items-center gap-4">
+            <PrintMark kind="duplicate" />
+            <PrintMark kind="cancelled">Sample reason · 21 Dec 2026</PrintMark>
+            <PrintMark kind="reopened" />
+          </div>
+          <PrintActions label="sample bill" onPrint={() => undefined} />
+        </CardBody>
+      </Card>
+      <Card>
+        <CardHead title="Money input and totals" />
+        <CardBody>
+          <div className="grid gap-4 md:grid-cols-2">
+            <MoneyInput label="Sample amount" hint="Digits and at most two decimal places" value={amount} onChange={setAmount} />
+            <TotalsBox
+              label="Sample totals"
+              rows={[{ label: 'Taxable', amount: '2380.95' }, { label: 'CGST', amount: '59.52' }, { label: 'SGST', amount: '59.53' }]}
+              roundOff="-0.50"
+              total="2500.00"
+              words="Rupees Two Thousand Five Hundred Only"
+            />
+          </div>
         </CardBody>
       </Card>
       <Card>

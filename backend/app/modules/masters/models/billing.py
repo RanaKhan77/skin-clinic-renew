@@ -1,5 +1,5 @@
 """Billing-side masters (F-04-T1; Master PRD F-04-T03, F-04-T04; PRD #25 req. 4 and 5; Appendix A.1
-9.13.7 and 9.13.8; tech spec #25 §Contracts tables 7 to 10).
+9.13.7 and 9.13.8; the expense heads of F-11-T1, A.1 9.13.12; tech spec #25 §Contracts tables 7 to 10).
 
 Money is ``numeric(12,2)`` and rates and percentages ``numeric(7,3)`` (inv#10).
 """
@@ -111,11 +111,27 @@ class CorporateDiscount(CoreColumns, OrgScoped, LegacyTrace, Base):
     )
 
 
+class ExpenseHead(SimpleList, Base):
+    """A head of the day's petty expenses (F-11; tech spec #95 Expense heads); organisation-wide."""
+
+    __tablename__ = "expense_head"
+
+    type: Mapped[str | None] = mapped_column(String(60), comment="Kind of expense")
+
+    __table_args__ = table_args(
+        "expense_head",
+        "Source: tbl_ExpenseHead (A.1 9.13.12); legacy_id <- id; branchid archived: heads are "
+        "organisation-wide",
+    )
+
+
 unique_indexes(GstRate)
+unique_indexes(ExpenseHead)
 for _model in (TaxRate, ReferralAgent, CorporateDiscount):
     unique_indexes(_model, code=False, system_code=False)
 
 sources(GstRate, percent="Tbl_GSTper.gstpercent")
+sources(ExpenseHead, name="tbl_ExpenseHead.head", type="tbl_ExpenseHead.type")
 sources(TaxRate, name="Tbl_Tax.taxtype", cgst_pct="Tbl_Tax.cgstper", sgst_pct="Tbl_Tax.sgstper")
 sources(
     ReferralAgent,

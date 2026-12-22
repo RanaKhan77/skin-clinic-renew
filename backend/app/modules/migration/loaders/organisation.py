@@ -16,6 +16,7 @@ from sqlalchemy import func, select
 
 from app.core.errors import AppError
 from app.models.base import CODE_LEN
+from app.modules.masters.billing import ensure_bill_series_for_branch
 from app.modules.migration import convert
 from app.modules.migration.engine import RunContext, RunStopped, Section, adopt, resolve, upsert_by_legacy
 from app.modules.migration.loaders.common import (
@@ -94,7 +95,11 @@ def _load_branch(ctx: RunContext, key: str, row: dict[str, Any]) -> None:
             adopt(ctx, existing, HOSPITAL, key)
         else:
             values["code"] = code
-    upsert_by_legacy(ctx, Branch, HOSPITAL, key, values)
+    branch, _ = upsert_by_legacy(ctx, Branch, HOSPITAL, key, values)
+    if branch.is_active:
+        # As a branch added in Admin (F-02): the bill series of every active bill category, the locked
+        # consultation and procedure categories (F-11) included; it creates only what is missing.
+        ensure_bill_series_for_branch(ctx.db, ctx.organisation_id, branch.id)
 
 
 def load_departments(ctx: RunContext) -> None:

@@ -139,6 +139,26 @@ PERMISSIONS: dict[str, tuple[str, str]] = {
         "consultations",
         "Reopen and edit any consultation of the user's branches",
     ),
+    # F-11: billing, payments and bill prints (Master PRD §3.2 "Billing and payments": Admin F, Manager A,
+    # Reception F; tech spec #95 Open architecture decision 4, Product Owner 2026-12-21).
+    "billing.view": (
+        "billing",
+        "Read bills, payments, refunds, the outstanding list, a patient's bills, the day's figures and "
+        "closes",
+    ),
+    "billing.print": (
+        "billing",
+        "Print the bill, consolidated bill, receipt, refund note and day close (Save as PDF through the "
+        "browser)",
+    ),
+    "billing.create": ("billing", "Create consultation and procedure bills"),
+    "billing.edit": ("billing", "Edit a bill that has no payment, with a reason"),
+    "billing.collect": ("billing", "Take payments, allocate them and apply on-account money"),
+    "billing.cancel": ("billing", "Cancel a bill with a reason within the cancel window"),
+    "billing.refunds.approve": ("billing", "Record a refund against a bill (the approve-refunds right)"),
+    "billing.expenses": ("billing", "Record, edit and remove the day's petty expenses"),
+    "billing.dayclose": ("billing", "Close the day"),
+    "billing.dayclose.reopen": ("billing", "Reopen a closed day with a reason"),
     # F-14: pharmacy purchasing and stock (PRD #86 req. 11; tech spec #86 decision 2, Product Owner
     # 2026-12-20; Master PRD §3.2 "Pharmacy and stock": Admin full, Manager view, Pharmacist full,
     # Reception only when also given the Pharmacist role).
@@ -159,6 +179,7 @@ MODULE_TITLES: dict[str, str] = {
     "appointments": "Appointments",
     "assessments": "Initial assessment",
     "audit": "Activity history",
+    "billing": "Billing and payments",
     "checklists": "Checklist templates",
     "consultations": "Doctor consultation",
     "files": "Files",
@@ -220,6 +241,16 @@ DEFAULT_ROLES: dict[str, tuple[str, ...]] = {
     "consultations.write": ("admin", "doctor"),
     "consultations.amend": ("admin", "doctor"),
     "consultations.amend_all": ("admin",),
+    "billing.view": ("admin", "manager", "reception"),
+    "billing.print": ("admin", "manager", "reception"),
+    "billing.create": ("admin", "reception"),
+    "billing.edit": ("admin", "manager", "reception"),
+    "billing.collect": ("admin", "reception"),
+    "billing.cancel": ("admin", "manager"),
+    "billing.refunds.approve": ("admin", "manager"),
+    "billing.expenses": ("admin", "manager", "reception"),
+    "billing.dayclose": ("admin", "manager", "reception"),
+    "billing.dayclose.reopen": ("admin",),
     "pharmacy.view": ("admin", "manager", "pharmacist"),
     "pharmacy.purchases.manage": ("admin", "pharmacist"),
     "pharmacy.purchases.cancel": ("admin", "pharmacist"),

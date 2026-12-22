@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
@@ -15,7 +16,11 @@ import { TotalsPanel } from './ui/TotalsPanel'
 import { DayGrid, type DayGridCell } from './ui/DayGrid'
 import { FilterBar } from './ui/FilterBar'
 import { Note } from './ui/Misc'
+import { MoneyInput } from './ui/MoneyInput'
+import { TotalsBox } from './ui/TotalsBox'
 import { NoteField } from './ui/NoteField'
+import { PrintActions } from './ui/PrintActions'
+import { PrintMark } from './ui/PrintMark'
 import { PrintSheet } from './ui/PrintSheet'
 import { QuestionField } from './ui/QuestionField'
 import { NO_ANSWER, type QuestionDefinition } from './ui/questionTypes'
@@ -232,6 +237,14 @@ describe('gallery: components added in F-06', () => {
     vi.unstubAllGlobals()
   })
 
+  it('shows the print marks and actions of F-11 on the gallery', () => {
+    renderGallery()
+    expect(screen.getByRole('heading', { name: 'Print marks and actions' })).toBeInTheDocument()
+    expect(screen.getByRole('note', { name: 'DUPLICATE' })).toBeInTheDocument()
+    expect(screen.getByRole('note', { name: 'CANCELLED' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Print the sample bill' })).toBeInTheDocument()
+  })
+
   it('print sheet wraps its content with a name and the paper size', () => {
     render(
       <PrintSheet label="Slip" paper="A4">
@@ -251,6 +264,34 @@ describe('gallery: components added in F-06', () => {
       </PrintSheet>,
     )
     expect(screen.getByRole('article', { name: 'Numbered' })).toHaveAttribute('data-page-numbers')
+  })
+
+  it('print mark names the stamp and carries the reason of a cancelled bill (F-11-T3)', () => {
+    render(
+      <>
+        <PrintMark kind="duplicate" />
+        <PrintMark kind="cancelled">Wrong patient · 21 Dec 2026</PrintMark>
+        <PrintMark kind="reopened" />
+      </>,
+    )
+    expect(screen.getByRole('note', { name: 'DUPLICATE' })).toHaveAttribute('data-print-mark', 'duplicate')
+    const cancelled = screen.getByRole('note', { name: 'CANCELLED' })
+    expect(within(cancelled).getByText('Wrong patient · 21 Dec 2026')).toBeInTheDocument()
+    expect(screen.getByRole('note', { name: 'REOPENED' })).toBeInTheDocument()
+  })
+
+  it('print actions ask for a print or a download and block a second click while one runs (F-11-T3)', async () => {
+    const onPrint = vi.fn()
+    const { rerender } = render(<PrintActions label="bill" onPrint={onPrint} />)
+    const group = screen.getByRole('group', { name: 'Print the bill' })
+    await userEvent.click(within(group).getByRole('button', { name: 'Print' }))
+    await userEvent.click(within(group).getByRole('button', { name: 'Download' }))
+    expect(onPrint.mock.calls).toEqual([['print'], ['download']])
+    rerender(<PrintActions label="bill" onPrint={onPrint} busy="print" />)
+    expect(screen.getByRole('button', { name: 'Print' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Download' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Download' }))
+    expect(onPrint).toHaveBeenCalledTimes(2)
   })
 
   it('a filter chip without a count shows only its label', () => {
@@ -801,5 +842,57 @@ describe('consultation parts', () => {
     expect(screen.getByRole('group', { name: 'Sample note note' })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: 'Sample chips' })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: 'Sample count: 4' })).toBeInTheDocument()
+  })
+})
+
+describe('F-11-T7 shared money parts', () => {
+  function Holder({ seen }: { seen: string[] }) {
+    const [value, setValue] = useState('')
+    return (
+      <MoneyInput
+        label="Amount"
+        value={value}
+        onChange={(v) => {
+          seen.push(v)
+          setValue(v)
+        }}
+      />
+    )
+  }
+
+  it('MoneyInput keeps a decimal string with at most two places and never a number', async () => {
+    const seen: string[] = []
+    render(<Holder seen={seen} />)
+    await userEvent.type(screen.getByLabelText('Amount'), '1,2a.345')
+    expect(screen.getByLabelText('Amount')).toHaveValue('12.34')
+    expect(seen.every((v) => typeof v === 'string')).toBe(true)
+    expect(seen.at(-1)).toBe('12.34')
+    expect(screen.getByLabelText('Amount')).toHaveAttribute('inputmode', 'decimal')
+  })
+
+  it('MoneyInput shows its error on the field', () => {
+    render(<MoneyInput label="Amount" value="" onChange={() => undefined} error="Enter an amount." />)
+    expect(screen.getByLabelText('Amount')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter an amount.')
+  })
+
+  it('TotalsBox shows the server amounts, the round-off only when not zero, the total and the words', () => {
+    const { rerender } = render(
+      <TotalsBox label="Bill totals" rows={[{ label: 'Taxable', amount: '2380.95' }, { label: 'CGST', amount: '59.52' }]} roundOff="-0.50" total="2500.00" words="Rupees Two Thousand Five Hundred Only" />,
+    )
+    const box = screen.getByRole('group', { name: 'Bill totals' })
+    expect(box).toHaveTextContent('₹ 2,380.95')
+    expect(box).toHaveTextContent('Round-off')
+    expect(box).toHaveTextContent('-₹ 0.50')
+    expect(box).toHaveTextContent('Total')
+    expect(box).toHaveTextContent('₹ 2,500.00')
+    expect(box).toHaveTextContent('Rupees Two Thousand Five Hundred Only')
+    rerender(<TotalsBox label="Bill totals" rows={[]} roundOff="0.00" total="100.00" />)
+    expect(screen.getByRole('group', { name: 'Bill totals' })).not.toHaveTextContent('Round-off')
+  })
+
+  it('the gallery shows MoneyInput and TotalsBox', () => {
+    renderGallery()
+    expect(screen.getByRole('heading', { name: 'Money input and totals' })).toBeInTheDocument()
   })
 })

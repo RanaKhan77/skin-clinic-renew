@@ -1,9 +1,14 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { AmountList, AmountRow, Detail, DetailList } from '../../components/ui/Detail'
-import { Hint } from '../../components/ui/Misc'
+import { Hint, Note } from '../../components/ui/Misc'
 import { PrintSheet, SheetHeader, SheetSection } from '../../components/ui/PrintSheet'
+import { useAuth } from '../../lib/authContext'
 import { formatDate, formatTime } from '../../lib/format'
+import { errorText } from '../billing/billingApi'
+import { useWrite } from '../billing/useWrite'
 import { money } from '../masters/mastersApi'
 import { chargeNote, type Slip } from './receptionApi'
 
@@ -12,6 +17,24 @@ import { chargeNote, type Slip } from './receptionApi'
 // settings; the amounts are the charges due stored on the visit.
 
 export function OpSlipDialog({ slip, onClose }: { slip: Slip; onClose: () => void }) {
+  const { can } = useAuth()
+  const navigate = useNavigate()
+  const write = useWrite()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  // F-11: a visit with charges due is billed from here; the slip stays for a visit with nothing to bill.
+  const billable = can('billing.create') && (/[1-9]/.test(slip.registration_fee_due) || /[1-9]/.test(slip.consultation_fee_due))
+  const createBill = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      const out = await write.send<{ id: number }>('POST', '/billing/bills/consultation', { visit_id: slip.visit_id })
+      void navigate(`/reception/billing/bills/${out.id}`)
+    } catch (err) {
+      setError(errorText(err))
+      setBusy(false)
+    }
+  }
   return (
     <Dialog
       title="OP slip"
@@ -19,12 +42,18 @@ export function OpSlipDialog({ slip, onClose }: { slip: Slip; onClose: () => voi
       footer={
         <>
           <Button onClick={onClose}>Done</Button>
+          {billable ? (
+            <Button busy={busy} onClick={() => void createBill()}>
+              Create consultation bill
+            </Button>
+          ) : null}
           <Button variant="primary" icon="file" onClick={() => window.print()}>
             Print
           </Button>
         </>
       }
     >
+      {error ? <Note tone="error">{error}</Note> : null}
       <OpSlip slip={slip} />
     </Dialog>
   )

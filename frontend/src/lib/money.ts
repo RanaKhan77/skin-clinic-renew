@@ -15,6 +15,13 @@ export function formatMoney(value: string): string {
   return `${sign}₹${grouped}.${fraction.padEnd(2, '0').slice(0, 2)}`
 }
 
+/** The same amount for a screen or a print: "₹ 2,500.50" with a no-break space so the sign never parts from its digits,
+ *  "-₹ 0.50" for a negative one, a dash for nothing, and text that is not an amount as sent. */
+export function rupees(value: string | null | undefined): string {
+  if (value === null || value === undefined || value === '') return '—'
+  return AMOUNT.test(value.trim()) ? formatMoney(value).replace('₹', '₹\u00a0') : value
+}
+
 /** A non-negative amount with at most two decimals in paise, or null when the text is not one. */
 export function toPaise(value: string): bigint | null {
   const m = /^(\d+)(?:\.(\d{0,2}))?$/.exec(value.trim())

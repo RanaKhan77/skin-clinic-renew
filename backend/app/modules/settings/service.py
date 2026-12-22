@@ -15,7 +15,8 @@ Changes (``set_setting``, ``reset_setting``) check, in order: the key exists; th
 by the server installation (409 ``setting_installation_only``); the setting is built
 (409 ``setting_later_stage``); the actor holds its permission or ``admin.settings.manage`` (403); the
 target matches the scope (422 ``setting_invalid``) and is visible (404, inv#2); the value is valid
-(422 ``setting_invalid``); the version (inv#11). Every change is audited by the session hook with
+(422 ``setting_invalid``; for a ``master_ref`` setting, F-11, an active row of the organisation); the
+version (inv#11). Every change is audited by the session hook with
 old and new values, a reset also by a ``setting_reset`` event (inv#6).
 """
 
@@ -250,6 +251,24 @@ def _stale() -> Conflict:
     return Conflict("This setting was changed by someone else. Reload it and try again.", code="stale_record")
 
 
+def _master_model(defn: SettingDef) -> Any:
+    # Imported here: the masters catalogue reads settings, so it loads after this module.
+    from app.modules.masters.catalogue import MASTERS
+
+    return MASTERS[defn.master or ""]
+
+
+def check_master_row(db: Session, organisation_id: int, defn: SettingDef, stored: Any) -> None:
+    """A ``master_ref`` value names an active row of its master in the same organisation (F-11);
+    otherwise 422 ``setting_invalid`` on the value, the same answer for another organisation's row and
+    a missing one (inv#2)."""
+    if defn.type != "master_ref" or stored is None:
+        return
+    row = db.get(_master_model(defn).model, stored)
+    if row is None or row.organisation_id != organisation_id or not row.is_active:
+        raise _invalid("Choose an active value from the list.", "value")
+
+
 def set_setting(
     db: Session, actor: Actor, key: str, *, value: Any, version: int | None, target: Target
 ) -> None:
@@ -261,6 +280,7 @@ def set_setting(
         stored = validate_value(defn, value)
     except InvalidValue as exc:
         raise _invalid(str(exc), "value") from None
+    check_master_row(db, actor.organisation_id, defn, stored)
 
     row = _row_for(db, actor.organisation_id, key, target)
     if row is None:
@@ -370,6 +390,7 @@ def load_setting_value(db: Session, *, organisation_id: int, key: str, value: An
         stored = validate_value(defn, value)
     except InvalidValue as exc:
         raise _invalid(str(exc), "value") from None
+    check_master_row(db, organisation_id, defn, stored)
     row = _row_for(db, organisation_id, key, target)
     if row is None:
         db.add(
@@ -390,6 +411,16 @@ def load_setting_value(db: Session, *, organisation_id: int, key: str, value: An
     row.value, row.is_active = stored, True
     db.flush()
     return "updated"
+
+
+def add_setting_value(db: Session, *, organisation_id: int, key: str, value: Any, target: Target) -> bool:
+    """Store a starting value once (F-11-T2: the role discount limits of tech spec #95 decision 7): only
+    while the target never had a value of its own. A value the clinic changed is kept, and so is one it
+    cleared (its row stays, inactive). Returns whether it was added."""
+    if _row_for(db, organisation_id, key, target) is not None:
+        return False
+    load_setting_value(db, organisation_id=organisation_id, key=key, value=value, target=target)
+    return True
 
 
 # --- Listing for the screen -----------------------------------------------------------------------
@@ -415,7 +446,33 @@ def _user_names(db: Session, ids: set[int]) -> dict[int, str]:
     }
 
 
-def _entry(defn: SettingDef, actor: Actor, resolved: Resolved, names: dict[int, str]) -> dict[str, Any]:
+def master_options(db: Session, actor: Actor, defn: SettingDef, value: Any) -> list[dict[str, Any]] | None:
+    """The select of a ``master_ref`` setting (F-11): the master's rows offered for a new record (active,
+    of the organisation, meeting the master's own rule), and the stored row if it is no longer offered,
+    marked so. None for any other type."""
+    if defn.type != "master_ref":
+        return None
+    from app.modules.masters.service import active_options
+
+    mdef = _master_model(defn)
+    options = [
+        {"id": row.id, "label": getattr(row, mdef.display), "offered": True}
+        for row in active_options(db, actor, mdef.key)
+    ]
+    if value is not None and value not in {o["id"] for o in options}:
+        row = db.get(mdef.model, value)
+        if row is not None and row.organisation_id == actor.organisation_id:
+            options.append({"id": row.id, "label": getattr(row, mdef.display), "offered": False})
+    return options
+
+
+def _entry(
+    defn: SettingDef,
+    actor: Actor,
+    resolved: Resolved,
+    names: dict[int, str],
+    options: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     row = resolved.row
     value = resolved.value
     if defn.secret:
@@ -445,6 +502,8 @@ def _entry(defn: SettingDef, actor: Actor, resolved: Resolved, names: dict[int, 
         "updated_by": updated_by,
         "updated_by_name": names.get(updated_by) if updated_by is not None else None,
         "updated_at": updated_at,
+        "master": defn.master,
+        "options": options,
     }
 
 
@@ -468,7 +527,7 @@ def list_settings(db: Session, actor: Actor, *, area: str | None, target: Target
         by_key.setdefault(row.key, []).append(row)
     resolved = [(d, _resolve_for_screen(by_key.get(d.key, []), d, target)) for d in entries]
     names = _user_names(db, {r.row.updated_by for _, r in resolved if r.row is not None and r.row.updated_by})
-    return [_entry(d, actor, r, names) for d, r in resolved]
+    return [_entry(d, actor, r, names, master_options(db, actor, d, r.value)) for d, r in resolved]
 
 
 def _target_for(defn: SettingDef, target: Target) -> Target:
@@ -495,4 +554,5 @@ def setting_entry(db: Session, actor: Actor, key: str, target: Target) -> dict[s
     defn = definition(key)
     resolved = _resolve_for_screen(_active_rows(db, actor.organisation_id, key), defn, target)
     updated_by = resolved.row.updated_by if resolved.row is not None else None
-    return _entry(defn, actor, resolved, _user_names(db, {updated_by} if updated_by else set()))
+    names = _user_names(db, {updated_by} if updated_by else set())
+    return _entry(defn, actor, resolved, names, master_options(db, actor, defn, resolved.value))

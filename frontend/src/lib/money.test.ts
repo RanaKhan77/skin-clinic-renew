@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatMoney, fromPaise, settleOldestFirst, toPaise } from './money'
+import { formatMoney, fromPaise, rupees, settleOldestFirst, toPaise } from './money'
 
 // F-14-T6: amounts are exact decimal strings and are never parsed to floating point.
 describe('money helpers', () => {
@@ -34,5 +34,20 @@ describe('money helpers', () => {
     expect(settleOldestFirst('1000', ['202.00', '642.00'])).toEqual(['202.00', '642.00'])
     expect(settleOldestFirst('', ['202.00'])).toEqual([''])
     expect(settleOldestFirst('0.30', ['0.10', '0.20', '0.50'])).toEqual(['0.10', '0.20', ''])
+  })
+})
+
+// Verify repair R6a: the one formatter for screens and prints: rupee sign, no-break space, Indian grouping.
+describe('rupees', () => {
+  it('joins the sign and the digits with a no-break space, from the text', () => {
+    expect(rupees('2500.5')).toBe('₹\u00a02,500.50')
+    expect(rupees('-0.50')).toBe('-₹\u00a00.50')
+    expect(rupees('99999999999999.99')).toBe('₹\u00a09,99,99,99,99,99,999.99')
+    expect(rupees('9007199254740993.01')).toBe('₹\u00a09,00,71,99,25,47,40,993.01')
+  })
+  it('shows a dash for nothing and other text as sent', () => {
+    expect(rupees(null)).toBe('—')
+    expect(rupees('')).toBe('—')
+    expect(rupees('n/a')).toBe('n/a')
   })
 })

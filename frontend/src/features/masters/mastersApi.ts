@@ -4,6 +4,7 @@
 // Open architecture decision 1).
 import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query'
 import { api } from '../../lib/api'
+import { rupees } from '../../lib/money'
 
 export type FieldType =
   | 'text'
@@ -217,14 +218,10 @@ export function usedText(usedIn: UsedIn[] | undefined): string | null {
   return `${total} ${total === 1 ? one : many}`
 }
 
-const MONEY = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-
-/** An exact decimal from the server as rupees, e.g. "₹ 3,500.00" (the text is kept as sent when
- *  it is not a number). */
+/** An exact decimal from the server as rupees, e.g. "₹ 3,500.00" with a no-break space (the text is kept as sent
+ *  when it is not an amount). Read from the text, never as a floating-point number. */
 export function money(value: unknown): string {
-  if (value === null || value === undefined || value === '') return '—'
-  const n = Number(value)
-  return Number.isFinite(n) ? `₹ ${MONEY.format(n)}` : String(value)
+  return rupees(value === null || value === undefined ? null : String(value))
 }
 
 /** A rate or percentage without trailing zeros: "10.000" reads "10". */

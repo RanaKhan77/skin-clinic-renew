@@ -1,7 +1,7 @@
 # Codebase state
 
 What is built and wired today, as opposed to what is planned. `verify` updates it when a Feature
-changes it. Last updated at Feature #86 (F-14) Verify, on the Feature branch `feature/F-14-pharmacy-stock`.
+changes it. Last updated at Feature #95 (F-11) Verify, on the Feature branch `feature/F-11-billing`.
 
 ## Built and live
 
@@ -645,24 +645,95 @@ The pharmacist enters supplier invoices into batches, returns stock to suppliers
   `pharmacy_support.py`, `supplier_support.py`), plus changes to the permission, settings and masters tests; Vitest
   `features/pharmacy/*.test.tsx` and the Playwright `e2e/pharmacy.spec.ts`. The task runs are in `Docs/features/86/ledger.md`.
 
+## Built in F-11 (on the Feature branch `feature/F-11-billing`, not yet merged into `develop`; Feature #95)
+
+Reception bills a visit, takes payments, prints bills and receipts, refunds, cancels and edits a bill, and closes the branch's day. Built and tested with invented data only. The branch is built on `develop` at F-09 and merged with `develop` at F-14 at Verify.
+
+- **Billing module (F-11-T01 to T06):** `modules/billing` (`models.py`, `rules.py`, `access.py`, `daylock.py`, `ledger.py`,
+  `bills.py`, `changes.py`, `payments.py`, `refunds.py`, `dayclose.py`, `prints.py`, `printlog.py`, `routes.py`, `schemas.py`).
+  - **Models (eleven tables):** `bill`, `bill_line`, `bill_version`, `payment`, `payment_mode_line`, `payment_allocation`,
+    `refund`, `expense_head` (organisation owned), `expense`, `day_close`, `document_print`; audited, branch owned. A bill has a
+    checked consistency (`total = net + round_off`, `refunded_amount <= allocated_amount`, a cancel needs its reason, who and
+    when together) and one non-cancelled consultation bill per visit (a partial unique index). `patient_ledger` is widened
+    (kinds `bill`, `bill_adjust`, `bill_cancel`, `payment`, `refund`, with their links) and `payment_mode` has `needs_reference`.
+  - **Rules (`rules.py`, no database):** line amounts in paise half to even (exclusive and inclusive entry, CGST and SGST from
+    the master's two percentages, cess, IGST), the bill total to the rupee half to even with the round-off, the discount
+    check against the role limit, the status of a bill, the allocation, refund, cancel and edit checks, expected cash and the
+    amount in words in Indian numbering.
+  - **Routes (`/api/v1/billing`):** `GET /options`, `/visits`, `/bills`, `/bills/{id}`, `/bills/{id}/versions/{number}`,
+    `/outstanding`, `/payments`, `/payments/{id}`, `/patients/{patient_id}/history`, `/day-close`; `POST /bills/consultation`,
+    `/bills/procedure`, `/bills/preview`, `/bills/{id}/preview` (what an edit would store, at the bill's own date), `/bills/{id}/cancel`,
+    `/bills/{id}/refunds`, `/payments`, `/payments/{id}/allocations`, `/expenses`, `/expenses/{id}/deactivate`, `/day-close`,
+    `/day-close/{id}/reopen`, `/prints`; `PUT /bills/{id}` (edit while unpaid) and `/expenses/{id}`. No delete route. Every write
+    takes an `Idempotency-Key` (a preview takes none).
+  - **The patient's branch decides** (Product Owner decision 7917306639): a visit to bill, a bill, a payment, a refund and a
+    print are the user's only when the user holds the document's branch and the clinic branch where its patient is registered
+    (`access.patient_scoped`, 404 otherwise). The day's figures count all the branch's money and name no patient the user may
+    not see.
+  - **Day lock and close:** every money write takes the shared day lock and is refused 409 `day_closed` for a closed day; a
+    close or a reopen takes it exclusive. A close is refused while an earlier day of the branch has money made here and no
+    active close (409 `earlier_day_open`); migrated payments and rows with a legacy id count in a day's figures but do not keep
+    an earlier day open. An earlier day may be reopened while a later one is closed, and closing it again with a different
+    counted cash leaves the later close's stored opening cash as stored (the screen says so).
+  - **Prints (F-11-T06):** `prints.py` builds the print data of the consultation bill, procedure bill, consolidated bill,
+    receipt, refund note and day close from stored values; `POST /billing/prints` records the copy (`printlog.py`, an advisory
+    lock on the document; copy 1 original, later copies DUPLICATE; `no-store`), with a signed logo link issued by the server.
+    Browser print pages, not a server PDF (REQ-PRT-001 deferred until the engine is decided after phase 2).
+- **Patient ledger and its reconciliation:** the ledger is a posting of the bills, payments and refunds in the same transaction (a bill
+  +total, an edit plus or minus the difference, a cancel minus the total, a payment minus the amount, a refund plus the amount), never their
+  authority. The patient's balance is computed from the bills and payments. The reconciliation is: the sum of the ledger's entries other than
+  `opening_balance` equals the outstanding of the patient's bills minus the on-account balance; with an opening balance (loaded by F-22 as a
+  ledger entry), the sum of all the entries equals the opening balance plus that. Counting the opening balance on both sides would count it
+  twice. The acceptance test uses no opening balance, because none exists until F-22.
+- **Other modules touched:** `core` (permissions; `idempotency.run_once` stores a `Decimal` as its exact string), `settings`
+  (the `master_ref` setting type and its select on Admin › Settings; stages; four new settings), `masters` (the locked bill
+  categories `consultation` and `procedure`, `needs_reference` on payment modes, the Expense heads master, `ensure_system_values`
+  sets a locked value's code and runs its `on_activate`), `patients` (the ledger kinds and links), `audit/activity.py`
+  (labels, "Document printed"), `devdata/synthetic.py` (invented billing), the reception slip dialog (a bill action).
+- **Permissions (ten):** `billing.view` (admin, manager, reception), `billing.print` (the same), `billing.create` (admin,
+  reception), `billing.edit` (admin, manager, reception), `billing.collect` (admin, reception), `billing.cancel` (admin,
+  manager), `billing.refunds.approve` (admin, manager), `billing.expenses` (admin, manager, reception), `billing.dayclose`
+  (admin, manager, reception), `billing.dayclose.reopen` (admin); module Billing and payments.
+- **Settings built:** `billing.cancel_window`, `billing.refund_limit_days`, `billing.rounding`, `billing.opening_cash_entry`,
+  `billing.cess_on_new_bills`, `billing.payment_head_required`, `org.clinic_type`; `procedures.discount_limit_percent` is read
+  per role (the highest of the user's roles; none means 0; Manager and Admin 100 are stored values written once, never
+  overwritten by a later sync); new `billing.consultation_fee_tax_rate`, `billing.consultation_fee_sac`,
+  `billing.registration_fee_tax_rate`, `billing.registration_fee_sac` (empty tax rate: no GST on that fee).
+  `procedures.discount_approver_roles` stays F-12's. No new Settings switch.
+- **Screens (F-11-T07):** `features/billing` (Reception › Billing `/reception/billing` with To bill, Today, Outstanding and All,
+  New procedure bill, Bill with its edit, cancel and refund dialogs, Payments `/reception/payments`, Patient bills, Day close
+  `/reception/day-close`) and `features/billing/prints` (the six print pages), under a Money menu group; shared `MoneyInput`,
+  `TotalsBox`, `PrintActions` and `PrintMark` in the UI gallery, and `rupees` in `lib/money` (a no-break space). The reception
+  slip dialog offers the consultation bill. Desktop width only; the tablet pass is later.
+- **Development data:** `seed-synthetic` adds invented bills of each status, a payment in two modes over two bills, money on
+  account, a refund, expenses and a day closed, reopened and closed again.
+- **Migration:** `45f05bdadd35` (`f_11_billing`, follows F-14's `332107916db9`, re-pointed at Verify). Alembic head:
+  **`45f05bdadd35`**. No data.
+- **Tests:** `tests/test_billing_rules.py`, `test_billing_foundation.py`, `test_billing_core.py`, `test_billing_daylock.py`,
+  `test_billing_bills.py`, `test_billing_prints.py`, `test_billing_payments.py`, `test_billing_refunds.py`,
+  `test_billing_changes.py`, `test_billing_dayclose.py`, `test_billing_interleaved.py`, `test_billing_concurrency.py`,
+  `test_billing_acceptance.py`, `test_isolation_billing.py`, `test_masters_billing.py` (with `billing_factory.py`), plus changes
+  to the permission, settings, masters, synthetic and print settings tests; Vitest `features/billing/billing.test.tsx` and
+  `features/billing/prints/*.test.tsx`; Playwright `e2e/billing.spec.ts`. The task runs are in `Docs/features/95/ledger.md`.
+
 ## Built, not wired
 
-- Number series: `patient` and `visit` (the OP number) are used by F-06; bills and receipts (F-11) and
-  the other series take their numbers from `next_number` when their features are built.
-- Print header, paper size and footer texts are used by the OP slip (F-06) and the case sheet (F-09); F-11 and later
+- Number series: `patient` and `visit` (the OP number) are used by F-06; the bill series of the consultation and
+  procedure categories and the receipt series (receipts and refund notes) are used by F-11; the other series take their
+  numbers from `next_number` when their features are built.
+- Print header, paper size and footer texts are used by the OP slip (F-06), the case sheet (F-09) and the F-11 prints; later
   print features use them for the prints they own.
 - Installation-only settings stay at their catalogue default until server configuration (F-23).
 - `secret` settings (for example the WhatsApp API key) cannot be stored until encryption (F-24).
 - Masters have no record using them yet: `service.active_options(db, actor, key)` gives the
   active rows a later feature's picker offers (tax validity and cess rules applied);
-  `treatments.rate_on` is the rate billing (F-11) uses and stores on the bill; doctor timings
+  `treatments.rate_on` is the rate billing (F-11) uses and stores on the bill (an edit uses the rate on the bill's date); doctor timings
   are used by F-08 for slots; Used in counts grow as later tables reference the masters.
 - `consent_form_id` on treatment categories and treatments is a plain id, `STUB(F-13)`, until the
   consent form exists.
-- Masters moved to the features that use them: slots, holidays and leave (F-08), expense heads (F-11),
-  notification templates (F-24). (Checklists, concerns and areas of concern are built, in F-07.)
+- Masters moved to the features that use them: slots, holidays and leave (F-08), notification templates (F-24). (Expense heads are built, in F-11.) (Checklists, concerns and areas of concern are built, in F-07.)
 - `notify` has no caller yet; the §10.2.4 types for bills, stock, items and purchase returns name
-  the table and action their features will write (`audit/activity.py`); stock edits and purchase returns show rows since F-14, the bill types after F-11.
+  the table and action their features will write (`audit/activity.py`); stock edits and purchase returns show rows since F-14, the bill types since F-11.
 - Open rules from F-02 Verify (issue #26): links to deactivated branches, lock-out after a reset,
   case-insensitive code uniqueness in the database, branches created by a branch-limited
   administrator, editing users with inactive items, PNG logo transparency.
@@ -690,7 +761,7 @@ The pharmacist enters supplier invoices into batches, returns stock to suppliers
   until F-11's PDF engine.
 
 - **F-14 (Feature #86):** opening stock and past purchases are loaded by F-22; dispensing, walk-in sales and sales returns are
-  F-15 (the batches' `sale` movements and `sellable_batches` are ready for it); the day close counting supplier payments is F-11.
+  F-15 (the batches' `sale` movements and `sellable_batches` are ready for it); the day close counting supplier payments is still to do (F-11's day close counts the clinic's own payments, refunds and expenses only).
 - A return's on-account credit cannot be allocated to an invoice later; only payments allocate. After a full return an invoice's
   own round-off can stay outstanding until a small payment is recorded, or sit on the supplier's account.
 - An invoice with a total of 0 posts no ledger entry. A supplier without a credit period has no due date and is never Overdue.
@@ -702,6 +773,24 @@ The pharmacist enters supplier invoices into batches, returns stock to suppliers
 - The purchase return dialog lists only the first page of a supplier's invoices; the invoice page has a Return button per line.
 - A branch whose State is now inactive shows a dash in the branch form's State select; the held value is kept.
 
+- **F-11 (Feature #95):** closed days and the lock. A payment dated yesterday and still uncommitted at midnight is not seen by a close of the
+  new day made at that moment (one short transaction wide); two simultaneous closes with one `Idempotency-Key` give the second caller
+  409 `day_already_closed` instead of the stored answer (no second record is made).
+- A receipt reprinted after on-account money is applied later shows the current on-account remainder beside the historical bill
+  balances, without saying why it differs from the first copy.
+- An edit rebuilds the lines with today's fee tax and SAC settings, the procedure's tax rate, HSN/SAC and clinical type and the
+  doctor-master fee; only the rate and the tax rate's validity are taken at the bill's date. The "Bill edited" activity type also shows the
+  update rows written by a cancel or a payment.
+- The journey name on a print is read at print time (a role with `billing.print` but without `journeys.view_all` prints none, and a
+  category rename changes a reprint); the procedure bill's Rate column shows rate times quantity and no quantity; drug licence numbers print
+  on every bill, not on pharmacy bills only.
+- A logo request that hangs holds back the automatic print dialog (the Print button on the page still works); `PrintHead` sets `max-h-14`,
+  a size outside `theme.css`.
+- Wide bill tables on an A5 print use 7.5 px type so every column fits; check a real A5 print for legibility before a clinic chooses A5.
+- The activity history shows a bill's internal `patient_id` to a user who holds the bill's branch but not the patient's (no name, mobile or patient number): a known limit, carried for the Product Owner.
+- Not built in F-11: moving or refunding on-account money that is on no bill, a payment cancel, the session number and package reference
+  on procedure lines (F-12, F-13), the WhatsApp share (F-24), the server PDF.
+
 - The first real SQL Server trial of the migration is still to come. The permission statement, the
   collation and the schema are unproven on a real server, so prove them first in a scratch-database
   login matrix. Real data is not loaded.
@@ -712,6 +801,5 @@ The pharmacist enters supplier invoices into batches, returns stock to suppliers
 
 - Backups stay on the same machine; off-server copies and the server schedule come with F-23.
 - HTTPS and the production environment come with F-23.
-- The bill generator comes with F-11 (the stock generator is part of `seed-synthetic` since F-14).
 - A migrated patient with an empty mobile or gender cannot be edited until the field is filled (an edit re-checks the required fields): follow-up issue #51, for F-22.
-- The OP slip is a simple browser print; the PDF print engine and the bill for the charges come with F-11.
+- The OP slip is a simple browser print and stays for a visit with nothing to bill; a visit with charges prints the consultation bill. The server PDF engine (REQ-PRT-001) is decided after phase 2; every F-11 print is a browser print page until then, and WhatsApp sharing of a bill (REQ-BIL-007) waits for it (F-24).

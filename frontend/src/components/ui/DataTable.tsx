@@ -154,7 +154,8 @@ export function GrantMark({ on }: { on: boolean }) {
   )
 }
 
-/** Row action buttons, right-aligned and kept on one line. */
-export function RowActions({ children }: { children: ReactNode }) {
-  return <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">{children}</div>
+/** Row action buttons, right-aligned and kept on one line. ``wrap`` lets them stack when the table has no
+ *  room for the line, so a wide table does not hide a button behind its sideways scroll. */
+export function RowActions({ children, wrap = false }: { children: ReactNode; wrap?: boolean }) {
+  return <div className={`flex items-center justify-end gap-1.5 whitespace-nowrap ${wrap ? 'flex-wrap' : ''}`}>{children}</div>
 }

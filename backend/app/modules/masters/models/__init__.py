@@ -1,6 +1,6 @@
 """Master tables, one per master (tech spec #25 §Contracts; REQ-DM-001 to REQ-DM-006)."""
 
-from app.modules.masters.models.billing import CorporateDiscount, GstRate, ReferralAgent, TaxRate
+from app.modules.masters.models.billing import CorporateDiscount, ExpenseHead, GstRate, ReferralAgent, TaxRate
 from app.modules.masters.models.clinical import (
     AreaOfConcern,
     ClinicalField,
@@ -58,6 +58,7 @@ __all__ = [
     "Country",
     "DiagnosisKeyword",
     "DocumentType",
+    "ExpenseHead",
     "EnquirySource",
     "Gender",
     "GenericName",

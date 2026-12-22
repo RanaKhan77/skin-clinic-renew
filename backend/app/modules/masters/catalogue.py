@@ -4,8 +4,9 @@ and 3; Master PRD §3.2 "Masters").
 Read rule: one of ``view`` or ``manage``; write rule: one of ``manage``. Pharmacy masters
 (medicines, suppliers and their lists) are also maintained with ``masters.pharmacy.manage``; the
 GST rates and places they use are read with it and written only with ``masters.manage`` (F-04-T2).
-Locked values are declared in ``system_values``: F-04 declares only ``payment_mode.cash`` and
-``appointment_type.consultation``; later features add the codes they need.
+Locked values are declared in ``system_values``: F-04 declares ``payment_mode.cash`` and
+``appointment_type.consultation``; F-11 adds ``bill_category.consultation`` and ``bill_category.procedure``
+(their system code is also their code); later features add the codes they need.
 
 ``check_catalogue`` proves the declarations match the models and the permission list (a test runs
 it).
@@ -33,6 +34,7 @@ from app.modules.masters.framework import (
 from app.modules.masters.models.billing import (
     COMMISSION_TYPES,
     CorporateDiscount,
+    ExpenseHead,
     GstRate,
     ReferralAgent,
     TaxRate,
@@ -185,7 +187,10 @@ def _commission(row: Mapping[str, Any]) -> FieldError | None:
 
 _ENTRIES: tuple[MasterDef, ...] = (
     _simple(
-        "payment-modes", "Payment modes", BILLING, PaymentMode, _ALL, system_values=(("cash", "Cash"),)
+        "payment-modes", "Payment modes", BILLING, PaymentMode, _ALL,
+        # F-11 (tech spec #95): a payment by this mode asks for a reference.
+        fields=(FieldDef("needs_reference", "Needs a reference", "bool", default=False),),
+        system_values=(("cash", "Cash"),),
     ),
     _simple(
         "bill-categories", "Bill categories", BILLING, BillCategory, _ALL,
@@ -193,7 +198,14 @@ _ENTRIES: tuple[MasterDef, ...] = (
             "code", "Code", "code", required=True, unique=True, immutable=True, max_length=20,
             pattern=BILL_CODE_PATTERN, pattern_help="Use 1 to 20 letters, digits, - or _.",
         ),
+        # F-11 (tech spec #95 Open architecture decision 3): the consultation and procedure bills.
+        system_values=(("consultation", "Consultation"), ("procedure", "Procedure")),
         on_activate=billing.ensure_bill_series,
+    ),
+    # F-11 (tech spec #95 Expense heads): the heads of the day's petty expenses; F-22 loads tbl_ExpenseHead.
+    _simple(
+        "expense-heads", "Expense heads", BILLING, ExpenseHead, _ALL,
+        fields=(FieldDef("type", "Type", "text", max_length=60),),
     ),
     _simple(
         "gst-rates", "GST rates", BILLING, GstRate, _PHARMACY_READ,

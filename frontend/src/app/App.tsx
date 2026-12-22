@@ -16,6 +16,13 @@ import { AppointmentsPage } from '../features/appointments/AppointmentsPage'
 import { AssessmentFormPage } from '../features/assessments/AssessmentFormPage'
 import { AssessmentViewPage } from '../features/assessments/AssessmentViewPage'
 import { ChecklistPage } from '../features/checklists/ChecklistPage'
+import { BillingPage } from '../features/billing/BillingPage'
+import { BillPage } from '../features/billing/BillPage'
+import { DayClosePage } from '../features/billing/DayClosePage'
+import { NewProcedureBillPage } from '../features/billing/NewProcedureBillPage'
+import { PatientBillsPage } from '../features/billing/PatientBillsPage'
+import { PaymentsPage } from '../features/billing/PaymentsPage'
+import { PrintPage } from '../features/billing/prints/PrintPage'
 import { CaseSheetPage } from '../features/consultations/CaseSheetPage'
 import { ConsultationPage } from '../features/consultations/ConsultationPage'
 import { QueuePage } from '../features/consultations/QueuePage'
@@ -136,6 +143,62 @@ export function AppRoutes() {
           element={
             <RequirePermission permission="consultations.view">
               <ConsultationPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="reception/billing"
+          element={
+            <RequirePermission permission="billing.view">
+              <BillingPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="reception/billing/new"
+          element={
+            <RequirePermission permission={['billing.create', 'billing.edit']}>
+              <NewProcedureBillPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="reception/billing/bills/:billId"
+          element={
+            <RequirePermission permission="billing.view">
+              <BillPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="reception/payments"
+          element={
+            <RequirePermission permission="billing.view">
+              <PaymentsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="reception/patients/:patientId/bills"
+          element={
+            <RequirePermission permission="billing.view">
+              <PatientBillsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="reception/day-close"
+          element={
+            <RequirePermission permission="billing.view">
+              <DayClosePage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="reception/billing/print/:kind/:id"
+          element={
+            <RequirePermission permission="billing.print">
+              <PrintPage />
             </RequirePermission>
           }
         />
