@@ -76,11 +76,16 @@ export function PageHeader({ title, description, actions }: { title: string; des
   )
 }
 
-export function BrandMark() {
+/** The brand mark; ``onMenu`` is the flat light-teal tile used on the navy menu. */
+export function BrandMark({ onMenu = false }: { onMenu?: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className="grid h-[34px] w-[34px] flex-none place-items-center rounded-[9px] bg-gradient-to-br from-accent to-accent-dark font-bold text-white shadow-[0_2px_6px_rgba(15,118,110,.35)]"
+      className={`grid h-[34px] w-[34px] flex-none place-items-center rounded-[9px] font-bold ${
+        onMenu
+          ? 'bg-side-accent text-side'
+          : 'bg-gradient-to-br from-accent to-accent-dark text-white shadow-[0_2px_6px_rgba(15,118,110,.35)]'
+      }`}
     >
       R
     </span>

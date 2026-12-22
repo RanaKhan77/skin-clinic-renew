@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/Button'
 import { Card, CardBody, CardFoot, CardHead } from '../../components/ui/Card'
 import { DataTable, RowActions, type Column } from '../../components/ui/DataTable'
 import { AmountList, AmountRow, SummaryBox } from '../../components/ui/Detail'
-import { Dialog } from '../../components/ui/Dialog'
+import { PanelCancel, SidePanel } from '../../components/ui/SidePanel'
 import { Badge, Hint, Note, PageHeader } from '../../components/ui/Misc'
 import { MoneyInput } from '../../components/ui/MoneyInput'
 import { Select } from '../../components/ui/Select'
@@ -201,12 +201,12 @@ function EditExpense({ row, options, onClose }: { row: ExpenseRow; options: Bill
     }
   }
   return (
-    <Dialog
+    <SidePanel
       title="Edit expense"
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>Close</Button>
+          <PanelCancel>Close</PanelCancel>
           <Button variant="primary" busy={busy} onClick={() => void save()}>
             Save expense
           </Button>
@@ -220,7 +220,7 @@ function EditExpense({ row, options, onClose }: { row: ExpenseRow; options: Bill
         <TextField label="Note" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
         {error ? <Note tone="error">{error}</Note> : null}
       </div>
-    </Dialog>
+    </SidePanel>
   )
 }
 

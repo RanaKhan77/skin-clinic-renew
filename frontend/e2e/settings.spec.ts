@@ -70,7 +70,9 @@ test('admin settings: tabs, rows, branding, licence, print header and number ser
     await dialog.getByRole('button', { name: 'Save' }).click()
     await expect(dialog.getByText('Enter a whole number from 1')).toBeVisible()
     await shot(page, '03-series-dialog', project)
+    // The series form is a side panel: with a typed value, closing asks before it discards.
     await page.keyboard.press('Escape')
+    await page.getByRole('dialog', { name: 'Discard the changes?' }).getByRole('button', { name: 'Discard' }).click()
     await expect(dialog).toBeHidden()
   })
 
@@ -86,7 +88,7 @@ test('admin settings: tabs, rows, branding, licence, print header and number ser
     const installation = page.locator('[data-setting-row]').filter({ hasText: 'Sign-in attempts per minute' })
     await expect(installation.getByText('Set by the server installation')).toBeVisible()
     await expect(installation.getByRole('spinbutton')).toHaveCount(0)
-    await expect(page.locator('[data-setting-row]').filter({ hasText: 'Bill cancellation window' }).getByText('Later stage')).toBeVisible()
+    await expect(page.locator('[data-setting-row]').filter({ hasText: 'Bill cancellation window' }).getByText('Later stage')).toHaveCount(0) // live since F-11
     await noSideways(page)
     await shot(page, '04-security', project)
     await row.getByRole('button', { name: 'Use the default' }).click()

@@ -7,6 +7,8 @@ import { GalleryPage } from '../features/dev/GalleryPage'
 import { initials } from '../lib/format'
 import { visibleMenu } from './layout/menu'
 import { Button } from './ui/Button'
+import { Dialog } from './ui/Dialog'
+import { PanelCancel, SidePanel } from './ui/SidePanel'
 import { CheckGrid } from './ui/CheckGrid'
 import { ChipGroup } from './ui/ChipGroup'
 import { JourneyCard } from './ui/JourneyCard'
@@ -894,5 +896,275 @@ describe('F-11-T7 shared money parts', () => {
   it('the gallery shows MoneyInput and TotalsBox', () => {
     renderGallery()
     expect(screen.getByRole('heading', { name: 'Money input and totals' })).toBeInTheDocument()
+  })
+})
+
+// SidePanel (#108): the add and edit form window that opens from the right.
+describe('SidePanel', () => {
+  function Harness({ dirty = false, fields = true, onClosed }: { dirty?: boolean; fields?: boolean; onClosed?: () => void }) {
+    const [open, setOpen] = useState(false)
+    return (
+      <>
+        <button onClick={() => setOpen(true)}>Open the panel</button>
+        {open ? (
+          <SidePanel
+            title="Edit sample"
+            dirty={dirty}
+            onClose={() => {
+              setOpen(false)
+              onClosed?.()
+            }}
+            footer={
+              <>
+                <Button>Cancel</Button>
+                <Button variant="primary">Save</Button>
+              </>
+            }
+          >
+            {fields ? <TextField label="First field" /> : <p>Nothing to type</p>}
+            <TextField label="Second field" />
+          </SidePanel>
+        ) : null}
+      </>
+    )
+  }
+  const openIt = async () => {
+    const opener = screen.getByRole('button', { name: 'Open the panel' })
+    await userEvent.click(opener)
+    return opener
+  }
+
+  it('is a modal dialog labelled by its title, docked to the right, full width on a phone', async () => {
+    render(<Harness />)
+    await openIt()
+    const panel = screen.getByRole('dialog', { name: 'Edit sample' })
+    expect(panel).toHaveAttribute('aria-modal', 'true')
+    expect(panel).toHaveAttribute('data-side-panel', 'right')
+    expect(panel).toHaveClass('w-full')
+    expect(panel.querySelector('[data-panel-body]')).toHaveClass('overflow-y-auto')
+    expect(panel.querySelector('[data-panel-foot]')).toHaveTextContent('Save')
+  })
+
+  it('takes focus on its first field, else on its main button', async () => {
+    const { unmount } = render(<Harness />)
+    await openIt()
+    expect(screen.getByLabelText('First field')).toHaveFocus()
+    unmount()
+    render(<Harness fields={false} />)
+    await openIt()
+    // The second field is still a field; focus goes to the first field of the body.
+    expect(screen.getByLabelText('Second field')).toHaveFocus()
+  })
+
+  it('takes focus on its main button when the body has no field', async () => {
+    function Bare() {
+      return (
+        <SidePanel title="Bare" onClose={() => {}} footer={<Button variant="primary">Save</Button>}>
+          <p>Only text</p>
+        </SidePanel>
+      )
+    }
+    render(<Bare />)
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus()
+  })
+
+  it('keeps Tab inside, both ways', async () => {
+    render(<Harness />)
+    await openIt()
+    const panel = screen.getByRole('dialog', { name: 'Edit sample' })
+    const save = screen.getByRole('button', { name: 'Save' })
+    save.focus()
+    await userEvent.tab()
+    expect(panel.contains(document.activeElement)).toBe(true)
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close' }))
+    await userEvent.tab({ shift: true })
+    expect(save).toHaveFocus()
+  })
+
+  it('closes on Escape and returns focus to the opener', async () => {
+    render(<Harness />)
+    const opener = await openIt()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(opener).toHaveFocus()
+  })
+
+  it('closes with the Close button and returns focus to the opener', async () => {
+    render(<Harness />)
+    const opener = await openIt()
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(opener).toHaveFocus()
+  })
+
+  it('asks nothing when the form has no unsaved changes', async () => {
+    const onClosed = vi.fn()
+    render(<Harness onClosed={onClosed} />)
+    await openIt()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Discard the changes?' })).not.toBeInTheDocument()
+    expect(onClosed).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks "Discard the changes?" when the form is dirty, on Escape and on Close', async () => {
+    const onClosed = vi.fn()
+    render(<Harness dirty onClosed={onClosed} />)
+    const opener = await openIt()
+    await userEvent.keyboard('{Escape}')
+    const ask = screen.getByRole('dialog', { name: 'Discard the changes?' })
+    expect(ask).toHaveAttribute('aria-modal', 'true')
+    expect(onClosed).not.toHaveBeenCalled()
+    // Keep editing: the question goes, the panel stays open and keeps focus inside.
+    await userEvent.click(within(ask).getByRole('button', { name: 'Keep editing' }))
+    expect(screen.queryByRole('dialog', { name: 'Discard the changes?' })).not.toBeInTheDocument()
+    const panel = screen.getByRole('dialog', { name: 'Edit sample' })
+    expect(panel.contains(document.activeElement)).toBe(true)
+    expect(onClosed).not.toHaveBeenCalled()
+    // Close asks the same; Discard closes the panel and returns focus to the opener.
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Discard the changes?' })).getByRole('button', { name: 'Discard' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(onClosed).toHaveBeenCalledTimes(1)
+    expect(opener).toHaveFocus()
+  })
+
+  it('without a dirty prop it notices typing itself, and an explicit false still wins', async () => {
+    const onClose = vi.fn()
+    const { rerender } = render(
+      <SidePanel title="Auto" onClose={onClose}>
+        <TextField label="Typed field" />
+      </SidePanel>,
+    )
+    await userEvent.keyboard('{Escape}')
+    expect(onClose).toHaveBeenCalledTimes(1)
+    rerender(
+      <SidePanel title="Auto" onClose={onClose}>
+        <TextField label="Typed field" />
+      </SidePanel>,
+    )
+    await userEvent.type(screen.getByLabelText('Typed field'), 'x')
+    await userEvent.keyboard('{Escape}')
+    expect(screen.getByRole('dialog', { name: 'Discard the changes?' })).toBeInTheDocument()
+    expect(onClose).toHaveBeenCalledTimes(1)
+    rerender(
+      <SidePanel title="Auto" dirty={false} onClose={onClose}>
+        <TextField label="Typed field" />
+      </SidePanel>,
+    )
+    await userEvent.keyboard('{Escape}')
+    await userEvent.keyboard('{Escape}')
+    expect(onClose).toHaveBeenCalledTimes(2)
+  })
+
+  it('Escape on the question keeps the panel open', async () => {
+    const onClosed = vi.fn()
+    render(<Harness dirty onClosed={onClosed} />)
+    await openIt()
+    await userEvent.keyboard('{Escape}')
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Discard the changes?' })).not.toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Edit sample' })).toBeInTheDocument()
+    expect(onClosed).not.toHaveBeenCalled()
+  })
+
+  it('is in the gallery and opens from there', async () => {
+    renderGallery()
+    expect(screen.getByRole('heading', { name: 'Side panel' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Open a side panel' }))
+    expect(screen.getByRole('dialog', { name: 'Sample side panel' })).toHaveAttribute('data-side-panel', 'right')
+  })
+})
+
+describe('SidePanel: Cancel, nested windows, saved marks and hand-off', () => {
+  function Form({ dirty, onClose }: { dirty?: boolean; onClose: () => void }) {
+    return (
+      <SidePanel title="Edit thing" dirty={dirty} onClose={onClose} footer={<><PanelCancel>Cancel</PanelCancel><Button variant="primary">Save</Button></>}>
+        <TextField label="Thing" />
+      </SidePanel>
+    )
+  }
+
+  it('the footer Cancel closes a clean panel at once', async () => {
+    const onClose = vi.fn()
+    render(<Form onClose={onClose} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('dialog', { name: 'Discard the changes?' })).not.toBeInTheDocument()
+  })
+
+  it('the footer Cancel on a dirty panel asks; Keep editing keeps it, Discard closes it', async () => {
+    const onClose = vi.fn()
+    render(<Form dirty onClose={onClose} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    const ask = screen.getByRole('dialog', { name: 'Discard the changes?' })
+    expect(onClose).not.toHaveBeenCalled()
+    await userEvent.click(within(ask).getByRole('button', { name: 'Keep editing' }))
+    expect(onClose).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Discard the changes?' })).getByRole('button', { name: 'Discard' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('typing makes the footer Cancel ask when dirty is not given', async () => {
+    const onClose = vi.fn()
+    render(<Form onClose={onClose} />)
+    await userEvent.type(screen.getByLabelText('Thing'), 'x')
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByRole('dialog', { name: 'Discard the changes?' })).toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('a window opened over the panel takes Escape alone', async () => {
+    const onClose = vi.fn()
+    function Over() {
+      const [inner, setInner] = useState(false)
+      return (
+        <SidePanel title="Under" dirty onClose={onClose}>
+          <Button onClick={() => setInner(true)}>Open inner</Button>
+          {inner ? <Dialog title="Inner window" onClose={() => setInner(false)}>text</Dialog> : null}
+        </SidePanel>
+      )
+    }
+    render(<Over />)
+    await userEvent.click(screen.getByRole('button', { name: 'Open inner' }))
+    expect(screen.getByRole('dialog', { name: 'Inner window' })).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Inner window' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Discard the changes?' })).not.toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+    expect(screen.getByRole('dialog', { name: 'Under' })).toBeInTheDocument()
+  })
+
+  it('a saved mark that moves clears the typed-changes flag', async () => {
+    const onClose = vi.fn()
+    const view = (mark: number) => (
+      <SidePanel title="Marked" savedMark={mark} onClose={onClose}>
+        <TextField label="Typed" />
+      </SidePanel>
+    )
+    const { rerender } = render(view(1))
+    await userEvent.type(screen.getByLabelText('Typed'), 'x')
+    rerender(view(2))
+    await userEvent.keyboard('{Escape}')
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('the full option gives the widest panel', () => {
+    render(<SidePanel full title="Wide one" onClose={() => {}}>x</SidePanel>)
+    expect(screen.getByRole('dialog', { name: 'Wide one' }).className).toContain('1200px')
+  })
+
+  it('a panel that replaces another at once does not slide in again', () => {
+    const now = vi.spyOn(performance, 'now')
+    now.mockReturnValue(1000)
+    const first = render(<SidePanel title="Loading" onClose={() => {}}>wait</SidePanel>)
+    expect(screen.getByRole('dialog', { name: 'Loading' }).style.animation).toBe('')
+    first.rerender(<SidePanel key="form" title="Loaded" onClose={() => {}}>done</SidePanel>)
+    expect(screen.getByRole('dialog', { name: 'Loaded' }).style.animation).toBe('none')
+    first.unmount()
+    now.mockReturnValue(5000)
+    render(<SidePanel title="Later" onClose={() => {}}>x</SidePanel>)
+    expect(screen.getByRole('dialog', { name: 'Later' }).style.animation).toBe('')
+    now.mockRestore()
   })
 })

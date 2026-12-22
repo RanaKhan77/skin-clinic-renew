@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
-import { Dialog } from '../../components/ui/Dialog'
+import { PanelCancel, SidePanel } from '../../components/ui/SidePanel'
 import { Hint, Note } from '../../components/ui/Misc'
 import { Select } from '../../components/ui/Select'
 import { TextField } from '../../components/ui/TextField'
@@ -80,12 +80,12 @@ export function ReturnDialog({
     record.mutate()
   }
   return (
-    <Dialog
+    <SidePanel
       title={`Return to ${supplierName}`}
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <PanelCancel>Cancel</PanelCancel>
           <Button variant="primary" busy={record.isPending} onClick={submit}>
             Return stock
           </Button>
@@ -161,6 +161,6 @@ export function ReturnDialog({
           }}
         />
       </form>
-    </Dialog>
+    </SidePanel>
   )
 }

@@ -4,7 +4,7 @@ import { Button } from '../../components/ui/Button'
 import { Checkbox } from '../../components/ui/Checkbox'
 import { ChoiceGroup } from '../../components/ui/ChoiceGroup'
 import { DataTable } from '../../components/ui/DataTable'
-import { Dialog } from '../../components/ui/Dialog'
+import { PanelCancel, SidePanel } from '../../components/ui/SidePanel'
 import { Hint, Note } from '../../components/ui/Misc'
 import { Select } from '../../components/ui/Select'
 import { ErrorState, LoadingState } from '../../components/ui/States'
@@ -39,6 +39,11 @@ export function DoctorForm({ meta, record, onClose }: { meta: MasterMeta; record
   const [doctor, setDoctor] = useState<MasterRecord | null>(record)
   const [version, setVersion] = useState(record?.version ?? 0)
   const [created, setCreated] = useState(false)
+  // Typing in the doctor's own fields is unsaved until Save; a save of branches, timings or the linked user moves the
+  // version but must not clear it. The panel's saved mark follows the version only while those fields are clean.
+  const [mainDirty, setMainDirty] = useState(false)
+  const [mark, setMark] = useState(version)
+  if (version !== mark && !mainDirty) setMark(version)
   const title = formTitle(meta, doctor ? String(doctor.values.name ?? '') : null)
 
   const saved = (row: MasterRow, isNew: boolean) => {
@@ -46,16 +51,18 @@ export function DoctorForm({ meta, record, onClose }: { meta: MasterMeta; record
     setDoctor({ ...row, refs: {} })
     setVersion(row.version)
     setCreated(true)
+    setMainDirty(false)
   }
 
   return (
-    <Dialog
+    <SidePanel
       full
+      savedMark={mark}
       title={title}
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>{created || !meta.may_manage ? 'Close' : 'Cancel'}</Button>
+          <PanelCancel>{created || !meta.may_manage ? 'Close' : 'Cancel'}</PanelCancel>
           {meta.may_manage ? (
             <Button type="submit" form={formId} variant="primary" busy={busy}>
               {doctor ? 'Save' : 'Save and continue'}
@@ -66,6 +73,7 @@ export function DoctorForm({ meta, record, onClose }: { meta: MasterMeta; record
     >
       <div className="flex flex-col gap-6">
         {created ? <Note tone="ok">Doctor saved. Add where the doctor consults and the weekly timings below.</Note> : null}
+        <div onInput={() => setMainDirty(true)}>
         <MasterFields
           key={doctor?.id ?? 'new'}
           meta={meta}
@@ -77,6 +85,7 @@ export function DoctorForm({ meta, record, onClose }: { meta: MasterMeta; record
           fileCategories={FILES}
           className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
         />
+        </div>
         {doctor ? (
           <>
             <Branches doctorId={doctor.id} version={version} onVersion={setVersion} canManage={meta.may_manage} />
@@ -87,7 +96,7 @@ export function DoctorForm({ meta, record, onClose }: { meta: MasterMeta; record
           <Hint>Where the doctor consults, the weekly timings and the linked user are added once the doctor is saved.</Hint>
         )}
       </div>
-    </Dialog>
+    </SidePanel>
   )
 }
 

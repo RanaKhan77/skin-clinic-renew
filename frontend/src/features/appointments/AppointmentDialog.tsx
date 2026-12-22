@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { Button } from '../../components/ui/Button'
 import { Detail, DetailList } from '../../components/ui/Detail'
-import { Dialog } from '../../components/ui/Dialog'
+import { PanelCancel, SidePanel } from '../../components/ui/SidePanel'
 import { Badge, Hint, Note } from '../../components/ui/Misc'
 import { ErrorState, LoadingState } from '../../components/ui/States'
 import { TextField } from '../../components/ui/TextField'
@@ -68,13 +68,13 @@ export function AppointmentDialog({
   const title = `${appointment.patient_name ?? 'Appointment'} · ${appointment.start}`
   if (details.isPending || options.isPending)
     return (
-      <Dialog title={title} onClose={onClose}>
+      <SidePanel title={title} onClose={onClose}>
         <LoadingState label="Loading the appointment…" />
-      </Dialog>
+      </SidePanel>
     )
   if (details.isError || options.isError)
     return (
-      <Dialog title={title} onClose={onClose}>
+      <SidePanel title={title} onClose={onClose}>
         <ErrorState
           message={(details.error ?? options.error)?.message}
           onRetry={() => {
@@ -82,7 +82,7 @@ export function AppointmentDialog({
             if (options.isError) void options.refetch()
           }}
         />
-      </Dialog>
+      </SidePanel>
     )
   return (
     <Body
@@ -270,7 +270,7 @@ function Body({
   else
     footer = (
       <>
-        <Button onClick={onClose}>Done</Button>
+        <PanelCancel>Done</PanelCancel>
         {actionable ? (
           <>
             <Button variant="danger" onClick={() => setMode('cancel')}>
@@ -286,7 +286,7 @@ function Body({
     )
 
   return (
-    <Dialog title={title} wide onClose={onClose} footer={footer}>
+    <SidePanel title={title} wide onClose={onClose} footer={footer}>
       <div className="flex flex-col gap-4">
         {error ? <Note tone="error">{error}</Note> : null}
         {current.clash ? (
@@ -382,6 +382,6 @@ function Body({
           </ul>
         </section>
       </div>
-    </Dialog>
+    </SidePanel>
   )
 }

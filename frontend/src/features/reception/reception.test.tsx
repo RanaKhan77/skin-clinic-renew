@@ -483,7 +483,9 @@ describe('New visit dialog', () => {
     const dialog = await screen.findByRole('dialog', { name: 'New visit · Test Patient One' })
     await userEvent.selectOptions(within(dialog).getByLabelText(/^Doctor/), 'Dr. Test Doctor')
     expect(await within(dialog).findByText('This doctor does not work at this branch.')).toBeInTheDocument()
+    // The visit form is a side panel: with the doctor chosen, closing asks before it discards.
     await userEvent.keyboard('{Escape}')
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Discard the changes?' })).getByRole('button', { name: 'Discard' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })

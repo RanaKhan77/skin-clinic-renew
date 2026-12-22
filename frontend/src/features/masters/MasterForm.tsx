@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Checkbox } from '../../components/ui/Checkbox'
-import { Dialog } from '../../components/ui/Dialog'
+import { PanelCancel, SidePanel } from '../../components/ui/SidePanel'
 import { Hint, Note } from '../../components/ui/Misc'
 import { Select } from '../../components/ui/Select'
 import { TextArea, TextField } from '../../components/ui/TextField'
@@ -437,13 +437,13 @@ export function MasterFormDialog({
   const formId = useId()
   const [busy, setBusy] = useState(false)
   return (
-    <Dialog
+    <SidePanel
       wide={meta.kind === 'rich'}
       title={title}
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>{meta.may_manage ? 'Cancel' : 'Close'}</Button>
+          <PanelCancel>{meta.may_manage ? 'Cancel' : 'Close'}</PanelCancel>
           {meta.may_manage ? (
             <Button type="submit" form={formId} variant="primary" busy={busy}>
               Save
@@ -461,6 +461,6 @@ export function MasterFormDialog({
         activeToggle={activeToggle}
         className={meta.kind === 'rich' ? 'grid gap-4 md:grid-cols-2 xl:grid-cols-3' : 'grid gap-4'}
       />
-    </Dialog>
+    </SidePanel>
   )
 }

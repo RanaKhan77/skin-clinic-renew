@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
-import { Dialog } from '../../components/ui/Dialog'
+import { PanelCancel, SidePanel } from '../../components/ui/SidePanel'
 import { Hint, Note } from '../../components/ui/Misc'
 import { Select } from '../../components/ui/Select'
 import { ErrorState, LoadingState } from '../../components/ui/States'
@@ -55,15 +55,15 @@ export function BookingDialog({
   const options = useApptOptions()
   if (options.isPending)
     return (
-      <Dialog title="Book appointment" onClose={onClose}>
+      <SidePanel title="Book appointment" onClose={onClose}>
         <LoadingState label="Loading the choices…" />
-      </Dialog>
+      </SidePanel>
     )
   if (options.isError)
     return (
-      <Dialog title="Book appointment" onClose={onClose}>
+      <SidePanel title="Book appointment" onClose={onClose}>
         <ErrorState message={options.error.message} onRetry={() => void options.refetch()} />
-      </Dialog>
+      </SidePanel>
     )
   return <BookingForm options={options.data} prefill={prefill} onClose={onClose} onBooked={onBooked} onSlip={onSlip} />
 }
@@ -209,7 +209,7 @@ function BookingForm({
     </>
   ) : (
     <>
-      <Button onClick={onClose}>Cancel</Button>
+      <PanelCancel>Cancel</PanelCancel>
       {arriveHere ? (
         <Button busy={book.isPending} onClick={() => submit({ arrive: true })}>
           Book and arrive
@@ -222,7 +222,7 @@ function BookingForm({
   )
 
   return (
-    <Dialog title="Book appointment" wide onClose={onClose} footer={footer}>
+    <SidePanel title="Book appointment" wide onClose={onClose} footer={footer}>
       <form
         noValidate
         className="grid gap-4 md:grid-cols-2"
@@ -319,6 +319,6 @@ function BookingForm({
           <Hint>Past times and taken slots cannot be booked. Book and arrive is for a walk-in today.</Hint>
         </div>
       </form>
-    </Dialog>
+    </SidePanel>
   )
 }

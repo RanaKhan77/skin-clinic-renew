@@ -519,6 +519,39 @@ describe('doctor form', () => {
     expect(await within(doc).findByText('TB1')).toBeInTheDocument()
   })
 
+  it('closes without the discard question after a save made inside the panel', async () => {
+    doctorApi(on('PUT', '/admin/masters/doctors/5/branches', () => json(200, { version: 2, branch_ids: [11, 12] })))
+    renderApp('/admin/masters?m=doctors')
+    const table = await screen.findByRole('table', { name: 'Doctors' })
+    await userEvent.click(await within(table).findByRole('button', { name: 'Edit Dr. Sample Person' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Edit doctor · Dr. Sample Person' })
+    const d = within(dialog)
+    const branches = await d.findByRole('group', { name: 'Consults at' })
+    await userEvent.click(within(branches).getByRole('checkbox', { name: 'TB2 · Test Branch Two' }))
+    await userEvent.click(d.getByRole('button', { name: 'Save branches' }))
+    await d.findByText('Branches saved.')
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Discard the changes?' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Edit doctor · Dr. Sample Person' })).not.toBeInTheDocument()
+  })
+
+  it('keeps asking after an inline save when the main doctor fields hold unsaved typing', async () => {
+    doctorApi(on('PUT', '/admin/masters/doctors/5/branches', () => json(200, { version: 2, branch_ids: [11, 12] })))
+    renderApp('/admin/masters?m=doctors')
+    const table = await screen.findByRole('table', { name: 'Doctors' })
+    await userEvent.click(await within(table).findByRole('button', { name: 'Edit Dr. Sample Person' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Edit doctor · Dr. Sample Person' })
+    const d = within(dialog)
+    // One character only: several leave queued state updates in the test that hide the reset this test guards.
+    await userEvent.type(await d.findByRole('textbox', { name: /^Name/ }), 'X')
+    const branches = await d.findByRole('group', { name: 'Consults at' })
+    await userEvent.click(within(branches).getByRole('checkbox', { name: 'TB2 · Test Branch Two' }))
+    await userEvent.click(d.getByRole('button', { name: 'Save branches' }))
+    await d.findByText('Branches saved.')
+    await userEvent.keyboard('{Escape}')
+    expect(screen.getByRole('dialog', { name: 'Discard the changes?' })).toBeInTheDocument()
+  })
+
   it('saves branches, weekly timings and the linked user with the moving version', async () => {
     const fetch = doctorApi(
       on('PUT', '/admin/masters/doctors/5/branches', () => json(200, { version: 2, branch_ids: [11, 12] })),

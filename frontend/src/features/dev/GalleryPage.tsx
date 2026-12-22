@@ -9,6 +9,7 @@ import { DayGrid } from '../../components/ui/DayGrid'
 import { DataTable, GrantMark, GroupRow, HoverRow, NameCell, RowActions, SubText, TableScroll, tableClass, tdClass, thClass } from '../../components/ui/DataTable'
 import { AmountList, AmountRow, Detail, DetailList, SummaryBox } from '../../components/ui/Detail'
 import { Dialog, ScreenCover } from '../../components/ui/Dialog'
+import { SidePanel } from '../../components/ui/SidePanel'
 import { FilterBar } from '../../components/ui/FilterBar'
 import { CountDot, NotificationList, type NotificationItem } from '../../components/ui/NotificationList'
 import { JourneyCard } from '../../components/ui/JourneyCard'
@@ -61,6 +62,8 @@ export function GalleryPage() {
   const [filter, setFilter] = useState('all')
   const [dialog, setDialog] = useState(false)
   const [fullDialog, setFullDialog] = useState(false)
+  const [sidePanel, setSidePanel] = useState(false)
+  const [sampleDirty, setSampleDirty] = useState(false)
   const [cover, setCover] = useState(false)
   const [areas, setAreas] = useState<number[]>([2])
   const [yesNo, setYesNo] = useState<AnswerValue>(NO_ANSWER)
@@ -228,6 +231,13 @@ export function GalleryPage() {
           </CardBody>
         </Card>
       </div>
+      <Card>
+        <CardHead title="Side panel" />
+        <CardBody>
+          <p className="m-0 mb-3 text-muted">The window for an add or edit form; it opens from the right. Type in the field, then close it to see the question about unsaved changes.</p>
+          <Button onClick={() => setSidePanel(true)}>Open a side panel</Button>
+        </CardBody>
+      </Card>
       <Card>
         <CardHead title="Grid with groups" />
         <TableScroll>
@@ -634,6 +644,26 @@ export function GalleryPage() {
         >
           <TextField label="Sample field" />
         </Dialog>
+      ) : null}
+      {sidePanel ? (
+        <SidePanel
+          title="Sample side panel"
+          dirty={sampleDirty}
+          onClose={() => {
+            setSidePanel(false)
+            setSampleDirty(false)
+          }}
+          footer={
+            <>
+              <Button onClick={() => setSidePanel(false)}>Cancel</Button>
+              <Button variant="primary" onClick={() => setSidePanel(false)}>
+                Save
+              </Button>
+            </>
+          }
+        >
+          <TextField label="Sample panel field" onChange={() => setSampleDirty(true)} />
+        </SidePanel>
       ) : null}
       {fullDialog ? (
         <Dialog full title="Sample full-width dialog" onClose={() => setFullDialog(false)} footer={<Button onClick={() => setFullDialog(false)}>Close</Button>}>

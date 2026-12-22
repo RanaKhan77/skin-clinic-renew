@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Card, CardHead } from '../../components/ui/Card'
 import { DataTable, NameCell, RowActions, SubText } from '../../components/ui/DataTable'
-import { Dialog } from '../../components/ui/Dialog'
+import { PanelCancel, SidePanel } from '../../components/ui/SidePanel'
 import { Hint, Note } from '../../components/ui/Misc'
 import { Select } from '../../components/ui/Select'
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States'
@@ -119,12 +119,12 @@ function SeriesForm({ series, onClose }: { series: NumberSeries; onClose: () => 
   }
 
   return (
-    <Dialog
+    <SidePanel
       title={`${series.label} · ${where(series)}`}
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <PanelCancel>Cancel</PanelCancel>
           <Button variant="primary" busy={save.isPending} onClick={submit}>
             Save
           </Button>
@@ -177,6 +177,6 @@ function SeriesForm({ series, onClose }: { series: NumberSeries; onClose: () => 
         />
         <Hint className="md:col-span-2">A change applies to numbers issued after it; numbers already issued stay as they are.</Hint>
       </form>
-    </Dialog>
+    </SidePanel>
   )
 }

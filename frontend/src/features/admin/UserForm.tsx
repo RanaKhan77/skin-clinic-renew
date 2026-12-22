@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Checkbox } from '../../components/ui/Checkbox'
 import { ChoiceGroup } from '../../components/ui/ChoiceGroup'
-import { Dialog } from '../../components/ui/Dialog'
+import { PanelCancel, SidePanel } from '../../components/ui/SidePanel'
 import { Hint, Note } from '../../components/ui/Misc'
 import { Select } from '../../components/ui/Select'
 import { TextField } from '../../components/ui/TextField'
@@ -114,13 +114,13 @@ export function UserForm({
   }
 
   return (
-    <Dialog
+    <SidePanel
       wide
       title={user ? `Edit user · ${user.full_name}` : 'New user'}
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <PanelCancel>Cancel</PanelCancel>
           <Button variant="primary" busy={save.isPending} onClick={submit}>
             Save
           </Button>
@@ -235,6 +235,6 @@ export function UserForm({
           />
         )}
       </form>
-    </Dialog>
+    </SidePanel>
   )
 }

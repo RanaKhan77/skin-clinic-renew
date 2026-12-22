@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button'
 import { Checkbox } from '../../components/ui/Checkbox'
 import { DataTable, NameCell } from '../../components/ui/DataTable'
 import { Dialog } from '../../components/ui/Dialog'
+import { PanelCancel, SidePanel } from '../../components/ui/SidePanel'
 import { Hint, Note } from '../../components/ui/Misc'
 import { Select } from '../../components/ui/Select'
 import { TextField } from '../../components/ui/TextField'
@@ -99,12 +100,12 @@ export function HolidayDialog({
     if (Object.keys(found).length === 0) save.mutate()
   }
   return (
-    <Dialog
+    <SidePanel
       title={holiday ? 'Edit holiday' : 'Add holiday'}
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <PanelCancel>Cancel</PanelCancel>
           <Button variant="primary" busy={save.isPending} onClick={submit}>
             Save holiday
           </Button>
@@ -124,7 +125,7 @@ export function HolidayDialog({
         <TextField label="Date" type="date" value={date} error={errors.date} onChange={(e) => { setDate(e.target.value); setErrors({}) }} />
         <TextField label="Name" maxLength={150} value={name} error={errors.name} onChange={(e) => { setName(e.target.value); setErrors({}) }} />
       </form>
-    </Dialog>
+    </SidePanel>
   )
 }
 
@@ -198,12 +199,12 @@ export function LeaveDialog({
     setErrors({})
   }
   return (
-    <Dialog
+    <SidePanel
       title={leave ? 'Edit leave' : 'Add leave'}
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <PanelCancel>Cancel</PanelCancel>
           <Button variant="primary" busy={save.isPending} onClick={submit}>
             Save leave
           </Button>
@@ -244,6 +245,6 @@ export function LeaveDialog({
         ) : null}
         <TextField label="Reason" className="md:col-span-2" maxLength={200} value={reason} error={errors.reason} onChange={(e) => touch(setReason)(e.target.value)} />
       </form>
-    </Dialog>
+    </SidePanel>
   )
 }

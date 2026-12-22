@@ -46,9 +46,9 @@ export function AppShell() {
       <nav
         id={sideId}
         aria-label="Main menu"
-        className={`${open ? 'block' : 'hidden'} fixed inset-x-0 top-14 bottom-0 z-20 overflow-y-auto border-t border-line bg-card px-3 pt-4 pb-6 shadow-lg md:sticky md:inset-auto md:z-auto md:flex-none md:border-t-0 md:shadow-none md:top-0 md:block md:h-screen md:w-[76px] md:border-r md:border-b-0 md:px-2.5 xl:w-[236px] xl:px-3`}
+        className={`${open ? 'block' : 'hidden'} fixed inset-x-0 top-14 bottom-0 z-20 overflow-y-auto border-t border-side-line bg-side px-3 pt-4 pb-6 text-side-text shadow-lg md:sticky md:inset-auto md:z-auto md:flex-none md:border-t-0 md:shadow-none md:top-0 md:block md:h-screen md:w-[76px] md:border-r md:border-side md:border-b-0 md:px-2.5 xl:w-[236px] xl:px-3`}
       >
-        <NavLink to="/" onClick={close} className="flex items-center gap-2.5 px-2 pt-1 pb-3.5 text-text no-underline md:justify-center xl:justify-start">
+        <NavLink to="/" onClick={close} className="flex items-center gap-2.5 px-2 pt-1 pb-3.5 text-side-text no-underline focus-visible:outline-side-text md:justify-center xl:justify-start">
           {user.branding.logo_url ? (
             <img
               src={user.branding.logo_url}
@@ -56,17 +56,17 @@ export function AppShell() {
               className="h-[34px] w-[34px] flex-none rounded-[9px] object-contain"
             />
           ) : (
-            <BrandMark />
+            <BrandMark onMenu />
           )}
           <span className="md:hidden xl:inline">
             <b className="block text-[14.5px]">{brandName}</b>
-            <span className="text-[12px] text-muted">{branch ? `${branch.name} · ${branch.code}` : 'No branch'}</span>
+            <span className="text-[12px] text-side-muted">{branch ? `${branch.name} · ${branch.code}` : 'No branch'}</span>
           </span>
         </NavLink>
         {groups.map((g) => (
           <div key={g.title || 'main'} className="mt-3.5">
             {g.title ? (
-              <p className="mx-2 mt-0 mb-1 text-[11.5px] font-semibold tracking-[.05em] text-faint uppercase md:hidden xl:block">
+              <p className="mx-2 mt-0 mb-1 text-[11.5px] font-semibold tracking-[.05em] text-side-muted uppercase md:hidden xl:block">
                 {g.title}
               </p>
             ) : null}
@@ -78,10 +78,10 @@ export function AppShell() {
                 title={item.label}
                 onClick={close}
                 className={({ isActive }) =>
-                  `relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[14px] no-underline transition-colors md:justify-center md:p-2.5 xl:justify-start xl:px-2.5 xl:py-2 ${
+                  `relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[14px] no-underline focus-visible:outline-side-text transition-colors md:justify-center md:p-2.5 xl:justify-start xl:px-2.5 xl:py-2 ${
                     isActive
-                      ? 'bg-accent-soft font-semibold text-accent-dark before:absolute before:top-2 before:bottom-2 before:-left-3 before:w-[3px] before:rounded-r before:bg-accent md:before:-left-2.5 xl:before:-left-3'
-                      : 'text-grey hover:bg-bg'
+                      ? 'bg-side-on font-semibold text-white before:absolute before:top-2 before:bottom-2 before:-left-3 before:w-[3px] before:rounded-r before:bg-side-accent md:before:-left-2.5 xl:before:-left-3'
+                      : 'text-side-text hover:bg-side-hover'
                   }`
                 }
               >

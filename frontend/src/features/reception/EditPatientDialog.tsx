@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
-import { Dialog } from '../../components/ui/Dialog'
+import { PanelCancel, SidePanel } from '../../components/ui/SidePanel'
 import { Hint, Note } from '../../components/ui/Misc'
 import { ErrorState, LoadingState } from '../../components/ui/States'
 import { api, ApiError } from '../../lib/api'
@@ -21,16 +21,16 @@ export function EditPatientDialog({ patient, onClose, onDone }: { patient: Patie
   if (options.isError || details.isError) {
     const failed = options.isError ? options.error : details.error!
     return (
-      <Dialog title={title} wide onClose={onClose}>
+      <SidePanel title={title} wide onClose={onClose}>
         <ErrorState message={failed.message} onRetry={() => void (options.isError ? options.refetch() : details.refetch())} />
-      </Dialog>
+      </SidePanel>
     )
   }
   if (options.isPending || details.isPending)
     return (
-      <Dialog title={title} wide onClose={onClose}>
+      <SidePanel title={title} wide onClose={onClose}>
         <LoadingState label="Loading the details…" />
-      </Dialog>
+      </SidePanel>
     )
   return (
     <EditForm
@@ -116,13 +116,13 @@ function EditForm({
   }
 
   return (
-    <Dialog
+    <SidePanel
       title={title}
       wide
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <PanelCancel>Cancel</PanelCancel>
           <Button variant="primary" busy={save.isPending} onClick={() => submit(false)}>
             Save changes
           </Button>
@@ -167,6 +167,6 @@ function EditForm({
         <PatientFields values={values} errors={errors} options={options} onChange={change} />
         <Hint>Every change is kept in the activity history, with the old and the new value.</Hint>
       </form>
-    </Dialog>
+    </SidePanel>
   )
 }

@@ -1,7 +1,7 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
-import { Dialog } from '../../components/ui/Dialog'
+import { PanelCancel, SidePanel } from '../../components/ui/SidePanel'
 import { DataTable, NameCell, RowActions, SubText, type Column } from '../../components/ui/DataTable'
 import { FilterBar } from '../../components/ui/FilterBar'
 import { Badge, Hint } from '../../components/ui/Misc'
@@ -243,13 +243,13 @@ function EditDialog({ meta, row, onClose }: { meta: MasterMeta; row: MasterRow; 
   const title = formTitle(meta, displayOf(meta, row.values))
   if (record.isPending || record.isError) {
     return (
-      <Dialog title={title} onClose={onClose} wide footer={<Button onClick={onClose}>Close</Button>}>
+      <SidePanel title={title} onClose={onClose} wide footer={<PanelCancel>Close</PanelCancel>}>
         {record.isPending ? (
           <LoadingState label="Loading…" />
         ) : (
           <ErrorState message={record.error.message} onRetry={() => void record.refetch()} />
         )}
-      </Dialog>
+      </SidePanel>
     )
   }
   return <RecordDialog meta={meta} record={record.data} onClose={onClose} />

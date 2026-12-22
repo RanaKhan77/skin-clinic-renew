@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
-import { Dialog } from '../../components/ui/Dialog'
+import { PanelCancel, SidePanel } from '../../components/ui/SidePanel'
 import { Note } from '../../components/ui/Misc'
 import { ErrorState, LoadingState } from '../../components/ui/States'
 import { api, ApiError } from '../../lib/api'
@@ -19,15 +19,15 @@ export function NewVisitDialog({ patient, onClose, onOpened }: { patient: Patien
   const title = `New visit · ${patient.full_name}`
   if (options.isPending)
     return (
-      <Dialog title={title} onClose={onClose}>
+      <SidePanel title={title} onClose={onClose}>
         <LoadingState label="Loading the choices…" />
-      </Dialog>
+      </SidePanel>
     )
   if (options.isError)
     return (
-      <Dialog title={title} onClose={onClose}>
+      <SidePanel title={title} onClose={onClose}>
         <ErrorState message={options.error.message} onRetry={() => void options.refetch()} />
-      </Dialog>
+      </SidePanel>
     )
   return <VisitForm title={title} patient={patient} options={options.data} onClose={onClose} onOpened={onOpened} />
 }
@@ -71,12 +71,12 @@ function VisitForm({
     open.mutate()
   }
   return (
-    <Dialog
+    <SidePanel
       title={title}
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <PanelCancel>Cancel</PanelCancel>
           <Button variant="primary" busy={open.isPending} onClick={submit}>
             Open visit
           </Button>
@@ -105,6 +105,6 @@ function VisitForm({
         />
         <ChargesPreview doctorId={visit.choice.doctorId} patientId={patient.id} />
       </form>
-    </Dialog>
+    </SidePanel>
   )
 }

@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/Button'
 import { Checkbox } from '../../components/ui/Checkbox'
 import { ChoiceGroup } from '../../components/ui/ChoiceGroup'
 import { DataTable, RowActions } from '../../components/ui/DataTable'
-import { Dialog } from '../../components/ui/Dialog'
+import { PanelCancel, SidePanel } from '../../components/ui/SidePanel'
 import { Select } from '../../components/ui/Select'
 import { ErrorState, LoadingState } from '../../components/ui/States'
 import { TextField } from '../../components/ui/TextField'
@@ -57,13 +57,13 @@ export function TreatmentForm({ meta, record, onClose }: { meta: MasterMeta; rec
   }
 
   return (
-    <Dialog
+    <SidePanel
       wide
       title={formTitle(meta, treatment ? String(treatment.values.name ?? '') : null)}
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>{created || !meta.may_manage ? 'Close' : 'Cancel'}</Button>
+          <PanelCancel>{created || !meta.may_manage ? 'Close' : 'Cancel'}</PanelCancel>
           {meta.may_manage ? (
             <Button type="submit" form={formId} variant="primary" busy={busy}>
               {treatment ? 'Save' : 'Save and continue'}
@@ -94,7 +94,7 @@ export function TreatmentForm({ meta, record, onClose }: { meta: MasterMeta; rec
           <Hint>The rate and the required details are added once the procedure is saved.</Hint>
         )}
       </div>
-    </Dialog>
+    </SidePanel>
   )
 }
 

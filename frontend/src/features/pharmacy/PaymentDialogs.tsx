@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
+import { PanelCancel, SidePanel } from '../../components/ui/SidePanel'
 import { Hint, Note } from '../../components/ui/Misc'
 import { Select } from '../../components/ui/Select'
 import { TextArea, TextField } from '../../components/ui/TextField'
@@ -100,13 +101,13 @@ export function PaymentDialog({
     if (Object.keys(found).length === 0 && Object.keys(bad).length === 0) record.mutate(sent)
   }
   return (
-    <Dialog
+    <SidePanel
       title={`Record payment · ${supplier.name}`}
       wide
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <PanelCancel>Cancel</PanelCancel>
           <Button variant="primary" busy={record.isPending} onClick={submit}>
             Record payment
           </Button>
@@ -148,7 +149,7 @@ export function PaymentDialog({
         />
         <Hint>{leftText(amount, values)}</Hint>
       </form>
-    </Dialog>
+    </SidePanel>
   )
 }
 
@@ -196,13 +197,13 @@ export function AllocateDialog({
     apply.mutate(sent)
   }
   return (
-    <Dialog
+    <SidePanel
       title={`Apply payment ${payment.payment_number}`}
       wide
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <PanelCancel>Cancel</PanelCancel>
           <Button variant="primary" busy={apply.isPending} onClick={submit}>
             Apply to invoices
           </Button>
@@ -230,7 +231,7 @@ export function AllocateDialog({
         />
         <Hint>{leftText(payment.unapplied, values)}</Hint>
       </form>
-    </Dialog>
+    </SidePanel>
   )
 }
 

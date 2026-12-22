@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
-import { Dialog } from '../../components/ui/Dialog'
+import { PanelCancel, SidePanel } from '../../components/ui/SidePanel'
 import { Note } from '../../components/ui/Misc'
 import { TextField } from '../../components/ui/TextField'
 import { api, ApiError } from '../../lib/api'
@@ -49,12 +49,12 @@ export function RecordSessionDialog({
     record.mutate()
   }
   return (
-    <Dialog
+    <SidePanel
       title="Record a session"
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <PanelCancel>Cancel</PanelCancel>
           <Button variant="primary" busy={record.isPending} onClick={submit}>
             Record session
           </Button>
@@ -84,6 +84,6 @@ export function RecordSessionDialog({
           }}
         />
       </form>
-    </Dialog>
+    </SidePanel>
   )
 }

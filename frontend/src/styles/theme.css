@@ -1,6 +1,7 @@
 /* Renew theme: the one place the look is defined.
-   Taken from the approved prototype (Renew-Prototype.html): white cards on a light grey ground,
-   one accent (teal), status colours used only for status. Screens use these tokens through
+   The look is 'Navy + teal' (Product Owner decision on #108, 21 December 2026): a navy menu, white top
+   bar and cards on a pale blue-grey page, one accent (teal), status colours used only for status.
+   Layout, screens and steps are those of the approved prototype (Renew-Prototype.html). Screens use these tokens through
    Tailwind classes (bg-card, text-muted, border-line, bg-accent ...) and the shared components in
    src/components; they never set their own colours. A clinic colour is set by the shell from the
    branding (REQ-ACC-008): it sets --accent and data-accent on :root, and the dark and soft shades
@@ -11,7 +12,8 @@
 @theme {
   --font-sans: 'Inter Variable', Inter, system-ui, sans-serif;
 
-  --color-bg: #f5f6f8;
+  --color-bg: #f4f6fb;
+  --color-heading: #1a324c;
   --color-card: #ffffff;
   --color-line: #e3e7ec;
   --color-line-soft: #eef1f4;
@@ -24,6 +26,15 @@
   --color-accent: var(--accent, #0f766e);
   --color-accent-dark: var(--accent-dark, #0b5952);
   --color-accent-soft: var(--accent-soft, #e4f3f0);
+
+  /* The menu (navy): its text, group titles, active and hover items, and the accent mark on it. */
+  --color-side: #042a4f;
+  --color-side-on: #1e4063;
+  --color-side-hover: #0e3659;
+  --color-side-text: #e7f3fc;
+  --color-side-muted: #8eabc4;
+  --color-side-line: #1e4063;
+  --color-side-accent: #14b8a6;
 
   --color-amber-bg: #fff3dc;
   --color-amber: #8a4b08;
@@ -51,8 +62,10 @@
   --breakpoint-xl: 1280px;
 }
 
-/* A clinic's own accent (branding): the shades follow it. */
+/* A clinic's own accent (branding): the shades follow it. The menu's accent mark is that colour lightened,
+   so a dark clinic colour still shows on the navy menu. */
 :root[data-accent] {
+  --color-side-accent: color-mix(in srgb, var(--accent) 45%, white);
   --accent-dark: color-mix(in srgb, var(--accent) 76%, black);
   --accent-soft: color-mix(in srgb, var(--accent) 12%, white);
 }
@@ -67,6 +80,11 @@
     font-family: var(--font-sans);
     line-height: 1.45;
     -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    color: var(--color-heading);
   }
   h1 {
     margin: 0;
@@ -107,6 +125,9 @@
   @page {
     margin: 12mm;
   }
+  body {
+    background: #fff;
+  }
   body > :not(:has([data-print-sheet])) {
     display: none !important;
   }
@@ -138,6 +159,12 @@
   [data-print-sheet][data-paper='A4'] {
     max-width: 210mm;
   }
+}
+
+/* A print sheet keeps its own black-on-white look in every screen theme: its headings do not take the
+   screen heading colour (#108 AC4). */
+[data-print-sheet] :is(h1, h2, h3) {
+  color: var(--color-text);
 }
 
 /* A5 is narrow: every table of an A5 sheet has narrower cells, so a receipt's amounts stay on the paper. */
@@ -339,5 +366,28 @@
   }
   .print-mark[data-print-mark='reopened'] {
     color: var(--color-amber);
+  }
+}
+
+/* The side panel (#108; shared part SidePanel): it slides in from the right edge, unless the person
+   prefers less motion. */
+@layer components {
+  .side-panel {
+    animation: side-panel-in 0.18s ease-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .side-panel {
+      animation: none;
+    }
+  }
+}
+@keyframes side-panel-in {
+  from {
+    transform: translateX(40px);
+    opacity: 0.4;
+  }
+  to {
+    transform: none;
+    opacity: 1;
   }
 }

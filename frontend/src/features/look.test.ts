@@ -87,3 +87,90 @@ describe('the page counter prints on the case sheet only', () => {
     expect(theme).toMatch(/:has\(\[data-print-sheet\]\[data-page-numbers\]\)\s*\{\s*page:\s*numbered;/)
   })
 })
+
+// Contrast of the Navy + teal look (#108, WCAG AA): text 4.5:1, controls and marks 3:1.
+
+function token(name: string): string {
+  const m = theme.match(new RegExp(`--color-${name}:\\s*(?:var\\(--[\\w-]+,\\s*)?(#[0-9a-fA-F]{6})`))
+  if (!m) throw new Error(`token ${name} not found`)
+  return m[1]!
+}
+
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  }) as [number, number, number]
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number]
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+describe('the Navy + teal look meets WCAG AA', () => {
+  const text: [string, string][] = [
+    ['side-text', 'side'],
+    ['side-text', 'side-hover'],
+    ['side-muted', 'side'],
+    ['side-text', 'side-on'],
+    ['heading', 'bg'],
+    ['heading', 'card'],
+    ['text', 'bg'],
+    ['muted', 'bg'],
+    ['muted', 'card'],
+    ['accent-dark', 'card'],
+    ['accent-dark', 'bg'],
+  ]
+  it.each(text)('text %s on %s is at least 4.5:1', (fg, bg) => {
+    expect(contrast(token(fg), token(bg))).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('white button text on the teal accent is at least 4.5:1', () => {
+    expect(contrast('#ffffff', token('accent'))).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('white text on the active menu item is at least 4.5:1', () => {
+    expect(contrast('#ffffff', token('side-on'))).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('the menu accent mark stands out from the menu by at least 3:1', () => {
+    expect(contrast('#14b8a6', token('side'))).toBeGreaterThanOrEqual(3)
+  })
+})
+
+// Prints keep their black-on-white sheet (#108 AC4): the heading colour of the screens does not reach a
+// print sheet, and the page ground is white on paper.
+
+describe('print sheets are untouched by the new look', () => {
+  it('a print sheet resets the heading colour to the text colour', () => {
+    expect(theme).toMatch(/\[data-print-sheet\]\s*:is\(h1,\s*h2,\s*h3\)\s*\{\s*color:\s*var\(--color-text\);/)
+  })
+  it('the print page ground is white', () => {
+    expect(theme).toMatch(/@media print\s*\{[^}]*\{[^}]*\}\s*body\s*\{\s*background:\s*#fff;/)
+  })
+  it('no menu token is used by a print rule', () => {
+    const printBlock = theme.slice(theme.indexOf('@media print'), theme.indexOf('/* A print sheet keeps'))
+    expect(printBlock).not.toMatch(/side|heading/)
+  })
+})
+
+// A clinic's own accent colour (branding) still shows on the navy menu: the menu's accent is that colour
+// lightened, so even a dark accent keeps 3:1 against the menu (#108 review F5).
+
+function mix(hex: string, white: number): string {
+  const c = [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - white) + 255 * white))
+  return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('')
+}
+
+describe('the menu accent for a clinic colour', () => {
+  const rule = theme.match(/:root\[data-accent\]\s*\{[^}]*--color-side-accent:\s*color-mix\(in srgb,\s*var\(--accent\)\s*(\d+)%,\s*white\)/)
+  it('is a lightened mix of the accent', () => {
+    expect(rule).not.toBeNull()
+  })
+  it.each(['#0f766e', '#3a7d5c', '#000000', '#7a1230'])('stays at least 3:1 on the menu for the accent %s', (accent) => {
+    const keep = Number(rule![1]) / 100
+    expect(contrast(mix(accent, 1 - keep), token('side'))).toBeGreaterThanOrEqual(3)
+  })
+})

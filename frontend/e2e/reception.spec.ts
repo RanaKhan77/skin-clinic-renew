@@ -116,7 +116,9 @@ test('reception: search, register through the duplicate list, open a visit, prin
     await dialog.getByLabel(/^Doctor/).selectOption({ index: 1 })
     await expect(dialog.getByRole('group', { name: 'Charges due' })).toContainText('₹')
     await shot(page, '6-new-visit-dialog', project)
+    // A doctor was chosen, so the side panel asks before it discards.
     await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await page.getByRole('dialog', { name: 'Discard the changes?' }).getByRole('button', { name: 'Discard' }).click()
     await list.getByRole('button', { name: 'Different person: save as new' }).click()
     const slip = page.getByRole('dialog', { name: 'OP slip' })
     await expect(slip).toBeVisible()
@@ -135,7 +137,7 @@ test('reception: search, register through the duplicate list, open a visit, prin
   })
 
   await test.step('Reception › Patients: list, filters, edit a mobile', async () => {
-    await nav.getByRole('link', { name: 'Patients' }).click()
+    await nav.getByRole('link', { name: 'Patients', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Patients' })).toBeVisible()
     await page.getByRole('searchbox', { name: /Search name, mobile or patient ID/ }).fill(FIRST)
     const table = page.getByRole('table', { name: 'Patients' })

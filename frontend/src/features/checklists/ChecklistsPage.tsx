@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { DataTable } from '../../components/ui/DataTable'
-import { Dialog } from '../../components/ui/Dialog'
+import { PanelCancel, SidePanel } from '../../components/ui/SidePanel'
 import { Badge, Hint, Note, PageHeader } from '../../components/ui/Misc'
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States'
 import { TextField } from '../../components/ui/TextField'
@@ -84,12 +84,12 @@ function NewChecklistDialog({ onClose }: { onClose: () => void }) {
     onError: (err) => setError({ message: errorText(err), field: err instanceof ApiError ? err.field : null }),
   })
   return (
-    <Dialog
+    <SidePanel
       title="New checklist"
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <PanelCancel>Cancel</PanelCancel>
           <Button variant="primary" busy={create.isPending} onClick={() => create.mutate({ name: name.trim(), use: USE })}>
             Create checklist
           </Button>
@@ -101,6 +101,6 @@ function NewChecklistDialog({ onClose }: { onClose: () => void }) {
         <Hint>Use: Reception intake. The consultation checklist comes with the consultation screen.</Hint>
         {error && error.field !== 'name' ? <Note tone="error">{error.message}</Note> : null}
       </div>
-    </Dialog>
+    </SidePanel>
   )
 }

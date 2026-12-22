@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/Button'
 import { Card, CardBody, CardFoot, CardHead } from '../../components/ui/Card'
 import { DataTable, RowActions, type Column } from '../../components/ui/DataTable'
 import { AmountList, AmountRow, SummaryBox } from '../../components/ui/Detail'
-import { Dialog } from '../../components/ui/Dialog'
+import { PanelCancel, SidePanel } from '../../components/ui/SidePanel'
 import { Hint, Note, PageHeader } from '../../components/ui/Misc'
 import { MoneyInput } from '../../components/ui/MoneyInput'
 import { Select } from '../../components/ui/Select'
@@ -374,12 +374,12 @@ function ApplyDialog({ payment, onClose }: { payment: PaymentRow; onClose: () =>
     }
   }
   return (
-    <Dialog
+    <SidePanel
       title={`Apply on-account money · ${payment.receipt_number}`}
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>Close</Button>
+          <PanelCancel>Close</PanelCancel>
           <Button variant="primary" busy={busy} onClick={() => void apply()}>
             Apply
           </Button>
@@ -401,6 +401,6 @@ function ApplyDialog({ payment, onClose }: { payment: PaymentRow; onClose: () =>
         )}
         {error ? <Note tone="error">{error}</Note> : null}
       </div>
-    </Dialog>
+    </SidePanel>
   )
 }

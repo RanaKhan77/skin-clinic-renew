@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Checkbox } from '../../components/ui/Checkbox'
-import { Dialog } from '../../components/ui/Dialog'
+import { PanelCancel, SidePanel } from '../../components/ui/SidePanel'
 import { Hint, Note } from '../../components/ui/Misc'
 import { Select } from '../../components/ui/Select'
 import { TextField } from '../../components/ui/TextField'
@@ -91,12 +91,12 @@ export function BranchForm({
   }
 
   return (
-    <Dialog
+    <SidePanel
       title={branch ? `Edit location · ${branch.name}` : 'New branch or location'}
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <PanelCancel>Cancel</PanelCancel>
           <Button variant="primary" busy={save.isPending} onClick={submit}>
             Save
           </Button>
@@ -164,6 +164,6 @@ export function BranchForm({
           {branch ? 'The code cannot change after creation: bill numbers use it.' : 'Departments are added from the list once the branch is saved.'}
         </Hint>
       </form>
-    </Dialog>
+    </SidePanel>
   )
 }

@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
-import { Dialog } from '../../components/ui/Dialog'
+import { PanelCancel, SidePanel } from '../../components/ui/SidePanel'
 import { Note } from '../../components/ui/Misc'
 import { Select } from '../../components/ui/Select'
 import { TextField } from '../../components/ui/TextField'
@@ -123,13 +123,13 @@ export function JourneyFormDialog({
   }
   const title = edit ? 'Edit journey' : 'Start journey'
   return (
-    <Dialog
+    <SidePanel
       title={title}
       wide
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <PanelCancel>Cancel</PanelCancel>
           <Button variant="primary" busy={save.isPending} onClick={submit}>
             {edit ? 'Save journey' : 'Start journey'}
           </Button>
@@ -225,6 +225,6 @@ export function JourneyFormDialog({
           }}
         />
       </form>
-    </Dialog>
+    </SidePanel>
   )
 }

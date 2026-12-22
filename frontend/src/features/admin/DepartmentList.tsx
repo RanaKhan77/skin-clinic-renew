@@ -4,7 +4,7 @@ import { Button } from '../../components/ui/Button'
 import { Panel } from '../../components/ui/Card'
 import { Checkbox } from '../../components/ui/Checkbox'
 import { DataTable, NameCell, RowActions } from '../../components/ui/DataTable'
-import { Dialog } from '../../components/ui/Dialog'
+import { PanelCancel, SidePanel } from '../../components/ui/SidePanel'
 import { Badge, Note } from '../../components/ui/Misc'
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States'
 import { TextField } from '../../components/ui/TextField'
@@ -28,11 +28,12 @@ export function DepartmentList({ branch, canManage, onClose }: { branch: AdminBr
 
   const list = departments.data ?? []
   return (
-    <Dialog
+    <SidePanel
       wide
+      dirty={false}
       title={`Departments · ${branch.name}`}
       onClose={onClose}
-      footer={<Button onClick={onClose}>Done</Button>}
+      footer={<PanelCancel>Done</PanelCancel>}
     >
       <div className="flex flex-col gap-4">
         <Panel>
@@ -87,7 +88,7 @@ export function DepartmentList({ branch, canManage, onClose }: { branch: AdminBr
           />
         ) : null}
       </div>
-    </Dialog>
+    </SidePanel>
   )
 }
 

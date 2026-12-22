@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
-import { Dialog } from '../../components/ui/Dialog'
+import { PanelCancel, SidePanel } from '../../components/ui/SidePanel'
 import { Hint, Note } from '../../components/ui/Misc'
 import { Select } from '../../components/ui/Select'
 import { TextField } from '../../components/ui/TextField'
@@ -60,12 +60,12 @@ export function AdjustDialog({ itemName, batch, onClose, onDone }: { itemName: s
     if (Object.keys(found).length === 0) save.mutate()
   }
   return (
-    <Dialog
+    <SidePanel
       title={`Adjust stock · ${itemName} · batch ${batch.batch_number}`}
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <PanelCancel>Cancel</PanelCancel>
           <Button variant="primary" busy={save.isPending} onClick={submit}>
             Save adjustment
           </Button>
@@ -124,6 +124,6 @@ export function AdjustDialog({ itemName, batch, onClose, onDone }: { itemName: s
         />
         <TextField label="Note" maxLength={500} value={note} error={errors.note} onChange={(e) => setNote(e.target.value)} />
       </form>
-    </Dialog>
+    </SidePanel>
   )
 }

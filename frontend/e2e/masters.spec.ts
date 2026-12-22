@@ -93,8 +93,9 @@ async function simpleList(page: Page, project: string) {
   await row.getByRole('button', { name: `Activate ${value}` }).click()
   await expect(row.getByText('Active', { exact: true })).toBeVisible()
 
-  await row.getByRole('button', { name: `Rename ${value}` }).click()
-  const rename = page.getByRole('dialog', { name: `Rename · ${value}` })
+  // Payment modes carry a field of their own since F-11, so the button reads Edit, not Rename.
+  await row.getByRole('button', { name: new RegExp(`^(Rename|Edit) ${value}$`) }).click()
+  const rename = page.getByRole('dialog', { name: new RegExp(`^(Rename|Edit) · ${value}$`) })
   await expect(rename.getByRole('textbox', { name: /Name/ })).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(rename).toBeHidden()
