@@ -140,6 +140,7 @@ def cmd_seed_synthetic(args: argparse.Namespace) -> int:
         gen.journeys(world)
         gen.assessments(world)
         gen.consultations(world, password=password)
+        gen.followups(world)
         gen.billing(world)
         gen.notifications(world, world.users["admin"])
         db.commit()
@@ -305,6 +306,45 @@ def cmd_stock_snapshot(args: argparse.Namespace) -> int:
     return 1 if result.failed else 0
 
 
+def cmd_followups_overdue(args: argparse.Namespace) -> int:
+    """Raise the daily overdue follow-up notice (F-16): one per branch with follow-ups that newly
+    became overdue, to reception. Prints counts only. Exit 0 when done or another run is in progress,
+    1 when an organisation failed, 2 for bad arguments."""
+    from datetime import UTC, datetime
+
+    from app.modules.followups import overdue
+
+    now = None
+    if args.now is not None:
+        if get_settings().ENVIRONMENT not in ("development", "test"):
+            print("Refused: --now is only for development and test databases.")
+            return 2
+        try:
+            now = datetime.fromisoformat(args.now)
+        except ValueError:
+            print("--now must be an ISO date and time, for example 2026-12-18T07:00:00+05:30.")
+            return 2
+        if now.tzinfo is None:
+            now = now.replace(tzinfo=UTC)
+        now = now.astimezone(UTC)
+    with get_sessionmaker()() as db:
+        result = overdue.run(db, now, dry_run=args.dry_run)
+    if result.in_progress:
+        print(overdue.IN_PROGRESS)
+        return 0
+    label = " (dry run: nothing stored)" if result.dry_run else ""
+    for one in result.organisations:
+        if one.failed:
+            state = f"failed ({one.failed})"
+        else:
+            state = (
+                f"{_plural(len(one.branches), 'branch', 'branches')}, "
+                f"{_plural(one.newly_overdue, 'follow-up')} newly overdue, {_plural(one.notified, 'notice')}"
+            )
+        print(f"Organisation {one.code}: {state}{label}")
+    return 1 if result.failed else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -341,6 +381,10 @@ def main(argv: list[str] | None = None) -> int:
     ss.add_argument("--date", default=None, help="record this one past day (YYYY-MM-DD)")
     ss.add_argument("--dry-run", action="store_true", help="counts only; nothing is stored")
     ss.set_defaults(func=cmd_stock_snapshot)
+    fo = sub.add_parser("followups-overdue", help="raise the daily overdue follow-up notice per branch")
+    fo.add_argument("--dry-run", action="store_true", help="counts only; nothing is stored")
+    fo.add_argument("--now", default=None, help="ISO time (development and test only)")
+    fo.set_defaults(func=cmd_followups_overdue)
     args = parser.parse_args(argv)
     return int(args.func(args))
 

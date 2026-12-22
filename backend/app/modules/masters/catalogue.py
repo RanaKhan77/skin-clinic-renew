@@ -54,6 +54,7 @@ from app.modules.masters.models.lists import (
     BILL_CODE_PATTERN,
     AppointmentType,
     BillCategory,
+    CallOutcome,
     EnquirySource,
     Gender,
     PaymentMode,
@@ -258,6 +259,11 @@ _ENTRIES: tuple[MasterDef, ...] = (
         system_values=(("consultation", "Consultation"),),
     ),
     _simple("genders", "Genders", FRONT_DESK, Gender, _ALL),
+    # F-16 (decision 7910169204 on #106, decision 4): a list the clinic edits; it starts with five values.
+    _simple(
+        "call-outcomes", "Call outcomes", FRONT_DESK, CallOutcome, _ALL,
+        starting_values=("No answer", "Will call back", "Booked", "Not interested", "Wrong number"),
+    ),
     _simple("enquiry-sources", "Enquiry sources", FRONT_DESK, EnquirySource, _ALL),
     _simple("purchase-types", "Purchase types", PHARMACY_GROUP, PurchaseType, _PHARMACY_MASTER),
     # F-04-T2: clinical masters (A.1 9.13.9).

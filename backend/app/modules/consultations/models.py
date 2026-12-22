@@ -36,6 +36,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, BranchScoped, CoreColumns, LegacyTrace
 from app.modules.consultations import rules
+from app.modules.followups import statuses as fstatus
 from app.modules.masters.models.lists import sources, table_args
 
 ADDED = "(added)"
@@ -285,21 +286,85 @@ class InvestigationOrder(CoreColumns, BranchScoped, LegacyTrace, Base):
 
 class FollowUp(CoreColumns, BranchScoped, LegacyTrace, Base):
     """The follow-up decision of a consultation (VR-030): a date, an interval (converted to a date) or not
-    required; a date or an interval is tagged to a journey. F-16 adds its status columns."""
+    required; a date or an interval is tagged to a journey.
+
+    F-16 (decision 7910169204 on #106, scope 1) adds its own facts. F-09 keeps writing ``kind``,
+    ``due_on`` and ``journey_id`` on each draft save; the lists read only F-16's columns, which a
+    submit copies over (``followups.hooks.on_submitted``): ``list_due_on`` and ``list_journey_id`` are
+    the date and treatment of the last submitted version, so a reopened consultation changes nothing
+    on the lists until it is submitted again. The row a consultation's first submit puts on the list
+    (``state`` set) keeps that role for good, with its calls and any booking, even when F-09 later
+    replaces its active row. A follow-up added by hand (``source`` manual) has no consultation and sets
+    both at once."""
 
     __tablename__ = "follow_up"
+    __audit_masked__ = ("purpose", "note", "close_reason", "reopen_reason")
 
-    consultation_id: Mapped[int] = mapped_column(BigInteger, _fk("consultation"), nullable=False)
+    consultation_id: Mapped[int | None] = mapped_column(
+        BigInteger, _fk("consultation"), comment="Empty for a follow-up added by hand or from a session"
+    )
     patient_id: Mapped[int] = mapped_column(BigInteger, _fk("patient"), nullable=False)
     journey_id: Mapped[int | None] = mapped_column(BigInteger, _fk("treatment_journey"))
     kind: Mapped[str] = mapped_column(String(rules.STATUS_LEN), nullable=False)
     due_on: Mapped[date | None] = mapped_column(Date, comment="The branch's calendar date")
     interval_count: Mapped[int | None] = mapped_column(Integer)
     interval_unit: Mapped[str | None] = mapped_column(String(10))
+    # --- F-16 -------------------------------------------------------------------------------------
+    source: Mapped[str] = mapped_column(
+        String(fstatus.STATE_LEN), nullable=False, server_default=fstatus.CONSULTATION,
+        comment="consultation, manual or session",
+    )  # fmt: skip
+    purpose: Mapped[str | None] = mapped_column(
+        String(fstatus.PURPOSE_LEN), comment="What it is for; required when added by hand"
+    )
+    note: Mapped[str | None] = mapped_column(String(fstatus.NOTE_LEN))
+    state: Mapped[str | None] = mapped_column(
+        String(fstatus.STATE_LEN), comment="open, booked, done or closed; empty until put on the list"
+    )
+    list_due_on: Mapped[date | None] = mapped_column(
+        Date, comment="The due date the lists use (the last submitted one); empty: not on the lists"
+    )
+    list_journey_id: Mapped[int | None] = mapped_column(
+        BigInteger, _fk("treatment_journey"), comment="The treatment the lists use (the last submitted one)"
+    )
+    appointment_id: Mapped[int | None] = mapped_column(
+        BigInteger, _fk("appointment"), comment="The appointment booked from it"
+    )
+    booked_at: Mapped[datetime | None] = mapped_column()
+    booked_by: Mapped[int | None] = mapped_column(BigInteger, _fk("app_user"))
+    done_at: Mapped[datetime | None] = mapped_column(comment="When the patient arrived for the booking")
+    closed_at: Mapped[datetime | None] = mapped_column()
+    closed_by: Mapped[int | None] = mapped_column(BigInteger, _fk("app_user"))
+    close_reason: Mapped[str | None] = mapped_column(String(fstatus.REASON_LEN))
+    reopened_at: Mapped[datetime | None] = mapped_column(comment="The last reopen after a close")
+    reopened_by: Mapped[int | None] = mapped_column(BigInteger, _fk("app_user"))
+    reopen_reason: Mapped[str | None] = mapped_column(String(fstatus.REASON_LEN))
 
     __table_args__ = table_args(
         "follow_up",
         f"Added (Master PRD §12 4.10); {HISTORY}.nextfollowupdate by F-22",
+        CheckConstraint(_in("source", fstatus.SOURCES), name="source"),
+        CheckConstraint(
+            f"(source = '{fstatus.CONSULTATION}') = (consultation_id IS NOT NULL)",
+            name="consultation_by_source",
+        ),
+        CheckConstraint(f"source <> '{fstatus.MANUAL}' OR purpose IS NOT NULL", name="manual_has_purpose"),
+        CheckConstraint(f"state IS NULL OR {_in('state', fstatus.STATES)}", name="state"),
+        CheckConstraint("list_due_on IS NULL OR state IS NOT NULL", name="listed_has_state"),
+        CheckConstraint(
+            f"state IS NULL OR state <> '{fstatus.BOOKED}' OR appointment_id IS NOT NULL",
+            name="booked_has_appointment",
+        ),
+        CheckConstraint(
+            f"state IS NULL OR state NOT IN ('{fstatus.OPEN}', '{fstatus.CLOSED}') OR appointment_id IS NULL",
+            name="open_has_no_appointment",
+        ),
+        CheckConstraint(
+            f"(state IS NOT NULL AND state = '{fstatus.CLOSED}') = (closed_at IS NOT NULL) "
+            "AND (closed_at IS NULL) = (close_reason IS NULL)",
+            name="closed_together",
+        ),
+        CheckConstraint("(reopened_at IS NULL) = (reopen_reason IS NULL)", name="reopened_together"),
         CheckConstraint(_in("kind", rules.FOLLOW_UP_KINDS), name="kind"),
         CheckConstraint(
             f"interval_count IS NULL OR interval_count BETWEEN 1 AND {rules.INTERVAL_MAX}",
@@ -429,6 +494,21 @@ Index(
 )
 Index("ix_follow_up_patient_due_on", FollowUp.patient_id, FollowUp.due_on)
 Index("ix_follow_up_journey_id", FollowUp.journey_id)
+# F-16: the lists read a branch's listed follow-ups by state and date; one follow-up per appointment.
+Index(
+    "ix_follow_up_branch_state_list_due_on",
+    FollowUp.branch_id,
+    FollowUp.state,
+    FollowUp.list_due_on,
+    postgresql_where=text("list_due_on IS NOT NULL"),
+)
+Index("ix_follow_up_list_journey_id", FollowUp.list_journey_id)
+Index(
+    "uq_follow_up_appointment_id",
+    FollowUp.appointment_id,
+    unique=True,
+    postgresql_where=text("appointment_id IS NOT NULL"),
+)
 Index("uq_voice_note_field", VoiceNote.consultation_id, VoiceNote.field, unique=True)
 Index("uq_voice_note_text_number", VoiceNoteText.voice_note_id, VoiceNoteText.number, unique=True)
 
@@ -518,7 +598,10 @@ sources(
     interval_count=ADDED,
     interval_unit=ADDED,
     branch_id=f"{HISTORY}.branchid",
-)
+    **{c: ADDED for c in ("source", "purpose", "note", "state", "list_due_on", "list_journey_id",
+                          "appointment_id", "booked_at", "booked_by", "done_at", "closed_at", "closed_by",
+                          "close_reason", "reopened_at", "reopened_by", "reopen_reason")},
+)  # fmt: skip
 sources(VoiceNote, consultation_id=f"{HISTORY}.id", field=ADDED, branch_id=f"{HISTORY}.branchid")
 sources(
     VoiceNoteText,

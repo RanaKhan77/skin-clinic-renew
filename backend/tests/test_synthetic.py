@@ -315,3 +315,22 @@ def test_the_synthetic_world_gets_invented_pharmacy_stock(db, world):
     levels = db.scalars(select(Medicine.reorder_level).where(Medicine.organisation_id == org)).all()
     assert any(level is not None for level in levels)
     assert date.today() - timedelta(days=2) <= today <= date.today() + timedelta(days=2)
+
+
+def test_the_synthetic_world_gets_invented_follow_ups_on_both_lists(db, world):
+    """F-16 (#106): a due and an overdue follow-up added by hand and one call, so the lists have data."""
+    from sqlalchemy import select
+
+    from app.devdata.synthetic import Synthetic
+    from app.modules.consultations.models import FollowUp
+    from app.modules.followups.models import FollowUpCall
+
+    gen = Synthetic(db, seed=23)
+    gen.masters(world)
+    gen.patients(world)
+    made = gen.followups(world)
+    rows = db.scalars(select(FollowUp).where(FollowUp.organisation_id == world.organisation.id)).all()
+    assert sorted(r.id for r in rows) == sorted(made) and len(rows) == 2
+    assert all(r.state == "open" and r.purpose.startswith("Invented") for r in rows)
+    calls = db.scalars(select(FollowUpCall).where(FollowUpCall.organisation_id == world.organisation.id))
+    assert [c.follow_up_id in made for c in calls] == [True]

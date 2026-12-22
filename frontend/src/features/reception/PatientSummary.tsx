@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button'
 import { Panel } from '../../components/ui/Card'
 import { DataTable } from '../../components/ui/DataTable'
 import { Detail, DetailList } from '../../components/ui/Detail'
+import { FollowUpMark } from '../../components/ui/FollowUpMark'
 import { Hint, Note } from '../../components/ui/Misc'
 import { Pager } from '../../components/ui/Pager'
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States'
@@ -191,7 +192,16 @@ function Visits({ patientId }: { patientId: number }) {
               { key: 'number', header: 'OP number', cell: (v) => v.visit_number },
               { key: 'doctor', header: 'Doctor', cell: (v) => v.doctor },
               { key: 'branch', header: 'Branch', cell: (v) => v.branch },
-              { key: 'type', header: 'Visit type', cell: (v) => v.visit_type ?? '—' },
+              {
+                key: 'type',
+                header: 'Visit type',
+                cell: (v) => (
+                  <span className="flex flex-wrap items-center gap-2">
+                    {v.visit_type ?? '—'}
+                    <FollowUpMark followUpId={v.follow_up_id} />
+                  </span>
+                ),
+              },
             ]}
           />
           {visits.data.total > visits.data.page_size ? (

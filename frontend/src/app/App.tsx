@@ -27,6 +27,7 @@ import { CaseSheetPage } from '../features/consultations/CaseSheetPage'
 import { ConsultationPage } from '../features/consultations/ConsultationPage'
 import { QueuePage } from '../features/consultations/QueuePage'
 import { ChecklistsPage } from '../features/checklists/ChecklistsPage'
+import { FollowUpsPage } from '../features/followups/FollowUpsPage'
 import { JourneyPage } from '../features/journeys/JourneyPage'
 import { TreatmentsPage } from '../features/journeys/TreatmentsPage'
 import { MasterReviewPage } from '../features/migration/MasterReviewPage'
@@ -111,6 +112,14 @@ export function AppRoutes() {
           element={
             <RequirePermission permission="appointments.view">
               <AppointmentsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="reception/followups"
+          element={
+            <RequirePermission permission="followups.view">
+              <FollowUpsPage />
             </RequirePermission>
           }
         />

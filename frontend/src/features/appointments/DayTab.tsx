@@ -1,3 +1,4 @@
+import { FollowUpMark } from '../../components/ui/FollowUpMark'
 import { Badge, Hint, Note } from '../../components/ui/Misc'
 import { Card, CardHead } from '../../components/ui/Card'
 import { DataTable, NameCell } from '../../components/ui/DataTable'
@@ -38,6 +39,11 @@ function cellsOf(
             <b className="block">{a.patient_name ?? 'Booked'}</b>
             {a.appointment_type ?? ''} · {statusLabel(a.status)}
             {a.overbooked ? ' · Overbooked' : ''}
+            {a.follow_up_id ? (
+              <span className="block">
+                <FollowUpMark followUpId={a.follow_up_id} />
+              </span>
+            ) : null}
             {a.clash ? <b className="block">Needs attention</b> : null}
           </>
         ),

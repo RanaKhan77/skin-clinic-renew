@@ -39,6 +39,11 @@ export const MENU: MenuGroup[] = [
     ],
   },
   {
+    // F-16: the follow-up call lists; the server checks every action again (followups.manage, appointments.manage).
+    title: 'Treatment flow',
+    items: [{ to: '/reception/followups', label: 'Follow-ups', icon: 'clock', permission: 'followups.view' }],
+  },
+  {
     title: 'Money',
     items: [
       // F-11: bills, payments and the day close; the server checks every action again (billing.*).

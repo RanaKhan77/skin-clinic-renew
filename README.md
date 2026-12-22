@@ -207,6 +207,55 @@ Windows entry is created after release (`EXT-86-6`).
 **Rollback note.** Remove the schedule first (`schtasks /Delete /TN "Renew stock snapshot" /F`, or
 delete `/etc/cron.d/renew-stock-snapshot`).
 
+## Daily overdue follow-up notice (F-16)
+
+`python -m app.cli followups-overdue` raises, for each active clinic branch, one `follow_up_overdue`
+notice a day to the reception role with the number of follow-ups that newly became overdue (setting
+`followups.overdue_grace_days`, on the branch clock), linking to the Overdue list; none when there are
+none, and never a patient's name. A second run of the same day adds nothing. A late run counts every
+day since the branch's last notice (up to 31 days back). An overlapping run prints "Another
+followups-overdue run is in progress; nothing done." and exits 0. It prints counts per organisation
+only. Exit codes: 0 done or in progress, 1 an organisation failed, 2 bad arguments. `--dry-run` counts
+without storing; `--now` (an ISO time) works only in development and test. The 07:00 time only decides
+when reception is told; the lists themselves are worked out when read. Cron and Task Scheduler read the
+hour on the server's own clock, while the days counted are on each branch's clock: on a server kept in
+UTC, 07:00 at a branch in India is `30 1 * * *` (or set `CRON_TZ=Asia/Kolkata` above the line where the
+cron daemon supports it, or the server's time zone with `sudo timedatectl set-timezone Asia/Kolkata`).
+
+**Windows (development machine):** a daily Task Scheduler entry at 07:00; the log goes to the
+git-ignored `backend\var\log` (create it once).
+
+```powershell
+schtasks /Create /TN "Renew overdue follow-ups" /SC DAILY /ST 07:00 /F /TR `
+  "cmd /c cd /d D:\clinic\skin_clinic\skin-clinic-renew\backend && .venv\Scripts\python.exe -m app.cli followups-overdue >> var\log\followups-overdue.log 2>&1"
+schtasks /Query /TN "Renew overdue follow-ups"     # /Run runs it now, /Delete removes it
+```
+
+**Ubuntu server: cron.** The sample `deploy/cron/renew-followups-overdue` is in `/etc/cron.d` format:
+
+1. Copy the sample to a working file (`cp deploy/cron/renew-followups-overdue /tmp/renew-followups-overdue`).
+   Fill in `<app-user>`, `<app-dir>` and `<log-dir>` in that copy. Keep the venv line, or, when the
+   API runs from the compose file, use the `docker compose exec -T api python -m app.cli followups-overdue`
+   line instead (`-T`: cron has no terminal). The compose line runs as `<app-user>`, who must be in
+   the `docker` group (`sudo usermod -aG docker <app-user>`) to reach the Docker daemon.
+2. Install the filled copy, never the sample with its placeholders: `sudo install -o root -g root
+   -m 0644 /tmp/renew-followups-overdue /etc/cron.d/renew-followups-overdue`.
+3. Check that it runs: `grep CRON /var/log/syslog`, and the counts in `<log-dir>/followups-overdue.log`.
+
+For a user crontab (`crontab -e`, no user field):
+
+```cron
+0 7 * * * cd <app>/backend && .venv/bin/python -m app.cli followups-overdue >> <log> 2>&1
+# or, with compose:
+0 7 * * * cd <app> && docker compose exec -T api python -m app.cli followups-overdue >> <log> 2>&1
+```
+
+The server's paths, user and log location, and installing the entry, are F-23; the Windows entry is
+created after release.
+
+**Rollback note.** Remove the schedule first (`schtasks /Delete /TN "Renew overdue follow-ups" /F`, or
+delete `/etc/cron.d/renew-followups-overdue`).
+
 ## Migration run (F-05)
 
 Loads the current application's masters and settings from a **restored copy** of its SQL Server

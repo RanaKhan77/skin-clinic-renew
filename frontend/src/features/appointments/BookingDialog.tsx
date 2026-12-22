@@ -12,6 +12,8 @@ import { formatDate } from '../../lib/format'
 import { useRequestId } from '../reception/idempotency'
 import { EMPTY_PATIENT, patientFieldOf, toBody, type PatientErrors, type PatientField, type PatientValues } from '../reception/patientValues'
 import { duplicatesOf, keys as receptionKeys, type DuplicateRow, type PatientRef, type Slip } from '../reception/receptionApi'
+import { ComingAppointments } from '../followups/ComingAppointments'
+import { keys as followUpKeys, NOT_OPEN_TEXT } from '../followups/followupsApi'
 import { keys, NOT_MISSED_TEXT, PERMISSION, slotFieldOf, useApptOptions, type Appointment, type ApptOptions } from './appointmentsApi'
 import { JOURNEY_REQUIRED_TEXT, JourneyField } from './JourneyField'
 import { useActiveJourneys } from '../journeys/journeysApi'
@@ -34,6 +36,11 @@ export type BookPrefill = {
   journeyId?: number
   /** Rebook: the patient is the missed appointment's and the booking is linked to it. */
   rebook?: { appointmentId: number; patient: PatientRef }
+  /** Book a session of a journey (Sessions not booked): the patient is fixed, and a session type is chosen. */
+  patient?: PatientRef
+  preferSession?: boolean
+  /** Book from a follow-up (F-16): the patient, branch and journey are the follow-up's, and the booking goes through it. */
+  followUp?: { id: number; version: number; patient: PatientRef; what: string }
 }
 
 type Values = { branchId: string; doctorId: string; date: string; time: string; typeId: string; journeyId: string; source: string | null; note: string }
@@ -90,7 +97,12 @@ function BookingForm({
     doctorId: prefill.doctorId ? String(prefill.doctorId) : '',
     date: prefill.date ?? today,
     time: prefill.time ?? '',
-    typeId: String(prefill.typeId ?? options.default_appointment_type_id ?? ''),
+    typeId: String(
+      prefill.typeId ??
+        (prefill.preferSession ? options.appointment_types.find((t) => t.counts_as_session)?.id : undefined) ??
+        options.default_appointment_type_id ??
+        '',
+    ),
     journeyId: prefill.journeyId ? String(prefill.journeyId) : '',
     source: null,
     note: '',
@@ -107,13 +119,18 @@ function BookingForm({
   const [warnArrive, setWarnArrive] = useState(false)
 
   const branch = options.branches.find((b) => String(b.id) === values.branchId)
-  const patient = prefill.rebook?.patient ?? (mode === 'existing' ? chosen : null)
+  const followUp = prefill.followUp
+  // A fixed patient: the follow-up's, the missed appointment's or the journey's; no search and no new patient.
+  const fixed = followUp?.patient ?? prefill.rebook?.patient ?? prefill.patient
+  const patient = fixed ?? (mode === 'existing' ? chosen : null)
   const source = values.source ?? (values.date === today ? 'walk_in' : 'phone')
-  const arriveHere = values.date === today && Number(values.branchId) === options.active_branch_id
-  const canRegister = can(PERMISSION.register) && !prefill.rebook
+  const arriveHere = !followUp && values.date === today && Number(values.branchId) === options.active_branch_id
+  const canRegister = can(PERMISSION.register) && !fixed
   // The Journey field (F-10, AC-APT-03): for a chosen patient, while journeys are on at the booking's branch.
-  const showJourney = patient !== null && branch?.journeys_enabled === true
+  const showJourney = !followUp && patient !== null && branch?.journeys_enabled === true
   const needsJourney = options.appointment_types.find((t) => String(t.id) === values.typeId)?.needs_journey === true
+  // A follow-up without a journey books with none (the server takes the follow-up's own): a type that needs one is refused, so say so first.
+  const noJourneyHere = followUp !== undefined && prefill.journeyId === undefined && branch?.journeys_enabled === true && needsJourney
   // Only a journey in the loaded Active list is sent: a pre-filled one (a rebook) may have been closed meanwhile.
   const active = useActiveJourneys(showJourney && patient ? patient.id : null, Number(values.branchId))
   const journeyId = active.data?.items.some((j) => String(j.id) === values.journeyId) ? values.journeyId : ''
@@ -131,6 +148,23 @@ function BookingForm({
 
   const book = useMutation({
     mutationFn: (how: { overbook: boolean; confirmNew: boolean; arrive: boolean }) => {
+      if (followUp) {
+        // The follow-up books through F-08's booking in one step; the server takes the patient, the branch and the journey from it.
+        const body = {
+          version: followUp.version,
+          doctor_id: values.doctorId ? Number(values.doctorId) : undefined,
+          appointment_type_id: values.typeId ? Number(values.typeId) : undefined,
+          date: values.date || undefined,
+          start_time: values.time || undefined,
+          source,
+          ...(values.note.trim() ? { note: values.note.trim() } : {}),
+          ...(how.overbook ? { overbook: true } : {}),
+        }
+        return api<{ appointment: Appointment; slip: Slip | null; patient: { full_name: string } | null }>(`/followups/${followUp.id}/book`, {
+          json: body,
+          idempotencyKey: request.idFor(body),
+        })
+      }
       const body = {
         branch_id: Number(values.branchId),
         ...(patient ? { patient_id: patient.id } : { new_patient: { ...toBody(fresh), ...(how.confirmNew ? { confirm_new: true } : {}) } }),
@@ -153,9 +187,11 @@ function BookingForm({
     onSuccess: (out) => {
       request.forget()
       void queryClient.invalidateQueries({ queryKey: keys.all })
+      void queryClient.invalidateQueries({ queryKey: followUpKeys.all })
+      void queryClient.invalidateQueries({ queryKey: ['journeys'] })
       if (out.patient) void queryClient.invalidateQueries({ queryKey: receptionKeys.all })
       const a = out.appointment
-      onBooked(`${out.patient?.full_name ?? a.patient_name ?? 'The patient'} booked for ${formatDate(a.local_date)} at ${a.start}.`)
+      onBooked(`${out.patient?.full_name ?? fixed?.full_name ?? a.patient_name ?? 'The patient'} booked for ${formatDate(a.local_date)} at ${a.start}.`)
       if (out.slip) onSlip(out.slip)
     },
     onError: (err, how) => {
@@ -167,6 +203,15 @@ function BookingForm({
         // The missed appointment was rebooked or closed meanwhile (Verify R11).
         void queryClient.invalidateQueries({ queryKey: keys.all })
         return setError(NOT_MISSED_TEXT)
+      }
+      if (err.code === 'follow_up_not_open') {
+        // Booked, closed or finished by someone else meanwhile: say so and load the lists again.
+        void queryClient.invalidateQueries({ queryKey: followUpKeys.all })
+        return setError(NOT_OPEN_TEXT)
+      }
+      if (err.code === 'stale_record') {
+        void queryClient.invalidateQueries({ queryKey: followUpKeys.all })
+        return setError(err.message)
       }
       if (err.code === 'slot_taken') {
         void queryClient.invalidateQueries({ queryKey: ['appointments', 'slots'] })
@@ -237,9 +282,17 @@ function BookingForm({
           </div>
         ) : null}
         <div className="flex flex-col gap-3 md:col-span-2">
-          {prefill.rebook ? (
+          {followUp ? (
+            <Note tone="info">
+              Follow-up for <b>{followUp.patient.full_name}</b> · {followUp.patient.patient_number}: {followUp.what}
+            </Note>
+          ) : prefill.rebook ? (
             <Note tone="info">
               Rebooking <b>{prefill.rebook.patient.full_name}</b> · {prefill.rebook.patient.patient_number}
+            </Note>
+          ) : prefill.patient ? (
+            <Note tone="info">
+              Booking for <b>{prefill.patient.full_name}</b> · {prefill.patient.patient_number}
             </Note>
           ) : (
             <>
@@ -278,12 +331,14 @@ function BookingForm({
           onChange={(e) => change({ typeId: e.target.value })}
           options={options.appointment_types.map((t) => ({ value: t.id, label: t.name }))}
         />
-        <Select
-          label="Location"
-          value={values.branchId}
-          onChange={(e) => change({ branchId: e.target.value, doctorId: '', time: '', journeyId: '' })}
-          options={options.branches.map((b) => ({ value: b.id, label: b.name }))}
-        />
+        {followUp ? null : (
+          <Select
+            label="Location"
+            value={values.branchId}
+            onChange={(e) => change({ branchId: e.target.value, doctorId: '', time: '', journeyId: '' })}
+            options={options.branches.map((b) => ({ value: b.id, label: b.name }))}
+          />
+        )}
         <SlotFields
           branchId={Number(values.branchId)}
           doctors={branch?.doctors ?? []}
@@ -292,6 +347,16 @@ function BookingForm({
           canOverbook={options.can_overbook}
           onChange={(patch) => change(patch)}
         />
+        {noJourneyHere ? (
+          <div className="md:col-span-2">
+            <Note tone="warn">This follow-up has no treatment journey, and this type needs one. Choose a type that does not need a journey, or close this follow-up and add a new one on the patient's journey.</Note>
+          </div>
+        ) : null}
+        {followUp ? (
+          <div className="md:col-span-2">
+            <ComingAppointments patientId={followUp.patient.id} />
+          </div>
+        ) : null}
         <Select
           label="Source"
           value={source}

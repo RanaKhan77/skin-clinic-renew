@@ -101,6 +101,10 @@ SPEC_DEFAULTS = {
     "pharmacy.purchases.cancel": {"admin", "pharmacist"},
     "pharmacy.stock.adjust": {"admin", "pharmacist"},
     "pharmacy.suppliers.pay": {"admin", "pharmacist"},
+    # F-16 (decision 7910169204 on #106, scope 6): the deliberate change of this file.
+    "followups.view": {"admin", "manager", "reception"},
+    "followups.manage": {"admin", "reception"},
+    "followups.create": {"admin", "reception", "doctor", "procedure_staff"},
 }
 SEEDED = {
     "admin": "Organisation admin",

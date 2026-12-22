@@ -161,6 +161,9 @@ TABLE_LABELS: dict[str, str] = {
     "supplier_payment": "Supplier payment",
     "supplier_payment_allocation": "Supplier payment allocation",
     "supplier_ledger": "Supplier ledger entry",
+    # F-16: follow-ups.
+    "follow_up_call": "Follow-up call",
+    "call_outcome": "Call outcome",
 }
 
 

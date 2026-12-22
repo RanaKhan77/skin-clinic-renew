@@ -14,6 +14,7 @@ from app.modules.masters.models.doctors import Doctor, DoctorBranch, DoctorSched
 from app.modules.masters.models.lists import (
     AppointmentType,
     BillCategory,
+    CallOutcome,
     EnquirySource,
     Gender,
     PaymentMode,
@@ -52,6 +53,7 @@ __all__ = [
     "Doctor",
     "AppointmentType",
     "BillCategory",
+    "CallOutcome",
     "City",
     "ClinicalField",
     "CorporateDiscount",

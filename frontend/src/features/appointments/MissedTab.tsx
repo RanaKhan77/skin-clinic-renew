@@ -4,6 +4,7 @@ import { Button } from '../../components/ui/Button'
 import { Card, CardBody } from '../../components/ui/Card'
 import { DataTable, NameCell, RowActions } from '../../components/ui/DataTable'
 import { Dialog } from '../../components/ui/Dialog'
+import { FollowUpMark } from '../../components/ui/FollowUpMark'
 import { Badge, Hint, Note } from '../../components/ui/Misc'
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States'
 import { TextField } from '../../components/ui/TextField'
@@ -61,7 +62,16 @@ export function MissedTab({
             { key: 'patient', header: 'Patient', cell: (a: Appointment) => <NameCell name={a.patient_name ?? 'Patient'} sub={a.patient_number} /> },
             { key: 'doctor', header: 'Doctor', cell: (a: Appointment) => a.doctor },
             { key: 'when', header: 'Date and time', cell: (a: Appointment) => `${formatDate(a.local_date)} · ${a.start}` },
-            { key: 'status', header: 'Status', cell: () => <Badge tone="rose">Missed</Badge> },
+            {
+              key: 'status',
+              header: 'Status',
+              cell: (a: Appointment) => (
+                <span className="flex flex-wrap items-center gap-2">
+                  <Badge tone="rose">Missed</Badge>
+                  <FollowUpMark followUpId={a.follow_up_id} />
+                </span>
+              ),
+            },
             {
               key: 'actions',
               header: 'Actions',

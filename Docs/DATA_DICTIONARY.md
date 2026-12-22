@@ -482,6 +482,28 @@ The bill and its lines before an edit, with the reason (append-only; REQ-BIL-005
 | legacy_table | VARCHAR(60) | yes |  |  |  |
 | legacy_id | VARCHAR(64) | yes |  |  |  |
 
+## call_outcome
+
+The outcome reception logs for a follow-up call (F-16; decision 7910169204 on #106, decision 4): a
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| code | VARCHAR(30) | yes |  | Optional short code |  |
+| name | VARCHAR(150) | no |  |  |  |
+| sort_order | INTEGER | yes |  | Order in pickers; empty sorts last |  |
+| system_code | VARCHAR(30) | yes |  | Set on a value the system needs: locked |  |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
 ## checklist_option
 
 An option of a choice question, in order.
@@ -1139,13 +1161,29 @@ The follow-up decision of a consultation (VR-030): a date, an interval (converte
 
 | Column | Type | Null | Links to | Meaning | Source |
 |---|---|---|---|---|---|
-| consultation_id | BIGINT | no | consultation.id |  | Tbl_TreatmentHistory.id |
+| consultation_id | BIGINT | yes | consultation.id | Empty for a follow-up added by hand or from a session | Tbl_TreatmentHistory.id |
 | patient_id | BIGINT | no | patient.id |  | Tbl_TreatmentHistory.pid |
 | journey_id | BIGINT | yes | treatment_journey.id |  | (added) |
 | kind | VARCHAR(20) | no |  |  | Tbl_TreatmentHistory.nextfollowupdate (1 Jan 1900: none) |
 | due_on | DATE | yes |  | The branch's calendar date | Tbl_TreatmentHistory.nextfollowupdate |
 | interval_count | INTEGER | yes |  |  | (added) |
 | interval_unit | VARCHAR(10) | yes |  |  | (added) |
+| source | VARCHAR(20) | no |  | consultation, manual or session | (added) |
+| purpose | VARCHAR(200) | yes |  | What it is for; required when added by hand | (added) |
+| note | VARCHAR(500) | yes |  |  | (added) |
+| state | VARCHAR(20) | yes |  | open, booked, done or closed; empty until put on the list | (added) |
+| list_due_on | DATE | yes |  | The due date the lists use (the last submitted one); empty: not on the lists | (added) |
+| list_journey_id | BIGINT | yes | treatment_journey.id | The treatment the lists use (the last submitted one) | (added) |
+| appointment_id | BIGINT | yes | appointment.id | The appointment booked from it | (added) |
+| booked_at | TIMESTAMP WITH TIME ZONE | yes |  |  | (added) |
+| booked_by | BIGINT | yes | app_user.id |  | (added) |
+| done_at | TIMESTAMP WITH TIME ZONE | yes |  | When the patient arrived for the booking | (added) |
+| closed_at | TIMESTAMP WITH TIME ZONE | yes |  |  | (added) |
+| closed_by | BIGINT | yes | app_user.id |  | (added) |
+| close_reason | VARCHAR(200) | yes |  |  | (added) |
+| reopened_at | TIMESTAMP WITH TIME ZONE | yes |  | The last reopen after a close | (added) |
+| reopened_by | BIGINT | yes | app_user.id |  | (added) |
+| reopen_reason | VARCHAR(200) | yes |  |  | (added) |
 | id | BIGINT | no |  |  |  |
 | created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
 | updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
@@ -1154,6 +1192,33 @@ The follow-up decision of a consultation (VR-030): a date, an interval (converte
 | created_by | BIGINT | yes | app_user.id |  |  |
 | updated_by | BIGINT | yes | app_user.id |  |  |
 | branch_id | BIGINT | no | branch.id |  | Tbl_TreatmentHistory.branchid |
+| organisation_id | BIGINT | no | organisation.id |  |  |
+| legacy_source | VARCHAR(30) | yes |  |  |  |
+| legacy_table | VARCHAR(60) | yes |  |  |  |
+| legacy_id | VARCHAR(64) | yes |  |  |  |
+
+## follow_up_call
+
+One call reception made about a follow-up, a missed appointment or a journey's sessions.
+
+| Column | Type | Null | Links to | Meaning | Source |
+|---|---|---|---|---|---|
+| follow_up_id | BIGINT | yes | follow_up.id |  | (added) |
+| appointment_id | BIGINT | yes | appointment.id | A missed appointment | (added) |
+| journey_id | BIGINT | yes | treatment_journey.id | A journey with sessions not booked | (added) |
+| outcome_id | BIGINT | no | call_outcome.id |  | (added) |
+| next_call_on | DATE | yes |  | The branch's calendar date | (added) |
+| note | VARCHAR(500) | yes |  |  | (added) |
+| called_at | TIMESTAMP WITH TIME ZONE | no |  |  | (added) |
+| called_by | BIGINT | yes | app_user.id |  | (added) |
+| id | BIGINT | no |  |  |  |
+| created_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| updated_at | TIMESTAMP WITH TIME ZONE | no |  |  |  |
+| is_active | BOOLEAN | no |  |  |  |
+| version | INTEGER | no |  |  |  |
+| created_by | BIGINT | yes | app_user.id |  |  |
+| updated_by | BIGINT | yes | app_user.id |  |  |
+| branch_id | BIGINT | no | branch.id |  | (added) |
 | organisation_id | BIGINT | no | organisation.id |  |  |
 | legacy_source | VARCHAR(30) | yes |  |  |  |
 | legacy_table | VARCHAR(60) | yes |  |  |  |

@@ -191,12 +191,11 @@ _ENTRIES: list[SettingDef] = [
     _org("procedures.deduct_consumables", "procedures", "Deduct consumables from stock",
          "Consumables used in a procedure are taken out of stock.", "bool", False, **_later("F-13")),
     # --- Follow-ups -------------------------------------------------------------------------------
+    # F-16 builds both (D-15, D-31; decision 7910169204 on #106, scope 1): read on the branch's calendar.
     _org("followups.lead_days", "followups", "Lead time (days)",
-         "Days before a follow-up that it appears on the list.", "int", 3, minimum=0, maximum=60,
-         **_later("F-16")),
+         "Days before a follow-up that it appears on the list.", "int", 3, minimum=0, maximum=60),
     _org("followups.overdue_grace_days", "followups", "Overdue grace days",
-         "Days after the due date before a follow-up is overdue.", "int", 7, minimum=0, maximum=90,
-         **_later("F-16")),
+         "Days after the due date before a follow-up is overdue.", "int", 7, minimum=0, maximum=90),
     # --- Pharmacy and stock -----------------------------------------------------------------------
     _org("pharmacy.gst_enabled", "pharmacy", "GST on pharmacy sales",
          "Pharmacy sales carry GST.", "bool", True, **_later("F-15")),

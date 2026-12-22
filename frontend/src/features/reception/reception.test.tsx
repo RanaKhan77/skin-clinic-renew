@@ -253,6 +253,15 @@ describe('Register / search: search first', () => {
     expect(win.location.href).toBe('')
   })
 
+  it('marks a visit that came from a follow-up', async () => {
+    receptionApi(FULL, on('GET', '/patients/101/visits?page=1', () => json(200, { ...VISITS, items: VISITS.items.map((v) => ({ ...v, follow_up_id: 12 })) })))
+    renderApp('/reception/register')
+    await userEvent.click(await screen.findByRole('button', { name: 'Details of Test Patient One' }))
+    const panel = await screen.findByRole('region', { name: 'Patient details' })
+    const visits = await within(panel).findByRole('table', { name: 'Past visits' })
+    expect(within(visits).getByText('Follow-up')).toBeInTheDocument()
+  })
+
   it('shows an error state for the past visits', async () => {
     receptionApi(FULL, on('GET', '/patients/101/visits?page=1', () => failure(500, 'server_error', 'Visits could not be read.')))
     renderApp('/reception/register')

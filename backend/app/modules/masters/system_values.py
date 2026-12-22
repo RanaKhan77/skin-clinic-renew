@@ -10,6 +10,11 @@ second time: matched by its code where the master requires one (a bill category)
 F-11: a locked value of a master whose code is required (the bill categories ``consultation`` and
 ``procedure``) gets its system code as its code, and the master's ``on_activate`` runs for every active
 locked value, so each active branch holds its bill series; ``on_activate`` creates only what is missing.
+
+F-16: it also gives a master's unlocked ``starting_values`` (the call outcomes) to an organisation that
+has no value of that master at all, so a new organisation gets them at ``bootstrap`` and an existing one
+at its next ``sync-permissions``. Once any value exists, nothing is added again: a value the clinic
+renamed or deactivated is never brought back (values are never deleted, inv#19).
 """
 
 from typing import Any
@@ -26,7 +31,8 @@ def _code_required(model: Any) -> bool:
 
 
 def ensure_system_values(db: Session, organisation_id: int) -> int:
-    """Create or lock the organisation's missing system values; returns how many changed."""
+    """Create or lock the organisation's missing system values and give its starting values; returns how
+    many changed."""
     changed = 0
     for mdef in MASTERS.values():
         model = mdef.model
@@ -66,4 +72,12 @@ def ensure_system_values(db: Session, organisation_id: int) -> int:
                 db.flush()
             if mdef.on_activate is not None and row.is_active:
                 mdef.on_activate(db, row)
+        if (
+            mdef.starting_values
+            and db.scalar(select(model.id).where(model.organisation_id == organisation_id).limit(1)) is None
+        ):
+            for order, name in enumerate(mdef.starting_values, start=1):
+                db.add(model(organisation_id=organisation_id, name=name, sort_order=order, is_active=True))
+                changed += 1
+            db.flush()
     return changed

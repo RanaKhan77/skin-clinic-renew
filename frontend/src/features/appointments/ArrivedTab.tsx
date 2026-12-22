@@ -1,3 +1,4 @@
+import { FollowUpMark } from '../../components/ui/FollowUpMark'
 import { Card, CardHead } from '../../components/ui/Card'
 import { DataTable, NameCell } from '../../components/ui/DataTable'
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States'
@@ -33,7 +34,16 @@ export function ArrivedTab() {
               { key: 'time', header: 'Arrived', cell: (a: ArrivedItem) => a.arrival_time },
               { key: 'patient', header: 'Patient', cell: (a: ArrivedItem) => <NameCell name={a.patient_name ?? 'Patient'} sub={a.patient_number} /> },
               { key: 'op', header: 'OP number', cell: (a: ArrivedItem) => a.visit_number },
-              { key: 'type', header: 'Type', cell: (a: ArrivedItem) => a.appointment_type },
+              {
+                key: 'type',
+                header: 'Type',
+                cell: (a: ArrivedItem) => (
+                  <span className="flex flex-wrap items-center gap-2">
+                    {a.appointment_type}
+                    <FollowUpMark followUpId={a.follow_up_id} />
+                  </span>
+                ),
+              },
             ]}
           />
         </Card>

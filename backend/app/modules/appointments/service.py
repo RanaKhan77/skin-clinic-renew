@@ -56,6 +56,7 @@ from app.modules.appointments.schemas import (
     RescheduleIn,
 )
 from app.modules.audit.service import record_event
+from app.modules.followups import hooks as follow_up_hooks
 from app.modules.journeys import sessions as journey_sessions
 from app.modules.journeys.access import enabled as journeys_enabled
 from app.modules.journeys.link import check_link
@@ -419,6 +420,9 @@ def _appointment_rows(
     types = _names(db, AppointmentType, (r.appointment_type_id for r in rows))
     # The label only of a journey the actor may see; another's keeps its id and has ``journey`` null.
     journeys = journey_labels(db, actor, {r.journey_id for r in rows if r.journey_id is not None})
+    # F-16 (REQ-FUP-006): the follow-up an appointment was booked from, so planned follow-ups are told
+    # apart from other visits.
+    follow_ups = follow_up_hooks.linked_follow_ups(db, [r.id for r in rows])
     out = []
     for r in rows:
         start, end = _times(r, zone)
@@ -454,6 +458,7 @@ def _appointment_rows(
                     if r.journey_id in journeys
                     else None
                 ),
+                "follow_up_id": follow_ups.get(r.id),
             }
         )
     return out
@@ -1350,6 +1355,8 @@ def book(db: Session, actor: Actor, body: AppointmentIn) -> dict[str, Any]:
             _store_if_pending(db, rebooked)
         db.add(row)
         _flush(db, _slot_taken(False))
+        if rebooked is not None:  # F-16: a follow-up booked for the missed appointment moves to this one
+            follow_up_hooks.on_rebooked(db, actor, rebooked, row)
         _event(
             db,
             actor,
@@ -1482,6 +1489,7 @@ def close_missed(db: Session, actor: Actor, appointment_id: int, body: CloseMiss
     with db.begin_nested():
         _store_if_pending(db, row)
         _event(db, actor, row, "missed_closed", reason=reason)
+        follow_up_hooks.on_missed_closed(db, actor, row)  # F-16: its follow-up goes back on the list
     return {"appointment": _out(db, actor, row)}
 
 
@@ -1567,6 +1575,7 @@ def cancel(db: Session, actor: Actor, appointment_id: int, body: CancelIn) -> di
         row.status = CANCELLED
         db.flush()
         _event(db, actor, row, "cancelled", reason=reason)
+        follow_up_hooks.on_cancelled(db, actor, row)  # F-16: its follow-up goes back on the list
     return {"appointment": _out(db, actor, row)}
 
 
@@ -1624,6 +1633,7 @@ def _arrive_row(db: Session, actor: Actor, row: Appointment) -> dict[str, Any]:
     # F-10 (PRD #62 req. 22): a linked appointment of a counting type records an attended session on
     # its journey, in this transaction; it never refuses the arrival.
     journey_sessions.on_arrival(db, actor, row)
+    follow_up_hooks.on_arrived(db, actor, row)  # F-16: its follow-up is Done (the row is locked last)
     _notify_doctor(db, row, visit)
     return {"visit": visit, "slip": opened["slip"]}
 

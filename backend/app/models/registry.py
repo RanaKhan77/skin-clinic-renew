@@ -53,11 +53,13 @@ from app.modules.consultations.models import (
     VoiceNoteText,
 )
 from app.modules.files.models import StoredFile
+from app.modules.followups.models import FollowUpCall
 from app.modules.journeys.models import JourneyEvent, JourneyNote, JourneySession, TreatmentJourney
 from app.modules.masters.models import (
     AppointmentType,
     AreaOfConcern,
     BillCategory,
+    CallOutcome,
     City,
     ClinicalField,
     Concern,
@@ -119,6 +121,8 @@ from app.modules.settings.models import NumberSeries, NumberSeriesCounter, Setti
 
 __all__ = [
     "AppUser",
+    "CallOutcome",
+    "FollowUpCall",
     "AreaOfConcern",
     "Assessment",
     "AssessmentAnswer",

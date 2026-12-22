@@ -137,7 +137,16 @@ class EnquirySource(SimpleList, Base):
     __table_args__ = table_args("enquiry_source", "Source: tbl_Enqsource; legacy_id <- enqsourceid")
 
 
-for _model in (PaymentMode, BillCategory, AppointmentType, Gender, PurchaseType, EnquirySource):
+class CallOutcome(SimpleList, Base):
+    """The outcome reception logs for a follow-up call (F-16; decision 7910169204 on #106, decision 4): a
+    list the clinic edits; it starts with No answer, Will call back, Booked, Not interested and Wrong
+    number (``catalogue``'s starting values)."""
+
+    __tablename__ = "call_outcome"
+    __table_args__ = table_args("call_outcome", "Added (F-16); the current application has no such list")
+
+
+for _model in (PaymentMode, BillCategory, AppointmentType, Gender, PurchaseType, EnquirySource, CallOutcome):
     unique_indexes(_model)
 
 sources(PaymentMode, name="Tbl_PaymentDetails.mode (distinct values)")

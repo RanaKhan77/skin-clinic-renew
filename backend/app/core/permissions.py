@@ -171,6 +171,14 @@ PERMISSIONS: dict[str, tuple[str, str]] = {
     "pharmacy.purchases.cancel": ("pharmacy", "Cancel a saved supplier invoice with a reason"),
     "pharmacy.stock.adjust": ("pharmacy", "Adjust stock with a reason"),
     "pharmacy.suppliers.pay": ("pharmacy", "Record, allocate and cancel supplier payments"),
+    # F-16: follow-ups (decision 7910169204 on #106, scope 6). Booking from a follow-up also needs
+    # ``appointments.manage``; the pharmacist holds none.
+    "followups.view": (
+        "followups",
+        "See the follow-up lists (due, overdue, missed appointments, sessions not booked) and call history",
+    ),
+    "followups.manage": ("followups", "Book from a follow-up, log calls, close and reopen follow-ups"),
+    "followups.create": ("followups", "Add a follow-up by hand and see a journey's follow-ups"),
 }
 
 # module -> title shown above its permissions in the matrix editor.
@@ -183,6 +191,7 @@ MODULE_TITLES: dict[str, str] = {
     "checklists": "Checklist templates",
     "consultations": "Doctor consultation",
     "files": "Files",
+    "followups": "Follow-ups",
     "journeys": "Treatment journeys",
     "masters": "Masters",
     "migration": "Migration",
@@ -256,6 +265,9 @@ DEFAULT_ROLES: dict[str, tuple[str, ...]] = {
     "pharmacy.purchases.cancel": ("admin", "pharmacist"),
     "pharmacy.stock.adjust": ("admin", "pharmacist"),
     "pharmacy.suppliers.pay": ("admin", "pharmacist"),
+    "followups.view": ("admin", "manager", "reception"),
+    "followups.manage": ("admin", "reception"),
+    "followups.create": ("admin", "reception", "doctor", "procedure_staff"),
 }
 
 ACCESS_ATTR = "__access_rule__"

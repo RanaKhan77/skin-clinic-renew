@@ -50,6 +50,7 @@ from app.modules.consultations.models import (
     PrescriptionLine,
 )
 from app.modules.consultations.schemas import ReopenIn, VersionIn
+from app.modules.followups import hooks as follow_up_hooks
 from app.modules.journeys import access as journey_access
 from app.modules.journeys.models import TreatmentJourney
 from app.modules.masters import service as masters
@@ -340,6 +341,9 @@ def submit(db: Session, actor: Actor, consultation_id: int, body: VersionIn) -> 
     row.submitted_version = number
     row.reopen_reason = row.reopened_by = row.reopened_at = None
     db.flush()
+    # F-16 (decision 7910169204 on #106, scope 1): the follow-up list takes the submitted date and
+    # treatment now, in this transaction; a reopened consultation changed nothing on it until here.
+    follow_up_hooks.on_submitted(db, row)
     return {"id": row.id, "number": number, "status": row.status, "version": row.version}
 
 

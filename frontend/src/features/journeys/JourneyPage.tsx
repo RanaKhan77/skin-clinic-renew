@@ -12,6 +12,8 @@ import { useAuth } from '../../lib/authContext'
 import { formatDate, formatDateTime } from '../../lib/format'
 import { JourneyConsultations } from '../consultations/JourneyConsultations'
 import { PERMISSION as CONSULTATION } from '../consultations/consultationsApi'
+import { JourneyFollowUps } from '../followups/JourneyFollowUps'
+import { PERMISSION as FOLLOW_UP } from '../followups/followupsApi'
 import { ActionDialog } from './ActionDialog'
 import { JourneyFormDialog } from './JourneyFormDialog'
 import { AwaitingLine, StatusBadge } from './journeyParts'
@@ -103,6 +105,15 @@ function JourneyView({ id, detail }: { id: number; detail: JourneyDetail }) {
       {can(PERMISSION.sessionsView) ? <Sessions id={id} actions={a} onMark={(s) => setDialog({ kind: 'mark', session: s })} onUndo={(s) => setDialog({ kind: 'undo', session: s })} /> : null}
       {detail.notes ? <Notes notes={detail.notes} /> : null}
       {can(CONSULTATION.view) ? <JourneyConsultations journeyId={id} /> : null}
+      {can(FOLLOW_UP.view) || can(FOLLOW_UP.create) ? (
+        <JourneyFollowUps
+          journeyId={id}
+          patientId={j.patient_id}
+          patientName={detail.patient?.name ?? null}
+          journeyLabel={journeyTitle(j)}
+          canAdd={j.status === 'active' && j.writable}
+        />
+      ) : null}
       <TimelineCard id={id} />
       {dialog ? <Dialogs dialog={dialog} id={id} detail={detail} today={options.data?.today ?? null} options={options.data} onClose={() => setDialog(null)} onDone={done} /> : null}
     </>

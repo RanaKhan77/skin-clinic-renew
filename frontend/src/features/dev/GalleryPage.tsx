@@ -11,6 +11,7 @@ import { AmountList, AmountRow, Detail, DetailList, SummaryBox } from '../../com
 import { Dialog, ScreenCover } from '../../components/ui/Dialog'
 import { SidePanel } from '../../components/ui/SidePanel'
 import { FilterBar } from '../../components/ui/FilterBar'
+import { FollowUpMark } from '../../components/ui/FollowUpMark'
 import { CountDot, NotificationList, type NotificationItem } from '../../components/ui/NotificationList'
 import { JourneyCard } from '../../components/ui/JourneyCard'
 import { LineGrid } from '../../components/ui/LineGrid'
@@ -352,6 +353,23 @@ export function GalleryPage() {
               ]}
             />
             <TextArea label="Text area" hint="Several lines" defaultValue="Sample line one" />
+          </CardBody>
+        </Card>
+        <Card>
+          <CardHead title="Follow-up marker and tab count" />
+          <CardBody className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <FollowUpMark followUpId={1} />
+              <Hint>Shown on an appointment or a visit that was booked from a follow-up.</Hint>
+            </div>
+            <Tabs
+              label="Counted tabs"
+              current="due"
+              items={[
+                { key: 'due', label: 'Counted tab', count: 4, to: '/dev/ui' },
+                { key: 'later', label: 'Other counted tab', count: 0, to: '/dev/ui?tab=later' },
+              ]}
+            />
           </CardBody>
         </Card>
         <Card>

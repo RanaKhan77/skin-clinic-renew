@@ -62,6 +62,8 @@ export type Appointment = {
   /** The treatment journey it is linked to (F-10). */
   journey_id: number | null
   journey: { id: number; label: string } | null
+  /** The follow-up it was booked from (F-16, REQ-FUP-006), or null. */
+  follow_up_id?: number | null
   visit_id?: number | null
   arrived_at?: string | null
   missed_at?: string | null

@@ -97,6 +97,8 @@ export type VisitRow = {
   branch: string
   department: string | null
   visit_type: string | null
+  /** The follow-up the visit's appointment came from (F-16, REQ-FUP-006), or null. */
+  follow_up_id?: number | null
 }
 export type VisitsPage = { items: VisitRow[]; total: number; page: number; page_size: number }
 

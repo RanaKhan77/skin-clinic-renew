@@ -17,6 +17,8 @@ import { MoneyText } from './ui/MoneyText'
 import { TotalsPanel } from './ui/TotalsPanel'
 import { DayGrid, type DayGridCell } from './ui/DayGrid'
 import { FilterBar } from './ui/FilterBar'
+import { FollowUpMark } from './ui/FollowUpMark'
+import { Tabs } from './ui/Tabs'
 import { Note } from './ui/Misc'
 import { MoneyInput } from './ui/MoneyInput'
 import { TotalsBox } from './ui/TotalsBox'
@@ -896,6 +898,42 @@ describe('F-11-T7 shared money parts', () => {
   it('the gallery shows MoneyInput and TotalsBox', () => {
     renderGallery()
     expect(screen.getByRole('heading', { name: 'Money input and totals' })).toBeInTheDocument()
+  })
+})
+
+// F-16 (REQ-FUP-006): the "Follow-up" marker of an appointment or a visit that came from a follow-up, and a count on a tab.
+describe('follow-up parts', () => {
+  it('the marker shows only where the appointment came from a follow-up', () => {
+    const { container, rerender } = render(<FollowUpMark followUpId={12} />)
+    expect(screen.getByText('Follow-up')).toBeInTheDocument()
+    rerender(<FollowUpMark followUpId={null} />)
+    expect(container).toBeEmptyDOMElement()
+    rerender(<FollowUpMark followUpId={undefined} />)
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('a tab shows its count after its label and keeps its address', () => {
+    render(
+      <MemoryRouter>
+        <Tabs label="Sample lists" current="a" items={[{ key: 'a', label: 'Due', count: 3, to: '/x' }, { key: 'b', label: 'Overdue', count: 0, to: '/y' }, { key: 'c', label: 'Plain', to: '/z' }]} />
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole('link', { name: 'Due 3' })).toHaveAttribute('href', '/x')
+    expect(screen.getByRole('link', { name: 'Overdue 0' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Plain' })).toBeInTheDocument()
+  })
+
+  it('the menu has Follow-ups under Treatment flow for followups.view only', () => {
+    const group = visibleMenu((p) => p === 'followups.view', false).find((g) => g.title === 'Treatment flow')
+    expect(group?.items.map((i) => [i.label, i.to])).toEqual([['Follow-ups', '/reception/followups']])
+    expect(visibleMenu((p) => p === 'followups.create', false).some((g) => g.title === 'Treatment flow')).toBe(false)
+  })
+
+  it('the gallery shows the marker and a tab with a count', () => {
+    renderGallery()
+    expect(screen.getByRole('heading', { name: 'Follow-up marker and tab count' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Counted tab 4' })).toBeInTheDocument()
+    expect(screen.getAllByText('Follow-up').length).toBeGreaterThan(0)
   })
 })
 

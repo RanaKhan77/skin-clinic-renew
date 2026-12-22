@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { Button } from '../../components/ui/Button'
 import { Detail, DetailList } from '../../components/ui/Detail'
+import { FollowUpMark } from '../../components/ui/FollowUpMark'
 import { PanelCancel, SidePanel } from '../../components/ui/SidePanel'
 import { Badge, Hint, Note } from '../../components/ui/Misc'
 import { ErrorState, LoadingState } from '../../components/ui/States'
@@ -309,6 +310,11 @@ function Body({
             {current.overbooked ? <Badge tone="blue">Overbooked</Badge> : null}
           </Detail>
           <Detail label="Type">{current.appointment_type}</Detail>
+          {current.follow_up_id ? (
+            <Detail label="Booked from">
+              <FollowUpMark followUpId={current.follow_up_id} />
+            </Detail>
+          ) : null}
           {current.journey ? <Detail label="Journey">{current.journey.label}</Detail> : null}
           <Detail label="Doctor">{current.doctor}</Detail>
           <Detail label="When">{`${formatDate(current.local_date)} · ${current.start} to ${current.end}`}</Detail>

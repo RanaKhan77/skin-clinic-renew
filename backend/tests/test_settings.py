@@ -325,7 +325,6 @@ def test_later_stage_entries_name_their_owning_feature():
         "consultation.speech_service": "F-25",
         "procedures.discount_approver_roles": "F-12",
         "procedures.consent_methods": "F-13",
-        "followups.lead_days": "F-16",
         "pharmacy.gst_enabled": "F-15",
         "messages.whatsapp_api_key": "F-24",
         "locations.outside_billing": "F-19",
@@ -345,6 +344,25 @@ def test_the_two_pharmacy_settings_are_built_by_f14():
         assert entry.stage == "built" and entry.feature is None, key
         assert entry.scope == "organisation" and entry.default == 90, key
         assert (entry.minimum, entry.maximum) == (1, 3650), key
+
+
+def test_the_two_follow_up_settings_are_built_by_f16():
+    """F-16 (decision 7910169204 on #106, scope 1): the deliberate change of this file. The lead time and
+    the overdue grace days are no longer Later stage; defaults and bounds as F-03 declared them."""
+    catalogue = _catalogue()
+    for key, default, maximum in (("followups.lead_days", 3, 60), ("followups.overdue_grace_days", 7, 90)):
+        entry = catalogue[key]
+        assert entry.stage == "built" and entry.feature is None, key
+        assert entry.scope == "organisation" and entry.default == default, key
+        assert (entry.minimum, entry.maximum) == (0, maximum), key
+
+
+def test_the_follow_up_settings_can_be_changed_now_that_f16_builds_them(client, admin):
+    for key, value in (("followups.lead_days", 5), ("followups.overdue_grace_days", 10)):
+        r = client.put(f"{API}/{key}", headers=admin, json={"value": value, "version": None})
+        assert r.status_code == 200, (key, r.text)
+        row = {e["key"]: e for e in client.get(f"{API}?area=followups", headers=admin).json()}[key]
+        assert row["stage"] == "built" and row["value"] == value and row["can_change"] is True
 
 
 def test_the_pharmacy_settings_can_be_changed_now_that_f14_builds_them(client, admin):

@@ -956,6 +956,61 @@ class Synthetic:
         self.db.flush()
         return made
 
+    def followups(self, world: SyntheticWorld) -> list[int]:
+        """Invented follow-ups added by hand (F-16; run after ``patients`` and ``journeys``): one due
+        tomorrow and one overdue, on the patient's Active journey where there is one, and a call on the
+        overdue one, so the lists can be seen with data. Returns their ids."""
+        from datetime import UTC, datetime, timedelta
+
+        from app.modules.consultations.models import FollowUp
+        from app.modules.followups.models import FollowUpCall
+        from app.modules.followups.statuses import MANUAL, OPEN
+        from app.modules.journeys.models import TreatmentJourney
+        from app.modules.masters.models.lists import CallOutcome
+        from app.modules.patients.models import Patient
+        from app.modules.patients.service import branch_today
+
+        org, branch = world.organisation.id, world.branches[0]
+        today = branch_today(self.db, org, branch.id)
+        people = self.db.scalars(
+            select(Patient).where(Patient.branch_id == branch.id).order_by(Patient.id).limit(2)
+        ).all()
+        rows = []
+        for person, days, purpose in zip(
+            people, (1, -12), ("Invented: review the peel", "Invented: call about the next session"),
+            strict=False,
+        ):  # fmt: skip
+            journey_id = self.db.scalar(
+                select(TreatmentJourney.id)
+                .where(TreatmentJourney.patient_id == person.id, TreatmentJourney.status == "active")
+                .limit(1)
+            )
+            due = today + timedelta(days=days)
+            rows.append(
+                FollowUp(
+                    organisation_id=org, branch_id=branch.id, patient_id=person.id, source=MANUAL,
+                    purpose=purpose, kind="date", due_on=due, journey_id=journey_id, state=OPEN,
+                    list_due_on=due, list_journey_id=journey_id,
+                )
+            )  # fmt: skip
+        self.db.add_all(rows)
+        self.db.flush()
+        outcome_id = self.db.scalar(
+            select(CallOutcome.id)
+            .where(CallOutcome.organisation_id == org)
+            .order_by(CallOutcome.sort_order)
+            .limit(1)
+        )
+        if rows and outcome_id is not None:
+            self.db.add(
+                FollowUpCall(
+                    organisation_id=org, branch_id=branch.id, follow_up_id=rows[-1].id, outcome_id=outcome_id,
+                    next_call_on=today + timedelta(days=2), called_at=datetime.now(UTC),
+                )
+            )  # fmt: skip
+            self.db.flush()
+        return [r.id for r in rows]
+
     def billing(self, world: SyntheticWorld) -> dict[str, list[Any]]:
         """Invented billing (F-11-T6; run after ``masters``, ``patients``, ``journeys`` and ``consultations``)
         at the first branch: consultation and procedure bills on visits of today, one of each status; a

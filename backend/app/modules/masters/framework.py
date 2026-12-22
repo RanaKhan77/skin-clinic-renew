@@ -92,6 +92,9 @@ class MasterDef:
     view: tuple[str, ...]
     manage: tuple[str, ...]
     system_values: tuple[tuple[str, str], ...] = ()  # (system_code, default name)
+    # Unlocked values an organisation starts with (F-16: the call outcomes); given once, while the
+    # organisation has no value of the master at all, so the clinic may rename or deactivate them.
+    starting_values: tuple[str, ...] = ()
     # Import (F-04-T4): fields a row is matched on when it leaves every ``match_key`` field empty
     # (for example a medicine without an item code, by name); several matches are refused.
     fallback_match: tuple[str, ...] = ()

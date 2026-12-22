@@ -23,6 +23,7 @@ from app.modules.checklists.routes import router as checklists_router
 from app.modules.consultations.notes import notes_router as consultation_notes_router
 from app.modules.consultations.routes import router as consultations_router
 from app.modules.files.routes import router as files_router
+from app.modules.followups.routes import router as followups_router
 from app.modules.health.routes import router as health_router
 from app.modules.journeys.routes import router as journeys_router
 from app.modules.masters.routes import router as masters_router
@@ -75,5 +76,6 @@ def create_app() -> FastAPI:
     api.include_router(billing_dayclose_router)
     api.include_router(billing_prints_router)
     api.include_router(pharmacy_router)
+    api.include_router(followups_router)
     app.include_router(api)
     return app

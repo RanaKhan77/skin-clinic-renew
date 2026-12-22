@@ -1357,3 +1357,39 @@ describe('Verify F1: a rebook whose missed appointment journey is no longer acti
     expect(await within(dialog).findByText('This journey is on hold.')).toBeInTheDocument()
   })
 })
+
+// F-16 (REQ-FUP-006): an appointment that was booked from a follow-up is marked, so planned follow-ups are told apart
+// from other visits.
+describe('the follow-up marker', () => {
+  const FROM_FOLLOW_UP = appt({ follow_up_id: 12 })
+
+  it('marks a follow-up booking on the day grid', async () => {
+    apptApi(READ, at('GET', '/appointments/day', () => json(200, { ...DAY, appointments: [FROM_FOLLOW_UP] })))
+    renderApp('/reception/appointments')
+    const booked = await within(await grid()).findByRole('button', { name: /^Appointment 09:00, Scheduled/ })
+    expect(booked).toHaveTextContent('Follow-up')
+  })
+
+  it('does not mark an ordinary booking', async () => {
+    apptApi(READ)
+    renderApp('/reception/appointments')
+    const plain = await within(await grid()).findByRole('button', { name: /^Appointment 09:00, Scheduled/ })
+    expect(plain).not.toHaveTextContent('Follow-up')
+  })
+
+  it('marks it in the appointment dialog', async () => {
+    apptApi(READ, at('GET', '/appointments/day', () => json(200, { ...DAY, appointments: [FROM_FOLLOW_UP] })), on('GET', '/appointments/301', () => json(200, { appointment: FROM_FOLLOW_UP, events: EVENTS })))
+    renderApp('/reception/appointments')
+    await userEvent.click(await within(await grid()).findByRole('button', { name: /^Appointment 09:00, Scheduled/ }))
+    const dialog = await screen.findByRole('dialog', { name: 'Test Patient One · 09:00' })
+    await within(dialog).findByText('Patient asked')
+    expect(within(dialog).getByText('Follow-up')).toBeInTheDocument()
+  })
+
+  it('marks it in Arrived today', async () => {
+    apptApi(READ, at('GET', '/appointments/arrived', () => json(200, { date: TODAY, branch_id: 11, items: [appt({ id: 401, status: 'arrived', follow_up_id: 12, visit_number: 'OP000021', arrival_time: '09:05' })] })))
+    renderApp('/reception/appointments?tab=arrived')
+    const table = await screen.findByRole('table', { name: 'Arrived today · Dr. Test Doctor' })
+    expect(within(table).getByText('Follow-up')).toBeInTheDocument()
+  })
+})

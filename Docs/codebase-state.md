@@ -126,7 +126,7 @@ Nothing is in production yet. Everything below runs in development only (API 803
   (only active, unblocked users who can see the branch). Bell API `/api/v1/notifications`: my list
   (unread first, paged), unread count with the refresh interval, mark read, mark all read; both
   marks are safe to repeat. No feature raises a notification yet: F-06/F-08, F-12, F-13, F-14,
-  F-15, F-16, F-17 and F-20 call `notify` when they are built.
+  F-15, F-17 and F-20 call `notify` when they are built (F-16 raises `follow_up_overdue`).
 - **Settings (declared in F-03's catalogue; Product Owner decisions 7761814521 and 7762884052 on
   #29):** Messages tab: `notifications.in_app_enabled` (organisation, on/off, default on),
   `notifications.page_size` (20, 5 to 100), `notifications.poll_seconds` (60, 15 to 600); Reports
@@ -715,6 +715,42 @@ Reception bills a visit, takes payments, prints bills and receipts, refunds, can
   `test_billing_acceptance.py`, `test_isolation_billing.py`, `test_masters_billing.py` (with `billing_factory.py`), plus changes
   to the permission, settings, masters, synthetic and print settings tests; Vitest `features/billing/billing.test.tsx` and
   `features/billing/prints/*.test.tsx`; Playwright `e2e/billing.spec.ts`. The task runs are in `Docs/features/95/ledger.md`.
+
+## Built in F-16 (on the Feature branch `feature/F-16-followups`, not yet merged into `develop`; Feature #106, Product Owner–directed path)
+
+Reception works follow-ups from one page: due and overdue follow-ups, missed appointments and sessions not booked, with calls, booking, close and reopen; doctors and procedure staff add one from the journey page. Built and tested with invented data only. The branch is built on `develop` at F-11.
+
+- **Follow-ups module:** `modules/followups` (`statuses.py`, `rules.py` (no database: due and overdue days, the moves, the
+  notice window, sessions left), `models.py` (`FollowUpCall`), `schemas.py`, `service.py`, `hooks.py`, `routes.py`,
+  `overdue.py`).
+  - **Models:** F-09's `follow_up` gains `source`, `purpose`, `note`, `state`, `list_due_on`, `list_journey_id`,
+    `appointment_id` (unique), `booked_at`/`booked_by`, `done_at`, `closed_at`/`closed_by`/`close_reason`,
+    `reopened_at`/`reopened_by`/`reopen_reason`; `consultation_id` optional for one added by hand. New `follow_up_call`
+    (append-only) and `call_outcome` (simple list).
+  - **Routes (`/api/v1/followups`):** `GET /options`, `GET ?tab=due|overdue|missed|sessions|closed`, `GET /{id}`,
+    `GET /calls`, `GET /journeys/{journey_id}`, `GET /patients/{patient_id}/coming`; `POST ` (add by hand),
+    `/{id}/book`, `/{id}/close`, `/{id}/reopen`, `/calls`. No delete, put or patch route. Follow-up rows carry
+    `closed_by_name` and `reopened_by_name`.
+- **Other modules touched:** `consultations` (the model's columns; `lifecycle.submit` calls `followups.hooks.on_submitted`),
+  `appointments` (hooks after cancel, close of a missed appointment, rebook and arrival; appointment rows carry
+  `follow_up_id`), `patients` (visit rows carry `follow_up_id`), `masters` (the Call outcomes master and its five starting
+  values; `MasterDef.starting_values`), `audit/activity.py` (labels).
+- **Permissions (three):** `followups.view` (admin, manager, reception), `followups.manage` (admin, reception),
+  `followups.create` (admin, reception, doctor, procedure staff), module Follow-ups. Booking also needs `appointments.manage`.
+- **Settings:** `followups.lead_days` (3) and `followups.overdue_grace_days` (7) built. No new switch.
+- **Command `followups-overdue`:** `python -m app.cli followups-overdue [--dry-run] [--now ISO]`, daily at 07:00 server time;
+  one `follow_up_overdue` notice per branch per day to reception, none when none, safe to run twice, catch-up up to 31 days.
+  `deploy/cron/renew-followups-overdue` is the Ubuntu sample; the Windows steps are in the README.
+- **Screens:** `features/followups` (Reception › Follow-ups `/reception/followups` with the five tabs, Log call, Book with the
+  patient's coming appointments, Close, Reopen, Add follow-up, call history; the journey page's follow-ups). Desktop width
+  only; the tablet pass is later.
+- **Development data:** `seed-synthetic` adds an invented due and an overdue follow-up with a call.
+- **Migration:** `7c4e1a9b2d60` (`f_16_followups`, follows F-11's `45f05bdadd35`). Alembic head: **`7c4e1a9b2d60`**. Existing
+  follow-ups of submitted consultations are put on the list (development data only).
+- **Tests:** `tests/test_followup_rules.py`, `test_followups.py`, `test_followups_lists.py`, `test_followups_booking.py`,
+  `test_followups_calls.py`, `test_followups_close.py`, `test_followups_overdue.py`, `test_followups_concurrency.py`,
+  `test_isolation_followups.py` (with `followups_support.py`), plus changes to the permission, settings and synthetic
+  tests; Vitest `features/followups/followups.test.tsx` and the Playwright `e2e/followups.spec.ts`.
 
 ## Built, not wired
 

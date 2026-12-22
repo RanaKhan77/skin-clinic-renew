@@ -24,7 +24,9 @@ from app.core.errors import AppError, Conflict, NotFound
 from app.core.request_context import Actor
 from app.core.scoping import scoped
 from app.core.versioning import check_version
+from app.modules.appointments.models import Appointment
 from app.modules.audit.service import record_event
+from app.modules.consultations.models import FollowUp
 from app.modules.files.service import FileLink, issue_link
 from app.modules.masters.models.billing import ReferralAgent
 from app.modules.masters.models.clinical import DocumentType
@@ -378,8 +380,17 @@ def visits(db: Session, actor: Actor, patient_id: int, *, page: int = 1) -> dict
     )
     total = int(db.scalar(select(func.count()).select_from(base.subquery())) or 0)
     size = page_size(db, actor)
+    # F-16 (REQ-FUP-006): the follow-up the visit's appointment was booked from, if any.
+    follow_up = (
+        select(FollowUp.id)
+        .join(Appointment, Appointment.id == FollowUp.appointment_id)
+        .where(Appointment.visit_id == Visit.id)
+        .limit(1)
+        .correlate(Visit)
+        .scalar_subquery()
+    )
     rows = db.execute(
-        base.add_columns(Doctor.name, Branch.name, Department.name, AppointmentType.name)
+        base.add_columns(Doctor.name, Branch.name, Department.name, AppointmentType.name, follow_up)
         .join(Doctor, Doctor.id == Visit.doctor_id)
         .join(Branch, Branch.id == Visit.branch_id)
         .outerjoin(Department, Department.id == Visit.department_id)
@@ -403,8 +414,9 @@ def visits(db: Session, actor: Actor, patient_id: int, *, page: int = 1) -> dict
             "visit_type": visit_type,
             "consultation_fee_due": str(v.consultation_fee_due),
             "registration_fee_due": str(v.registration_fee_due),
+            "follow_up_id": follow_up_id,
         }
-        for v, doctor, branch, department, visit_type in rows
+        for v, doctor, branch, department, visit_type, follow_up_id in rows
     ]
     return {"items": items, "total": total, "page": page, "page_size": size}
 
